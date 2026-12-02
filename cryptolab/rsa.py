@@ -1,7 +1,13 @@
 """Textbook RSA: key generation, encryption, decryption with the CRT, and signatures on a hash.
 Real use needs OAEP padding for encryption and PSS for signatures; see the RSA page."""
 import random
-from math import gcd, lcm
+from math import gcd
+
+
+def lcm(a, b):
+    return a // gcd(a, b) * b
+
+
 from .ntheory import inverse, random_prime
 from .sha256 import sha256
 

@@ -19,7 +19,7 @@ OmniCAS 的密码学知识库与算法实验室。今天在用的密码体制按
 ## 构建与测试
 
 ```sh
-# Node.js >= 22，Python >= 3.10（只用标准库）
+# Node.js >= 22，Python >= 3.8（只用标准库）
 npm ci
 npm run check   # 内容检查、Python 测试、浏览器端实现的测试、页面测试
 npm run build   # 生成 dist/
