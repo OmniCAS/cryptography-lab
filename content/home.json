@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "kicker": "密码体制、安全性与攻击",
+  "title": "密码学",
+  "statement": "加密与签名的安全性，最终都归结为某个计算问题难解：分解、离散对数、格上的带误差学习、哈希函数的抗碰撞。这些难度没有一个被证明，连最弱的前提——单向函数存在——也是假设。",
+  "about": "这本书讲今天在用的密码体制各自建立在什么数学问题上：怎样生成密钥、加密和签名，为什么算得对，安全性依赖什么，已知最好的攻击要多少代价，量子计算机来了之后又怎样；以及所有这些体制共同的理论地基。它从[整数分解](https://int-fac.lookeng.cn/)一书的密码学部分独立出来，分解算法本身留在那本书里。",
+  "actions": [
+    {"href": "#/read/public-key-landscape", "label": "从全景读起", "primary": true},
+    {"href": "#/read/one-way-functions", "label": "单向函数"},
+    {"href": "#/contents", "label": "目录"}
+  ],
+  "standingTitle": "现在的状况",
+  "standing": "公钥密码正在整体更换。Shor 算法能在量子计算机上解分解与离散对数，RSA 和椭圆曲线密码因此都要退场：NIST 2024 年发布了基于格与哈希的三个后量子标准（ML-KEM、ML-DSA、SLH-DSA），2026 年 10 月定稿的过渡计划把 RSA 与椭圆曲线密码在 2030 年后列为不推荐、2035 年后不再允许；浏览器和大型网站已经普遍用经典与后量子的混合密钥交换。对称密码与哈希只受平方根级的加速，加长密钥就够了。\n\n书的正文现在有三章：全景一章讲清一次加密连接用到的每一类体制，并画出从用途到数学的地图；单向函数一章讲密码学的最小假设；公钥部分从 RSA 与分解开始。",
+  "doorsTitle": "从哪里读起",
+  "doors": [
+    {
+      "href": "#/read/public-key-landscape",
+      "title": "今天的密码体制与它们的数学",
+      "text": "AES、ChaCha20、SHA-2 与 SHA-3；Diffie–Hellman、ECDSA 与 Ed25519；ML-KEM、ML-DSA、SLH-DSA、HQC。每一种怎样工作、依赖什么问题、最好的攻击要多少代价，以及一张从用途到数学的地图。"
+    },
+    {
+      "href": "#/read/one-way-functions",
+      "title": "单向函数：密码学的地基",
+      "text": "为什么它比 P ≠ NP 强，由它能造出伪随机数、对称加密、签名与承诺，却造不出密钥交换；Impagliazzo 的五个世界；分解作为候选。"
+    },
+    {
+      "href": "#/read/cryptography",
+      "title": "分解与密码",
+      "text": "RSA 怎样依赖分解，分解纪录与密钥长度，共用素数、ROCA、FREAK 等实际事故，以及迁移的时间表。"
+    },
+    {
+      "href": "https://int-fac.lookeng.cn/",
+      "label": "姊妹篇",
+      "title": "整数分解",
+      "text": "分解算法本身：素性判定、ρ 与椭圆曲线法、二次筛与数域筛、带额外信息的 RSA 攻击、Shor 与 Regev，以及严格上界。"
+    }
+  ],
+  "contentsTitle": "目录"
+}
