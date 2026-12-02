@@ -1,5 +1,6 @@
-// Build the site into dist/: the static files of web/ and one data.json with the book, the home
-// page and the chapters rendered from Markdown (docs/book/*.md).
+// Build the site into dist/: the static files of web/, the source library under dist/code/, and one
+// data.json with the knowledge map, the algorithm pages, the needs table, the home page and the
+// topic articles rendered from Markdown (docs/book/*.md).
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -73,11 +74,18 @@ export async function build() {
     const target = articles.find(item => item.id === match[1]), section = decodeURIComponent(match[2].replace(/&amp;.*/, ''));
     if (!target?.toc.some(item => item.id === section)) throw Error(`${article.path}: unknown heading ${match[1]} / ${section}`);
   }
-  const data = {book: await read('content/book.json'), home: await read('content/home.json'), factoringRecords: await read('content/data/factoring-records.json'), articles};
+  const guides = await read('content/guides.json');
+  // The source library: the Python teaching implementations, their tests, and the lab's core.
+  const listing = async dir => (await fs.readdir(path.join(root, dir))).filter(name => /\.(py|js)$/.test(name) && name !== '__init__.py').sort().map(name => `${dir}/${name}`);
+  const code = [...await listing('cryptolab'), ...await listing('tests'), 'web/lab-core.js'];
+  const codeUsers = Object.fromEntries(code.map(file => [file, guides.filter(guide => guide.code.includes(file)).map(guide => guide.id)]));
+  const data = {handbook: await read('content/handbook.json'), guides, needs: await read('content/needs.json'), home: await read('content/home.json'),
+    factoringRecords: await read('content/data/factoring-records.json'), articles, code, codeUsers};
   await fs.rm(out, {recursive: true, force: true});
   await fs.cp(path.join(root, 'web'), out, {recursive: true});
+  for (const file of code) { await fs.mkdir(path.dirname(path.join(out, 'code', file)), {recursive: true}); await fs.copyFile(path.join(root, file), path.join(out, 'code', file)); }
   await fs.writeFile(path.join(out, 'data.json'), JSON.stringify(data));
-  console.log(`Built ${articles.length} chapters.`);
+  console.log(`Built ${guides.length} algorithm pages, ${articles.length} articles, ${code.length} source files.`);
   return {data};
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await build();

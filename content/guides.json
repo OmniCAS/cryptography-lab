@@ -1,0 +1,1002 @@
+[
+ {
+  "id": "aes",
+  "title": "AES",
+  "chapter": "symmetric",
+  "needs": [
+   "encrypt"
+  ],
+  "quantum": "grover",
+  "lab": "aes",
+  "code": [
+   "cryptolab/aes.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "AES 是一个 128 位的分组密码：把 16 字节排成 4×4 的字节方阵，每个字节看作有限域 GF(2⁸) 的元素，反复做四步——逐字节代换、行移位、列混合、加轮密钥。代换是 GF(2⁸) 里求逆再做仿射变换，提供非线性；行移位和列混合把每个字节的影响在两轮内扩散到整个方阵。AES-128 做 10 轮。",
+  "math": [
+   {
+    "label": "字节是有限域的元素",
+    "formula": "GF(2⁸) = GF(2)[x]/(x⁸ + x⁴ + x³ + x + 1)；加法是异或，乘法是多项式乘后取模。",
+    "explanation": "例如 {57}·{83} = {c1}。乘以 {02} 就是左移一位，溢出时异或 {1b}（xtime）。"
+   },
+   {
+    "label": "S 盒",
+    "formula": "S(a) = M·a⁻¹ ⊕ {63}，其中 a⁻¹ 是 GF(2⁸) 中的逆（0 映到 0），M 是固定的 8×8 二元矩阵。",
+    "explanation": "求逆让 S 盒的差分均匀度为 4、非线性度为 112，这是差分与线性分析的界所依赖的性质。"
+   },
+   {
+    "label": "列混合",
+    "formula": "每一列 (a₀,a₁,a₂,a₃) 乘以 GF(2⁸) 上的循环矩阵 circ(02, 03, 01, 01)。",
+    "explanation": "这个矩阵是 MDS 码的生成矩阵：输入有 k 个字节不同，输出至少有 5−k 个字节不同（分支数 5）。"
+   }
+  ],
+  "pseudocode": "算法 AES128_Encrypt(K, P)\n输入：16 字节密钥 K，16 字节明文分组 P\n输出：16 字节密文分组\n\n1. 由 K 生成 11 个轮密钥 k₀, …, k₁₀          // 密钥扩展：RotWord、SubWord、轮常数\n2. s ← P ⊕ k₀\n3. 对 r = 1 到 9：\n     s ← SubBytes(s)                            // 每个字节过 S 盒\n     s ← ShiftRows(s)                           // 第 i 行循环左移 i 字节\n     s ← MixColumns(s)                          // 每列乘 circ(02,03,01,01)\n     s ← s ⊕ k_r\n4. s ← ShiftRows(SubBytes(s)) ⊕ k₁₀           // 最后一轮没有列混合\n5. 返回 s",
+  "steps": [
+   {
+    "title": "密钥扩展",
+    "body": "把 128 位密钥扩成 44 个 32 位字，每 4 个字是一轮的轮密钥；每第 4 个字先循环移位、过 S 盒、加轮常数。"
+   },
+   {
+    "title": "初始加密钥",
+    "body": "明文与第 0 个轮密钥逐位异或。"
+   },
+   {
+    "title": "九个完整轮",
+    "body": "SubBytes、ShiftRows、MixColumns、AddRoundKey，依次作用在 4×4 字节方阵上。"
+   },
+   {
+    "title": "最后一轮",
+    "body": "省去 MixColumns，使解密的结构与加密对称。"
+   }
+  ],
+  "example": {
+   "input": "FIPS 197 附录 B：密钥 2b7e1516 28aed2a6 abf71588 09cf4f3c，明文 3243f6a8 885a308d 313198a2 e0370734（按列存放）。",
+   "walkthrough": [
+    "初始加密钥：明文 ⊕ k₀ = 193de3be a0f4e22b 9ac68d2a e9f84808。",
+    "第 1 轮 SubBytes：d42711ae e0bf98f1 b8b45de5 1e415230（例如 S(19) = d4）。",
+    "ShiftRows：d4bf5d30 e0b452ae b84111f1 1e2798e5（第二行左移 1，第三行左移 2，第四行左移 3）。",
+    "MixColumns：046681e5 e0cb199a 48f8d37a 2806264c（第一列 d4 bf 5d 30 变为 04 66 81 e5）。",
+    "加第 1 轮密钥 a0fafe17 88542cb1 23a33939 2a6c7605，得 a49c7ff2 689f352b 6b5bea43 026a5049。",
+    "第 2 到第 10 轮同样进行，最后一轮没有 MixColumns。"
+   ],
+   "result": "密文 3925841d 02dc09fb dc118597 196a0b32。",
+   "verification": "与 FIPS 197 附录 B 的逐轮表一致；仓库的 Python 与浏览器实现都用它和附录 C.1 做测试。"
+  },
+  "inputConditions": "密钥 128、192 或 256 位（10、12、14 轮），分组 128 位。单独的分组密码只是一个置换，加密任意长的数据要配工作模式，实际用认证加密 GCM。",
+  "security": "AES-128 约 128 位经典安全，Grover 算法把穷举降到约 2⁶⁴ 次量子迭代，但这些迭代无法有效并行；需要长期抗量子的场合用 AES-256。",
+  "attacks": [
+   "已知最好的密钥恢复攻击是双分团（biclique）攻击，对 AES-128 约 2^{126.1}，只比穷举快约 4 倍。",
+   "实际被攻破的是实现：查表实现的缓存计时攻击（Bernstein 2005、Osvik–Shamir–Tromer 2006）；现在的 CPU 用 AES-NI 指令在硬件里常数时间完成。",
+   "模式用错：ECB 暴露相同分组；CBC 配可区分的填充错误会被填充预言攻击；GCM 重用 nonce 会泄露认证密钥。"
+  ],
+  "correctness": "每一步都可逆：S 盒是双射，ShiftRows 是置换，列混合矩阵在 GF(2⁸) 上可逆，异或轮密钥自逆。解密按相反次序做逆变换。",
+  "complexityNote": "每个分组 10 轮，每轮 16 次查 S 盒、4 次列混合；用 AES-NI 每字节不到一个时钟周期。",
+  "pitfalls": [
+   "不要用 ECB 模式加密超过一个分组的数据。",
+   "GCM 的 96 位 nonce 在同一密钥下绝不能重复；随机生成时每个密钥最多加密约 2³² 条消息。",
+   "教学实现（包括本站的）用查表，不是常数时间，不能用来保护真实数据。"
+  ],
+  "relatedIds": [
+   "chacha20",
+   "hmac"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/fips/197/final",
+   "https://eprint.iacr.org/2011/449"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "chacha20",
+  "title": "ChaCha20",
+  "chapter": "symmetric",
+  "needs": [
+   "encrypt"
+  ],
+  "quantum": "grover",
+  "lab": "chacha20",
+  "code": [
+   "cryptolab/chacha20.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "ChaCha20 是一个流密码：把 256 位密钥、32 位计数器和 96 位 nonce 填进 4×4 的 32 位字矩阵，做 20 轮只用加法、异或与循环移位（ARX）的混合，再加回输入，得到 64 字节的密钥流，与明文异或。没有查表，软件实现天然是常数时间。",
+  "math": [
+   {
+    "label": "四分之一轮",
+    "formula": "a += b; d ^= a; d <<<= 16;  c += d; b ^= c; b <<<= 12;  a += b; d ^= a; d <<<= 8;  c += d; b ^= c; b <<<= 7",
+    "explanation": "加法取模 2³²。模加对异或是非线性的，循环移位让高低位互相影响。"
+   },
+   {
+    "label": "一个分组",
+    "formula": "输出 = 状态 + 20 轮(状态)，状态 = 常数‖密钥‖计数器‖nonce",
+    "explanation": "加回输入使函数不可逆，否则从输出倒推 20 轮就得到密钥。奇数轮作用于列，偶数轮作用于对角线。"
+   }
+  ],
+  "pseudocode": "算法 ChaCha20_Block(K, ctr, N)\n输入：256 位密钥 K，32 位计数器 ctr，96 位 nonce N\n输出：64 字节密钥流\n\n1. x ← [\"expa\",\"nd 3\",\"2-by\",\"te k\", K₀..K₇, ctr, N₀,N₁,N₂]   // 16 个 32 位字（小端）\n2. s ← x\n3. 重复 10 次：\n     QR(s₀,s₄,s₈,s₁₂); QR(s₁,s₅,s₉,s₁₃); QR(s₂,s₆,s₁₀,s₁₄); QR(s₃,s₇,s₁₁,s₁₅)   // 列\n     QR(s₀,s₅,s₁₀,s₁₅); QR(s₁,s₆,s₁₁,s₁₂); QR(s₂,s₇,s₈,s₁₃); QR(s₃,s₄,s₉,s₁₄)   // 对角线\n4. 返回 (s + x) 按小端序列化\n\n加密：第 i 个 64 字节分组与 ChaCha20_Block(K, ctr+i, N) 异或",
+  "steps": [
+   {
+    "title": "装填状态",
+    "body": "四个常数字、八个密钥字、一个计数器字、三个 nonce 字。"
+   },
+   {
+    "title": "20 轮",
+    "body": "十次双轮：先对四列各做一次四分之一轮，再对四条对角线各做一次。"
+   },
+   {
+    "title": "加回输入",
+    "body": "逐字模 2³² 相加，按小端输出 64 字节。"
+   },
+   {
+    "title": "异或明文",
+    "body": "计数器逐块加一；解密就是再异或一次。认证由 Poly1305 负责（ChaCha20-Poly1305，RFC 8439）。"
+   }
+  ],
+  "example": {
+   "input": "RFC 8439 第 2.1.1 节：a = 11111111，b = 01020304，c = 9b8d6f43，d = 01234567。",
+   "walkthrough": [
+    "a ← a + b = 12131415；d ← (d ⊕ a) <<< 16 = 51721330。",
+    "c ← c + d，b ← (b ⊕ c) <<< 12；再做后两行，移位 8 与 7。",
+    "得到 a = ea2a92f4，b = cb1cf8ce，c = 4581472e，d = 5881c4bb。",
+    "把这个四分之一轮按列、对角线各做 10 次，加回输入，就是一个分组。"
+   ],
+   "result": "四分之一轮输出 ea2a92f4 cb1cf8ce 4581472e 5881c4bb。",
+   "verification": "与 RFC 8439 的测试向量一致；仓库测试还核对了第 2.3.2 节的分组与第 2.4.2 节的加密。"
+  },
+  "inputConditions": "256 位密钥、96 位 nonce、32 位计数器（一个 nonce 下最多 256 GB）。需要随机 nonce 时用 XChaCha20 的 192 位 nonce。",
+  "security": "256 位密钥；量子攻击只有 Grover 的平方根加速，仍约 2¹²⁸。TLS 1.3 与 WireGuard 在没有 AES 硬件指令的设备上首选它。",
+  "attacks": [
+   "已知最好的攻击针对约 7 轮的缩减版本，20 轮有很大余量。",
+   "同一密钥与 nonce 重复使用，两条密文异或就消掉了密钥流。"
+  ],
+  "correctness": "加密与解密都是与同一密钥流异或，异或两次还原明文。",
+  "complexityNote": "每 64 字节 80 次四分之一轮，每次 12 个 32 位运算；SIMD 实现每字节约 1 个周期。",
+  "pitfalls": [
+   "nonce 不可重复；计数器溢出前必须换 nonce。",
+   "ChaCha20 本身不防篡改，必须配 Poly1305 等消息认证。"
+  ],
+  "relatedIds": [
+   "aes",
+   "hmac"
+  ],
+  "sourceUrls": [
+   "https://www.rfc-editor.org/rfc/rfc8439",
+   "https://cr.yp.to/chacha/chacha-20080128.pdf"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "sha-256",
+  "title": "SHA-256",
+  "chapter": "hash",
+  "needs": [
+   "hash"
+  ],
+  "quantum": "grover",
+  "lab": "sha256",
+  "code": [
+   "cryptolab/sha256.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "SHA-256 把任意长的消息压成 256 位。它是 Merkle–Damgård 结构：补位后切成 512 位的块，从固定初值出发，用压缩函数逐块更新 256 位的链值。压缩函数是 64 轮的 ARX 运算，每轮加入一个由消息扩展出的字和一个常数。",
+  "math": [
+   {
+    "label": "Merkle–Damgård",
+    "formula": "h₀ = IV，hᵢ = f(hᵢ₋₁, Mᵢ)，H(M) = h_t",
+    "explanation": "补位末尾写入消息长度（MD 强化），于是只要压缩函数 f 抗碰撞，整个哈希就抗碰撞。"
+   },
+   {
+    "label": "轮函数",
+    "formula": "T₁ = h + Σ₁(e) + Ch(e,f,g) + Kᵢ + Wᵢ，T₂ = Σ₀(a) + Maj(a,b,c)；a ← T₁ + T₂，e ← d + T₁",
+    "explanation": "Ch 按 e 的每一位在 f、g 间选择，Maj 取多数；Σ 是三个循环移位的异或。常数 Kᵢ 是前 64 个素数立方根小数部分的前 32 位。"
+   },
+   {
+    "label": "三种安全性",
+    "formula": "抗原像 2²⁵⁶，抗第二原像 2²⁵⁶，抗碰撞 2¹²⁸",
+    "explanation": "碰撞的界来自生日悖论；量子上 Grover 把原像降到 2¹²⁸，碰撞的量子算法（BHT）在计入存储代价后并不更快。"
+   }
+  ],
+  "pseudocode": "算法 SHA256(M)\n1. M ← M ‖ 1 ‖ 0…0 ‖ len(M)（64 位）    // 补到 512 位的整数倍\n2. h ← (6a09e667, bb67ae85, …, 5be0cd19)   // 前 8 个素数平方根的小数部分\n3. 对每个 512 位块 B：\n     W₀..W₁₅ ← B 的 16 个字\n     对 i = 16..63：Wᵢ ← σ₁(Wᵢ₋₂) + Wᵢ₋₇ + σ₀(Wᵢ₋₁₅) + Wᵢ₋₁₆\n     (a,…,h) ← h\n     对 i = 0..63：\n       T₁ ← h + Σ₁(e) + Ch(e,f,g) + Kᵢ + Wᵢ\n       T₂ ← Σ₀(a) + Maj(a,b,c)\n       (h,g,f,e,d,c,b,a) ← (g,f,e,d+T₁,c,b,a,T₁+T₂)\n     h ← h + (a,…,h)                       // 逐字模 2³²\n4. 返回 h 的 8 个字（大端）",
+  "steps": [
+   {
+    "title": "补位",
+    "body": "加一个 1 位，补 0 到长度 ≡ 448 (mod 512)，再写 64 位的消息长度。"
+   },
+   {
+    "title": "消息扩展",
+    "body": "每块 16 个字扩展成 64 个字。"
+   },
+   {
+    "title": "64 轮压缩",
+    "body": "八个工作变量每轮更新两个（a 与 e），其余依次后移。"
+   },
+   {
+    "title": "前馈",
+    "body": "把压缩结果加回链值（Davies–Meyer），处理下一块。"
+   }
+  ],
+  "example": {
+   "input": "消息 \"abc\"（3 字节）。",
+   "walkthrough": [
+    "补位：616263 80 00…00 0000000000000018，正好一个 512 位块（长度 24 位 = 0x18）。",
+    "第 1 轮后 a = 5d6aebcd，e = fa2a4622。",
+    "第 2 轮后 a = 5a6ad9ad，e = 78ce7989。",
+    "第 64 轮后 a = 506e3058，e = 5ef50f24；加回初值得到输出。"
+   ],
+   "result": "SHA-256(\"abc\") = ba7816bf 8f01cfea 414140de 5dae2223 b00361a3 96177a9c b410ff61 f20015ad。",
+   "verification": "与 FIPS 180-4 示例一致；仓库测试对多种长度（含 55、56、64 字节的边界）与 Python hashlib 逐一比较。"
+  },
+  "inputConditions": "消息长度小于 2⁶⁴ 位。用作消息认证时要用 HMAC，直接 H(key‖m) 会被长度扩展攻击。",
+  "security": "128 位抗碰撞、256 位抗原像；后量子标准 SLH-DSA 与 ML-KEM 都在内部用 SHA-2 或 SHA-3 族。",
+  "attacks": [
+   "已知最好的碰撞攻击只到 31 步（全函数 64 步）。",
+   "长度扩展：知道 H(M) 与 M 的长度，不知道 M 也能算出 H(M ‖ pad ‖ X)；SHA-3 的海绵结构没有这个问题。"
+  ],
+  "correctness": "确定性函数，所有实现必须逐位一致；正确性由测试向量核对。",
+  "complexityNote": "每 64 字节 64 轮；带 SHA 指令的 CPU 每字节约 2 个周期。",
+  "pitfalls": [
+   "不要用 H(密钥 ‖ 消息) 做认证，用 HMAC。",
+   "口令存储不要直接用 SHA-256，用 Argon2、scrypt 等慢哈希。"
+  ],
+  "relatedIds": [
+   "hmac",
+   "birthday",
+   "lamport"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/fips/180-4/upd1/final",
+   "https://eprint.iacr.org/2013/791"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "hmac",
+  "title": "HMAC",
+  "chapter": "hash",
+  "needs": [
+   "authenticate"
+  ],
+  "quantum": "grover",
+  "lab": "hmac",
+  "code": [
+   "cryptolab/mac.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "HMAC 用一个哈希函数和一个密钥给消息做认证码：先用内层密钥哈希消息，再用外层密钥哈希结果。两层结构挡住了长度扩展，并且只要压缩函数是伪随机函数，HMAC 就是伪随机函数。",
+  "math": [
+   {
+    "label": "定义",
+    "formula": "HMAC(K, m) = H((K′ ⊕ opad) ‖ H((K′ ⊕ ipad) ‖ m))",
+    "explanation": "K′ 是补到块长（SHA-256 为 64 字节）的密钥，过长的密钥先哈希；ipad = 36 重复，opad = 5c 重复。"
+   },
+   {
+    "label": "安全性",
+    "formula": "若压缩函数是 PRF，则 HMAC 是 PRF（Bellare 2006）",
+    "explanation": "这条证明不需要哈希抗碰撞，所以 HMAC-MD5、HMAC-SHA1 在碰撞被找到之后仍未被实际攻破，但新系统不再使用。"
+   }
+  ],
+  "pseudocode": "算法 HMAC(K, m)\n1. 若 |K| > 64：K ← H(K)\n2. K′ ← K 右侧补 0 到 64 字节\n3. inner ← H((K′ ⊕ 0x36…36) ‖ m)\n4. 返回 H((K′ ⊕ 0x5c…5c) ‖ inner)\n\n验证：重算后用常数时间比较",
+  "steps": [
+   {
+    "title": "整理密钥",
+    "body": "长密钥先哈希，再补零到块长。"
+   },
+   {
+    "title": "内层哈希",
+    "body": "把 K′ ⊕ ipad 放在消息前哈希。"
+   },
+   {
+    "title": "外层哈希",
+    "body": "把 K′ ⊕ opad 放在内层结果前再哈希一次。"
+   },
+   {
+    "title": "验证",
+    "body": "接收方重算并做常数时间比较。"
+   }
+  ],
+  "example": {
+   "input": "RFC 4231 测试 2：密钥 \"Jefe\"，消息 \"what do ya want for nothing?\"。",
+   "walkthrough": [
+    "K′ = 4a656665 后补 60 个 0 字节。",
+    "内层：H((K′ ⊕ 36…) ‖ 消息)。",
+    "外层：H((K′ ⊕ 5c…) ‖ 内层结果)。"
+   ],
+   "result": "HMAC-SHA256 = 5bdcc146 bf60754e 6a042426 089575c7 5a003f08 9d273983 9dec58b9 64ec3843。",
+   "verification": "与 RFC 4231 一致；仓库测试另与 Python 标准库 hmac 比较。"
+  },
+  "inputConditions": "任意长度的密钥与消息；密钥至少 32 字节随机数为宜。",
+  "security": "SHA-256 上 256 位密钥的 HMAC，伪造需要约 2²⁵⁶ 次；量子上 Grover 给出 2¹²⁸。TLS 1.3 的密钥派生 HKDF 由 HMAC 组成。",
+  "attacks": [
+   "标签比较用了逐字节提前退出的比较，会被计时攻击逐字节猜出。",
+   "截断标签太短：截到 t 位，伪造概率为 2⁻ᵗ。"
+  ],
+  "correctness": "验证方用同一密钥重算即可；两方结果相同当且仅当消息与密钥都相同（以压倒性概率）。",
+  "complexityNote": "两次哈希，比单次哈希多处理两个块。",
+  "pitfalls": [
+   "比较标签用常数时间函数（如 hmac.compare_digest）。",
+   "先加密后认证（Encrypt-then-MAC）；或直接用 AEAD。"
+  ],
+  "relatedIds": [
+   "sha-256",
+   "chacha20"
+  ],
+  "sourceUrls": [
+   "https://www.rfc-editor.org/rfc/rfc2104",
+   "https://www.rfc-editor.org/rfc/rfc4231",
+   "https://eprint.iacr.org/2006/043"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "rsa",
+  "title": "RSA",
+  "chapter": "public-key",
+  "needs": [
+   "encrypt-pk",
+   "sign"
+  ],
+  "quantum": "shor",
+  "lab": "rsa",
+  "code": [
+   "cryptolab/rsa.py",
+   "cryptolab/ntheory.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "RSA 的公钥是 n = pq 与指数 e，私钥是满足 ed ≡ 1 (mod λ(n)) 的 d。加密是 c = mᵉ mod n，解密是 m = cᵈ mod n；签名反过来用 d。知道 p、q 才能算 λ(n) 和 d，所以能分解 n 的人能解密一切。",
+  "math": [
+   {
+    "label": "正确性",
+    "formula": "ed = 1 + kλ(n) ⇒ (mᵉ)ᵈ = m · (m^{λ(n)})ᵏ ≡ m (mod n)",
+    "explanation": "由 Carmichael 函数 λ(n) = lcm(p−1, q−1) 的定义，对与 n 互素的 m 有 m^{λ(n)} ≡ 1；对不互素的 m 分别看模 p、模 q 也成立。"
+   },
+   {
+    "label": "用中国剩余定理解密",
+    "formula": "m_p = c^{d mod (p−1)} mod p，m_q = c^{d mod (q−1)} mod q，m = m_q + q·((m_p − m_q)·q⁻¹ mod p)",
+    "explanation": "两个一半长度的模幂，约快 4 倍。这一步出错会泄露因子：错误签名与 n 的 gcd 就是 p 或 q。"
+   },
+   {
+    "label": "与分解的关系",
+    "formula": "已知 d ⇒ 可分解 n；能分解 n ⇒ 可算 d",
+    "explanation": "但“求 e 次方根”（RSA 问题）是否与分解等价没有证明。"
+   }
+  ],
+  "pseudocode": "算法 RSA\n密钥生成(bits)：\n  1. 取两个 bits/2 位的随机素数 p ≠ q\n  2. n ← pq，λ ← lcm(p−1, q−1)，e ← 65537（需 gcd(e, λ) = 1）\n  3. d ← e⁻¹ mod λ；公钥 (n, e)，私钥 (p, q, d)\n加密(m)：c ← mᵉ mod n            // 实际用 OAEP 填充后的 m\n解密(c)：用 CRT 计算 cᵈ mod n\n签名(M)：s ← (PSS 编码的 H(M))ᵈ mod n\n验证(M, s)：检查 sᵉ mod n 是否为 H(M) 的合法编码",
+  "steps": [
+   {
+    "title": "生成密钥",
+    "body": "两个随机大素数，用 Miller–Rabin 判素；e 通常取 65537。"
+   },
+   {
+    "title": "加密",
+    "body": "明文先 OAEP 填充成小于 n 的整数 m，算 mᵉ mod n。"
+   },
+   {
+    "title": "解密",
+    "body": "模 p、模 q 分别做幂，再用 CRT 合并。"
+   },
+   {
+    "title": "签名",
+    "body": "对哈希做 PSS 编码后取 d 次幂；验证者做 e 次幂核对。"
+   }
+  ],
+  "example": {
+   "input": "p = 61，q = 53，e = 17，明文 m = 65。",
+   "walkthrough": [
+    "n = 61·53 = 3233，λ(n) = lcm(60, 52) = 780。",
+    "d = 17⁻¹ mod 780 = 413（17·413 = 7021 = 9·780 + 1）。",
+    "加密：c = 65¹⁷ mod 3233 = 2790。",
+    "解密（CRT）：m_p = 2790^{413 mod 60} mod 61 = 2790^{53} mod 61 = 4，m_q = 2790^{413 mod 52} mod 53 = 2790^{49} mod 53 = 12。",
+    "合并：满足 m ≡ 4 (mod 61)、m ≡ 12 (mod 53) 且小于 3233 的数是 65。"
+   ],
+   "result": "c = 2790，解密得回 m = 65。",
+   "verification": "65 = 61 + 4 = 53 + 12；2790⁴¹³ mod 3233 = 65。在线实验可以换任意小素数重做。"
+  },
+  "inputConditions": "n 至少 2048 位（112 位安全），3072 位对应 128 位安全。m 必须先填充：教科书式 RSA 是确定性的，且有乘法同态。",
+  "security": "最好的经典攻击是数域筛分解 n；RSA-2048 约 112 位安全。量子计算机上 Shor 算法多项式时间分解，NIST 计划 2030 年后不推荐、2035 年后不再允许。",
+  "attacks": [
+   "分解 n：数域筛，公开纪录 896 位（2026）。",
+   "共用素数的模数用批量 gcd 一次分解；Infineon 生成的有结构素数（ROCA）用 Coppersmith 方法分解。",
+   "私钥指数太小（d < n^{0.292}）用 Wiener 或 Boneh–Durfee 恢复。",
+   "PKCS#1 v1.5 加密填充的预言攻击（Bleichenbacher 1998 与 2017 年的 ROBOT）。",
+   "CRT 签名出错泄露因子（Boneh–DeMillo–Lipton）。"
+  ],
+  "correctness": "见上面的正确性推导；CRT 合并给出 0 ≤ m < n 的唯一解。",
+  "complexityNote": "解密是 O(k³) 的位运算（k 为位长）；密钥生成要找两个 k/2 位素数，平均试约 k·ln2/2 个奇数。",
+  "pitfalls": [
+   "不加填充直接加密：同一消息发给三个 e = 3 的接收方即可用 CRT 开立方还原。",
+   "签名后不验证：CRT 计算出错时输出的错误签名会泄露 p。",
+   "素数来自熵不足的随机源会与别人的模数共用素数。"
+  ],
+  "relatedIds": [
+   "diffie-hellman",
+   "elliptic-curves"
+  ],
+  "sourceUrls": [
+   "https://www.rfc-editor.org/rfc/rfc8017",
+   "https://people.csail.mit.edu/rivest/Rsapaper.pdf"
+  ],
+  "article": "cryptography",
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "diffie-hellman",
+  "title": "Diffie–Hellman",
+  "chapter": "public-key",
+  "needs": [
+   "key-exchange"
+  ],
+  "quantum": "shor",
+  "lab": "dh",
+  "code": [
+   "cryptolab/dh.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "素不相识的两方公开交换 gᵃ 与 gᵇ，各自用自己的秘密指数算出同一个 g^{ab}。旁听者只看到 gᵃ、gᵇ；从中算 g^{ab} 是计算 Diffie–Hellman 问题，已知的办法都要先求离散对数。",
+  "math": [
+   {
+    "label": "协议",
+    "formula": "A = gᵃ mod p，B = gᵇ mod p，K = Bᵃ = Aᵇ = g^{ab} mod p",
+    "explanation": "群取模 p 的乘法群中由 g 生成的、阶为大素数 q 的子群。"
+   },
+   {
+    "label": "难题",
+    "formula": "离散对数 ⇒ CDH ⇒ DDH（逐个更弱的假设）",
+    "explanation": "密钥交换的安全性依赖判定版 DDH：g^{ab} 与随机元不可区分。"
+   },
+   {
+    "label": "攻击代价",
+    "formula": "有限域：指数演算 / 数域筛 L_p[1/3, 1.923]；一般群：Pollard ρ 约 √q",
+    "explanation": "所以有限域群需要 3072 位的 p 才有 128 位安全，而椭圆曲线群只要 256 位。"
+   }
+  ],
+  "pseudocode": "算法 DiffieHellman(p, g, q)          // g 的阶为素数 q\nA 方：a ← 随机 [1, q−1]；发送 A = gᵃ mod p\nB 方：b ← 随机 [1, q−1]；发送 B = gᵇ mod p\nA 方：检查 1 < B < p 且 B^q ≡ 1；K ← Bᵃ mod p\nB 方：检查 A 同上；K ← Aᵇ mod p\n双方：会话密钥 ← HKDF(K, 握手记录)",
+  "steps": [
+   {
+    "title": "公共参数",
+    "body": "素数 p 与生成元 g（如 RFC 3526、RFC 7919 的标准群）。"
+   },
+   {
+    "title": "交换",
+    "body": "各自取随机指数，发送 g 的幂。"
+   },
+   {
+    "title": "检查与计算",
+    "body": "检查对方的值在正确的子群里，再求幂得到共享秘密。"
+   },
+   {
+    "title": "派生密钥",
+    "body": "用 HKDF 把共享秘密与握手记录一起导出会话密钥。"
+   }
+  ],
+  "example": {
+   "input": "p = 23，g = 5，A 方秘密 a = 6，B 方秘密 b = 15。",
+   "walkthrough": [
+    "A = 5⁶ mod 23 = 8。",
+    "B = 5¹⁵ mod 23 = 19。",
+    "A 方算 19⁶ mod 23 = 2；B 方算 8¹⁵ mod 23 = 2。"
+   ],
+   "result": "共享秘密 K = 2。",
+   "verification": "5^{6·15} = 5⁹⁰ ≡ 5^{90 mod 22} = 5² = 25 ≡ 2 (mod 23)。"
+  },
+  "inputConditions": "p 至少 2048 位（TLS 1.3 只允许 RFC 7919 的 2048 位以上 ffdhe 群）；必须认证对方的公开值，否则中间人可以分别与两方各做一次交换。",
+  "security": "3072 位的 p 约 128 位安全。Shor 算法在量子计算机上求离散对数，因此正被 ML-KEM 混合方案替代。",
+  "attacks": [
+   "Logjam（2015）：降级到 512 位“出口级”群，并对常用素数做一次性预计算。",
+   "小子群攻击：不检查对方公开值的阶，可被逼入小子群泄露秘密指数的余数。",
+   "没有认证时的中间人攻击。"
+  ],
+  "correctness": "(gᵇ)ᵃ = g^{ab} = (gᵃ)ᵇ，群运算交换。",
+  "complexityNote": "每方两次模幂；临时密钥（DHE）提供前向保密。",
+  "pitfalls": [
+   "不要自造参数，用标准群。",
+   "共享秘密不要直接当密钥，先过 KDF。"
+  ],
+  "relatedIds": [
+   "elliptic-curves",
+   "bsgs",
+   "rsa"
+  ],
+  "sourceUrls": [
+   "https://ee.stanford.edu/~hellman/publications/24.pdf",
+   "https://www.rfc-editor.org/rfc/rfc7919",
+   "https://weakdh.org/imperfect-forward-secrecy-ccs15.pdf"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "elliptic-curves",
+  "title": "椭圆曲线与 ECDH",
+  "chapter": "public-key",
+  "needs": [
+   "key-exchange"
+  ],
+  "quantum": "shor",
+  "lab": "ecc",
+  "code": [
+   "cryptolab/ecc.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "素域上的椭圆曲线 y² = x³ + ax + b 的点构成一个交换群：过两点的直线交曲线于第三点，取其关于 x 轴的对称点就是和。在这个群里做 Diffie–Hellman（ECDH）：公开 dG，秘密是 d。这个群里没有类似指数演算的结构可用，最好的攻击只有 √n 级的 Pollard ρ，所以 256 位曲线就有 128 位安全。",
+  "math": [
+   {
+    "label": "加法",
+    "formula": "λ = (y₂ − y₁)/(x₂ − x₁)（相加）或 λ = (3x₁² + a)/(2y₁)（倍点）；x₃ = λ² − x₁ − x₂，y₃ = λ(x₁ − x₃) − y₁",
+    "explanation": "除法是模 p 求逆。无穷远点 O 是单位元，(x, −y) 是 (x, y) 的逆。"
+   },
+   {
+    "label": "Hasse 定理",
+    "formula": "|#E(𝔽_p) − (p + 1)| ≤ 2√p",
+    "explanation": "点的个数接近 p；标准曲线选使群阶为大素数（或其小倍数）的参数。"
+   },
+   {
+    "label": "标量乘",
+    "formula": "dG = G + G + ⋯ + G，用倍点–加法按 d 的二进制位计算，约 log₂d 次倍点",
+    "explanation": "实际实现用 Montgomery 阶梯（X25519）保证每一位做相同的运算，不泄露 d。"
+   }
+  ],
+  "pseudocode": "算法 ScalarMul(d, P)               // 倍点–加法\nR ← O\n对 d 的二进制位 b（从高到低）：\n  R ← 2R\n  若 b = 1：R ← R + P\n返回 R\n\n算法 ECDH(曲线 E, 基点 G, 阶 n)\nA 方：a ← 随机 [1, n−1]，发送 A = aG\nB 方：b ← 随机 [1, n−1]，发送 B = bG\n双方：检查对方的点在曲线上；K ← aB = bA = abG 的 x 坐标",
+  "steps": [
+   {
+    "title": "选曲线",
+    "body": "P-256、X25519（Curve25519）、secp256k1 等标准曲线；群阶为大素数。"
+   },
+   {
+    "title": "标量乘",
+    "body": "由私钥 d 与基点 G 算公钥 dG。"
+   },
+   {
+    "title": "交换",
+    "body": "互换公钥，各自用自己的私钥乘对方的公钥。"
+   },
+   {
+    "title": "检查与派生",
+    "body": "检查点在曲线上且不在小子群里，再用 KDF 导出密钥。"
+   }
+  ],
+  "example": {
+   "input": "教学曲线 y² = x³ + 2x + 2 over 𝔽₁₇，G = (5, 1)，G 的阶为 19；计算 13G。",
+   "walkthrough": [
+    "13 = 1101₂。最高位 1：R = G = (5, 1)。",
+    "下一位 1：R = 2R + G = 2G + G；2G：λ = (3·25 + 2)/(2·1) = 77·2⁻¹ ≡ 77·9 ≡ 13 (mod 17)，x = 169 − 10 ≡ 6，y = 13·(5 − 6) − 1 ≡ 3，2G = (6, 3)；再加 G 得 3G = (10, 6)。",
+    "下一位 0：R = 2R = 6G = (16, 13)。",
+    "最后一位 1：R = 2R + G = 13G = (16, 4)。",
+    "ECDH：a = 3，b = 7 时，A = 3G = (10, 6)，B = 7G = (0, 6)，双方都得到 21G = 2G = (6, 3)。"
+   ],
+   "result": "13G = (16, 4)；共享点 abG = (6, 3)。",
+   "verification": "代入 4² = 16 ≡ 16³ + 2·16 + 2 = 4130 ≡ 16 (mod 17)；19G = O。"
+  },
+  "inputConditions": "256 位素域上的标准曲线；公钥必须验证在曲线上（无效曲线攻击）。",
+  "security": "256 位曲线约 128 位安全，对应 3072 位 RSA；Shor 算法同样解椭圆曲线离散对数，所需量子比特还少于分解同等安全的 RSA。",
+  "attacks": [
+   "Pollard ρ：约 √(πn/4) 次群运算，可并行。",
+   "无效曲线攻击：不检查点在曲线上，攻击者送来弱曲线上的点。",
+   "MOV 与异常曲线攻击：特殊曲线可归约到有限域或可多项式求解，标准曲线都避开了它们。"
+  ],
+  "correctness": "点加法满足群公理（结合律可直接验证或由除子理论得到）；abG = a(bG) = b(aG)。",
+  "complexityNote": "一次标量乘约 256 次倍点与 128 次加法；X25519 一次约 10⁵ 个周期。",
+  "pitfalls": [
+   "实现要常数时间，否则按位泄露私钥。",
+   "不要自己选曲线。"
+  ],
+  "relatedIds": [
+   "ecdsa",
+   "diffie-hellman",
+   "bsgs"
+  ],
+  "sourceUrls": [
+   "https://www.secg.org/sec2-v2.pdf",
+   "https://www.rfc-editor.org/rfc/rfc7748",
+   "https://csrc.nist.gov/pubs/sp/800/186/final"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "ecdsa",
+  "title": "ECDSA",
+  "chapter": "signature",
+  "needs": [
+   "sign"
+  ],
+  "quantum": "shor",
+  "lab": "ecdsa",
+  "code": [
+   "cryptolab/ecc.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "ECDSA 用椭圆曲线群签名：每次签名取一个一次性随机数 k，r 是 kG 的 x 坐标，s = k⁻¹(z + r·d)。验证者不知道 d 和 k，但可以由公钥 Q = dG 重算出点 kG，看 x 坐标是否等于 r。k 一旦重复或可预测，私钥就暴露。",
+  "math": [
+   {
+    "label": "签名",
+    "formula": "R = kG，r = x(R) mod n，s = k⁻¹(z + r d) mod n",
+    "explanation": "z 是消息哈希截到 n 的位长。"
+   },
+   {
+    "label": "验证",
+    "formula": "w = s⁻¹，u₁ = z w，u₂ = r w；检查 x(u₁G + u₂Q) ≡ r",
+    "explanation": "u₁G + u₂Q = w(z + r d)G = kG，因为 s = k⁻¹(z + r d)。"
+   },
+   {
+    "label": "重复 k",
+    "formula": "k = (z₁ − z₂)/(s₁ − s₂)，d = (s₁k − z₁)/r",
+    "explanation": "两个签名共用 k（从而共用 r）时，两条方程解出 k 和 d；2010 年 PlayStation 3 的签名密钥就这样泄露。"
+   }
+  ],
+  "pseudocode": "算法 ECDSA_Sign(d, M)\n1. z ← H(M) 截到 n 的位长\n2. k ← 随机 [1, n−1]（或 RFC 6979 由 d 与 z 确定地导出）\n3. (x, y) ← kG；r ← x mod n；若 r = 0 回到 2\n4. s ← k⁻¹(z + r·d) mod n；若 s = 0 回到 2\n5. 返回 (r, s)\n\n算法 ECDSA_Verify(Q, M, (r, s))\n1. 检查 1 ≤ r, s < n\n2. z ← H(M)，w ← s⁻¹ mod n\n3. X ← (z·w)G + (r·w)Q\n4. 接受 当且仅当 X ≠ O 且 x(X) ≡ r (mod n)",
+  "steps": [
+   {
+    "title": "哈希",
+    "body": "对消息取哈希并截断。"
+   },
+   {
+    "title": "一次性随机数",
+    "body": "取 k，算 kG 得 r。"
+   },
+   {
+    "title": "算 s",
+    "body": "s = k⁻¹(z + r d) mod n。"
+   },
+   {
+    "title": "验证",
+    "body": "用两个标量乘的和重算 kG。"
+   }
+  ],
+  "example": {
+   "input": "教学曲线 𝔽₁₇ 上 G = (5, 1)，阶 n = 19；私钥 d = 7，公钥 Q = 7G = (0, 6)；消息哈希 z = 10，随机数 k = 10。",
+   "walkthrough": [
+    "R = 10G = (7, 11)，r = 7 mod 19 = 7。",
+    "k⁻¹ = 10⁻¹ mod 19 = 2；s = 2·(10 + 7·7) = 118 ≡ 4 (mod 19)。",
+    "验证：w = 4⁻¹ mod 19 = 5，u₁ = 10·5 ≡ 12，u₂ = 7·5 ≡ 16。",
+    "12G + 16·(0, 6) = 12G + 112G = 124G = 10G = (7, 11)，x 坐标 7 = r。"
+   ],
+   "result": "签名 (r, s) = (7, 4)，验证通过。",
+   "verification": "124 ≡ 10 (mod 19)，所以重算的点正是 kG。"
+  },
+  "inputConditions": "P-256 或 secp256k1；k 必须均匀随机且绝不重复，或按 RFC 6979 确定地生成。",
+  "security": "安全性依赖椭圆曲线离散对数，256 位曲线约 128 位安全；Shor 算法可破。后量子替代是 ML-DSA 与 SLH-DSA。",
+  "attacks": [
+   "k 重复：两个签名解出私钥（见上）。",
+   "k 有偏差：哪怕每个签名只泄露 k 的几位，许多签名组成隐藏数问题，用格约化恢复私钥（Minerva、TPM-Fail 等）。",
+   "签名可延展：(r, −s) 也是合法签名；比特币要求低 s 值。"
+  ],
+  "correctness": "见验证公式的推导。",
+  "complexityNote": "签名一次标量乘，验证两次（可合并为一次多标量乘）。",
+  "pitfalls": [
+   "用 RFC 6979 或经过审查的库生成 k。",
+   "EdDSA（Ed25519）用确定的 nonce 与 Schnorr 结构，避开了这类问题，新系统优先用它。"
+  ],
+  "relatedIds": [
+   "elliptic-curves",
+   "lamport",
+   "rsa"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/fips/186-5/final",
+   "https://www.rfc-editor.org/rfc/rfc6979",
+   "https://fahrplan.events.ccc.de/congress/2010/Fahrplan/attachments/1780_27c3_console_hacking_2010.pdf"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "lamport",
+  "title": "Lamport 一次签名",
+  "chapter": "signature",
+  "needs": [
+   "sign"
+  ],
+  "quantum": "pq",
+  "lab": "lamport",
+  "code": [
+   "cryptolab/lamport.py"
+  ],
+  "intuition": "只用哈希函数就能签名：私钥是 256 对随机串，公钥是它们的哈希。签名时看消息哈希的每一位，是 0 就公开该对的第一个串，是 1 就公开第二个。伪造另一条消息的签名需要某个未公开串的原像。一把密钥只能签一次；用 Merkle 树把许多一次密钥的公钥合成一个，就得到 SPHINCS+，即后量子标准 SLH-DSA 的祖先。",
+  "math": [
+   {
+    "label": "密钥与签名",
+    "formula": "sk = (x_{i,0}, x_{i,1})_{i=1..256}，pk = (H(x_{i,0}), H(x_{i,1}))；σ = (x_{i, bᵢ})，bᵢ 为 H(M) 的第 i 位",
+    "explanation": "验证逐位检查 H(σᵢ) = pk_{i, bᵢ}。"
+   },
+   {
+    "label": "为什么只能签一次",
+    "formula": "签了 M 与 M′ 后，凡 H(M) 与 H(M′) 不同的位，两个串都已公开",
+    "explanation": "平均一半的位上两个串都泄露，攻击者可以对许多消息拼出签名。"
+   },
+   {
+    "label": "安全性",
+    "formula": "伪造 ⇒ 求某个 H(x) 的原像（或找到哈希碰撞）",
+    "explanation": "只依赖单向函数，所以 Shor 算法无能为力；Grover 只把原像代价开平方。"
+   }
+  ],
+  "pseudocode": "算法 Lamport\n密钥生成：对 i = 1..256、b ∈ {0,1}：x_{i,b} ← 32 个随机字节，y_{i,b} ← H(x_{i,b})\n签名(M)：b ← H(M) 的 256 位；σᵢ ← x_{i,bᵢ}\n验证(M, σ)：b ← H(M) 的位；接受 当且仅当 对所有 i，H(σᵢ) = y_{i,bᵢ}",
+  "steps": [
+   {
+    "title": "生成 512 个随机串",
+    "body": "每一位一对。"
+   },
+   {
+    "title": "公钥",
+    "body": "逐个哈希，共 16 KB。"
+   },
+   {
+    "title": "签名",
+    "body": "按消息哈希的位逐个公开一半，共 8 KB。"
+   },
+   {
+    "title": "用完即弃",
+    "body": "同一把密钥绝不签第二条消息；多次签名用 Merkle 树（XMSS、SLH-DSA）。"
+   }
+  ],
+  "example": {
+   "input": "把哈希缩成 4 位来看：私钥 (x₁,₀, x₁,₁), …, (x₄,₀, x₄,₁)，消息的哈希位为 1, 0, 1, 1。",
+   "walkthrough": [
+    "签名公开 x₁,₁、x₂,₀、x₃,₁、x₄,₁。",
+    "验证者对这四个串求哈希，与公钥的 y₁,₁、y₂,₀、y₃,₁、y₄,₁ 比较。",
+    "若再签一条哈希位为 0, 0, 1, 0 的消息，第 1、4 位的两个串都公开了，攻击者可以给哈希位为 0,0,1,1 或 1,0,1,0 的任何消息签名。"
+   ],
+   "result": "一次签名安全，两次签名就可伪造。",
+   "verification": "仓库测试用 SHA-256 的完整 256 位版本：签名通过验证，改一个字节的消息不通过。"
+  },
+  "inputConditions": "每把密钥只签一条消息。",
+  "security": "只依赖哈希的抗原像，后量子安全；代价是签名与密钥都很大。SLH-DSA（FIPS 205）用 WOTS+ 与超树把签名压到 8–50 KB、公钥压到 32–64 字节。",
+  "attacks": [
+   "重复使用密钥：见上例。",
+   "状态管理出错：有状态的 XMSS/LMS 若计数器回滚，同一个一次密钥会被用两次；SLH-DSA 是无状态的，代价是更大的签名。"
+  ],
+  "correctness": "诚实签名公开的正是公钥对应位的原像。",
+  "complexityNote": "签名只需查表；验证 256 次哈希。",
+  "pitfalls": [
+   "绝不复用一次密钥。",
+   "随机串要来自密码学安全的随机源。"
+  ],
+  "relatedIds": [
+   "sha-256",
+   "ecdsa",
+   "lwe"
+  ],
+  "sourceUrls": [
+   "https://www.microsoft.com/en-us/research/publication/constructing-digital-signatures-one-way-function/",
+   "https://csrc.nist.gov/pubs/fips/205/final"
+  ],
+  "article": "one-way-functions",
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "lwe",
+  "title": "LWE 与 ML-KEM",
+  "chapter": "post-quantum",
+  "needs": [
+   "encrypt-pk",
+   "key-exchange"
+  ],
+  "quantum": "pq",
+  "lab": "lwe",
+  "code": [
+   "cryptolab/lwe.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "带误差学习（LWE）：给出许多 (a, ⟨a, s⟩ + e mod q)，其中 e 是小误差，求秘密向量 s。没有误差时这是解线性方程组；有了误差，已知最好的算法（格基约化）是指数时间，量子计算机也不例外。Regev 的加密把公钥取成这样一组样本；加密一个位时把随机一部分样本相加，再把位放在 q/2 处。ML-KEM（FIPS 203）是同一思路在多项式环 Z_q[x]/(x²⁵⁶ + 1) 上的版本。",
+  "math": [
+   {
+    "label": "公钥",
+    "formula": "A ∈ Z_q^{m×n} 随机，b = A s + e，e 的每个分量很小",
+    "explanation": "判定版 LWE：(A, b) 与均匀随机不可区分。Regev 2005 证明它不比格上某些最坏情形问题容易（量子归约）。"
+   },
+   {
+    "label": "加密一位 μ",
+    "formula": "取随机子集 S：u = Σ_{i∈S} aᵢ，v = Σ_{i∈S} bᵢ + μ·⌊q/2⌋",
+    "explanation": "解密算 v − ⟨u, s⟩ = Σ_{i∈S} eᵢ + μ⌊q/2⌋；误差和小于 q/4 时，看结果靠近 0 还是 q/2 就得到 μ。"
+   },
+   {
+    "label": "ML-KEM 的参数",
+    "formula": "n = 256，q = 3329，k = 2, 3, 4（ML-KEM-512/768/1024）",
+    "explanation": "模块格把 k×k 个环元素拼成矩阵；ML-KEM-768 公钥 1184 字节、密文 1088 字节，约对应 AES-192 的安全级别。"
+   }
+  ],
+  "pseudocode": "算法 Regev（一位）\n密钥生成：s ← Z_qⁿ 随机；A ← Z_q^{m×n} 随机；e ← 小误差；b ← A s + e mod q\n         公钥 (A, b)，私钥 s\n加密(μ ∈ {0,1})：S ← 随机行子集\n         u ← Σ_{i∈S} A_i，v ← Σ_{i∈S} b_i + μ·⌊q/2⌋   (mod q)\n解密(u, v)：d ← v − ⟨u, s⟩ mod q\n         若 q/4 < d < 3q/4 输出 1，否则输出 0\n\nML-KEM：同样的结构，元素换成环 Z_q[x]/(x²⁵⁶+1)，加 Fujisaki–Okamoto 变换得到 CCA 安全的密钥封装",
+  "steps": [
+   {
+    "title": "公钥",
+    "body": "随机矩阵 A 与带误差的 b = A s + e。"
+   },
+   {
+    "title": "加密",
+    "body": "随机组合公钥的行，把明文位放在 q/2 处。"
+   },
+   {
+    "title": "解密",
+    "body": "减去 ⟨u, s⟩，剩下误差和加上 μ·q/2，四舍五入。"
+   },
+   {
+    "title": "KEM",
+    "body": "实际加密一个随机的 256 位种子，由它派生会话密钥；FO 变换让解密方重加密检查密文。"
+   }
+  ],
+  "example": {
+   "input": "q = 17，n = 2，s = (3, 5)；公钥三行 A = [(1,4), (7,2), (5,6)]，误差 e = (1, −1, 0)。",
+   "walkthrough": [
+    "b = A s + e：1·3 + 4·5 + 1 = 24 ≡ 7，7·3 + 2·5 − 1 = 30 ≡ 13，5·3 + 6·5 + 0 = 45 ≡ 11；b = (7, 13, 11)。",
+    "加密 μ = 1，选第 1、3 行：u = (1+5, 4+6) = (6, 10)，v = 7 + 11 + ⌊17/2⌋ = 26 ≡ 9。",
+    "解密：⟨u, s⟩ = 18 + 50 = 68 ≡ 0，d = 9 − 0 = 9。",
+    "9 落在 (4.25, 12.75) 内，输出 1；误差和 e₁ + e₃ = 1 正好是 9 − 8。"
+   ],
+   "result": "解密得 μ = 1。",
+   "verification": "d = Σ eᵢ + μ⌊q/2⌋ = 1 + 8 = 9。在线实验可以加大误差，看误差和超过 q/4 时解密怎样出错。"
+  },
+  "inputConditions": "误差分布与参数必须按标准选取：误差太小可用 Arora–Ge 线性化，太大则解密失败。",
+  "security": "ML-KEM-768 按格基约化（BKZ）与核心 SVP 代价估计约 2¹⁸² 经典 / 2¹⁶⁴ 量子操作（NIST 第 3 类）。不依赖交换群上的问题，Shor 算法不适用。",
+  "attacks": [
+   "原始攻击：把 LWE 化为格中的唯一最短向量问题，用 BKZ 约化；块大小 β 的代价约 2^{0.292β}。",
+   "对偶攻击与混合攻击，在某些参数下略好。",
+   "实现层面：解密失败与 FO 变换中的计时泄露（如 KyberSlash 2024）。"
+  ],
+  "correctness": "误差和的绝对值小于 q/4 时解密正确；参数让失败概率低于 2⁻¹³⁸（ML-KEM-768）。",
+  "complexityNote": "用数论变换（NTT）做多项式乘法，ML-KEM 的封装与解封装都在几万个周期内，比 X25519 还快。",
+  "pitfalls": [
+   "教学版只加密一位，没有 CCA 安全性；实际用 ML-KEM 的完整 KEM。",
+   "部署时与 X25519 混合，两者都破才泄密。"
+  ],
+  "relatedIds": [
+   "diffie-hellman",
+   "lamport"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/fips/203/final",
+   "https://cims.nyu.edu/~regev/papers/qcrypto.pdf"
+  ],
+  "article": "public-key-landscape",
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "bsgs",
+  "title": "小步大步法",
+  "chapter": "cryptanalysis",
+  "needs": [
+   "analyze"
+  ],
+  "quantum": "n/a",
+  "lab": "bsgs",
+  "code": [
+   "cryptolab/dlog.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "求 gˣ = h（群的阶为 n）时，把 x 写成 x = i·m + j，m = ⌈√n⌉。先算并记下所有小步 gʲ（j < m），再从 h 出发反复乘 g^{−m}（大步），直到碰上表里的某个值。时间与存储都约 √n——这就是一般群上离散对数的代价，也是 256 位椭圆曲线只有 128 位安全的原因。",
+  "math": [
+   {
+    "label": "分解指数",
+    "formula": "x = i m + j，0 ≤ i, j < m ⇒ h·(g^{−m})ⁱ = gʲ",
+    "explanation": "任何 0 ≤ x < m² 都恰有一种写法。"
+   },
+   {
+    "label": "一般群的下界",
+    "formula": "只用群运算的算法需要 Ω(√p) 步（p 为 n 的最大素因子，Shoup 1997）",
+    "explanation": "小步大步法达到这个界；Pollard ρ 用常数存储达到同样的时间。有限域群有指数演算，所以比这快。"
+   },
+   {
+    "label": "Pohlig–Hellman",
+    "formula": "n = ∏ pᵢ^{eᵢ} ⇒ 分别在各个素数阶子群里求，再用 CRT 合并",
+    "explanation": "所以群阶必须有一个大素因子。"
+   }
+  ],
+  "pseudocode": "算法 BSGS(g, h, n)\n1. m ← ⌈√n⌉\n2. T ← 空表；对 j = 0..m−1：T[gʲ] ← j       // 小步\n3. c ← g^{−m}，y ← h\n4. 对 i = 0..m−1：                         // 大步\n     若 y ∈ T：返回 i·m + T[y]\n     y ← y·c\n5. 返回 无解",
+  "steps": [
+   {
+    "title": "定步长",
+    "body": "m = ⌈√n⌉。"
+   },
+   {
+    "title": "小步",
+    "body": "把 g⁰, …, g^{m−1} 存入哈希表。"
+   },
+   {
+    "title": "大步",
+    "body": "从 h 开始每次乘 g^{−m}，查表。"
+   },
+   {
+    "title": "合并",
+    "body": "命中时 x = i m + j。"
+   }
+  ],
+  "example": {
+   "input": "在模 101 的乘法群中解 2ˣ ≡ 13（n = 100，2 是生成元）。",
+   "walkthrough": [
+    "m = 10；小步表：2⁰…2⁹ = 1, 2, 4, 8, 16, 32, 64, 27, 54, 7。",
+    "g^{−10} = (2¹⁰ mod 101)⁻¹ = 14⁻¹ = 65（14·65 = 910 = 9·101 + 1）。",
+    "大步：y = 13, 37, 82, 78, 20, 88, 64（每次乘 65 模 101）。",
+    "第 i = 6 步 y = 64 在表中，j = 6。"
+   ],
+   "result": "x = 6·10 + 6 = 66。",
+   "verification": "2⁶⁶ mod 101 = 13。共 10 次小步、7 次大步，而逐个试要 66 次。"
+  },
+  "inputConditions": "已知群阶的上界 n；需要约 √n 的存储，存储不够时改用 Pollard ρ 或 λ。",
+  "security": "决定了参数的下限：要 128 位安全，群阶至少约 2²⁵⁶。",
+  "attacks": [
+   "它本身就是攻击：适用于任何群，包括椭圆曲线。",
+   "配合 Pohlig–Hellman，对阶光滑的群几乎立即求解。"
+  ],
+  "correctness": "x 的写法唯一，命中时 h·g^{−im} = gʲ 即 h = g^{im+j}。",
+  "complexityNote": "O(√n) 次群运算与 O(√n) 存储。",
+  "pitfalls": [
+   "表要用哈希表，排序比较会多一个对数因子。"
+  ],
+  "relatedIds": [
+   "diffie-hellman",
+   "elliptic-curves",
+   "birthday"
+  ],
+  "sourceUrls": [
+   "https://www.shoup.net/papers/dlbounds1.pdf",
+   "https://cacr.uwaterloo.ca/hac/about/chap3.pdf"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "birthday",
+  "title": "生日碰撞",
+  "chapter": "cryptanalysis",
+  "needs": [
+   "analyze"
+  ],
+  "quantum": "n/a",
+  "lab": "birthday",
+  "code": [
+   "cryptolab/birthday.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "在 N 个可能值里随机取，约 √(πN/2) 次就会第一次撞上重复值。所以一个 b 位的哈希，找碰撞只要约 2^{b/2} 次——这就是 SHA-256 的抗碰撞只有 128 位、分组密码的分组不能太短、随机 nonce 不能太短的原因。",
+  "math": [
+   {
+    "label": "概率",
+    "formula": "Pr[k 次内无碰撞] = ∏_{i<k}(1 − i/N) ≈ exp(−k²/2N)",
+    "explanation": "k ≈ 1.177√N 时碰撞概率为 1/2；期望约 √(πN/2)。"
+   },
+   {
+    "label": "不用存储的碰撞",
+    "formula": "把 x ↦ H(x) 看作迭代，用 Floyd 或特异点找环",
+    "explanation": "van Oorschot–Wiener 的并行碰撞搜索：时间 2^{b/2}，存储很小，可线性加速。"
+   }
+  ],
+  "pseudocode": "算法 BirthdayCollision(H, b)\n1. T ← 空表\n2. 对 i = 0, 1, 2, …：\n     m ← 第 i 条候选消息，t ← H(m) 的前 b 位\n     若 t ∈ T：返回 (T[t], m)\n     T[t] ← m",
+  "steps": [
+   {
+    "title": "生成候选",
+    "body": "系统地产生不同的消息。"
+   },
+   {
+    "title": "截断哈希",
+    "body": "取前 b 位作为“生日”。"
+   },
+   {
+    "title": "查表",
+    "body": "第一次重复就是碰撞。"
+   }
+  ],
+  "example": {
+   "input": "SHA-256 的前 16 位，消息依次为 msg-0, msg-1, …。",
+   "walkthrough": [
+    "N = 2¹⁶ = 65536，预期约 √(π·65536/2) ≈ 321 次。",
+    "第 172 条消息 msg-171 的前 16 位与 msg-17 相同。",
+    "SHA-256(msg-17) = 99d26929…，SHA-256(msg-171) = 99d24e70…，前 4 个十六进制位都是 99d2。"
+   ],
+   "result": "172 次找到一个 16 位碰撞。",
+   "verification": "在线实验可把位数从 16 调到 32，次数大致按每多 2 位翻一倍增长。"
+  },
+  "inputConditions": "任何把大集合映到 N 个值的函数。",
+  "security": "b 位哈希的抗碰撞 ≤ b/2 位；64 位分组密码（3DES、Blowfish）在 CBC 下约 2³² 个分组后泄露明文异或（Sweet32，2016）。",
+  "attacks": [
+   "MD5 的碰撞（2004）与 SHA-1 的碰撞（SHAttered 2017、选择前缀 2020）都比生日界快得多，是密码分析的成果而不是生日攻击。",
+   "签名伪造：攻击者准备一对碰撞的文件，让对方签无害的那个。"
+  ],
+  "correctness": "鸽笼原理保证 N + 1 次内必有碰撞。",
+  "complexityNote": "时间与存储约 √N；并行碰撞搜索把存储降到很小。",
+  "pitfalls": [
+   "安全级别要按碰撞算：要 128 位抗碰撞，哈希至少 256 位。"
+  ],
+  "relatedIds": [
+   "sha-256",
+   "bsgs"
+  ],
+  "sourceUrls": [
+   "https://people.scs.carleton.ca/~paulv/papers/JoC97.pdf",
+   "https://sweet32.info/"
+  ],
+  "reviewedAt": "2026-12-02"
+ }
+]

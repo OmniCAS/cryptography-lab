@@ -1,0 +1,217 @@
+// The computations behind the lab page, in the browser: exact integers (BigInt) and bytes.
+// Each function returns its result together with the intermediate values the page shows.
+// They mirror the Python package cryptolab/ and are checked against the same test vectors.
+
+export const hex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+export const fromHex = text => Uint8Array.from((text.replace(/\s+/g, '').match(/../g) ?? []).map(h => parseInt(h, 16)));
+export const utf8 = text => new TextEncoder().encode(text);
+const concat = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of parts) { out.set(p, i); i += p.length; } return out; };
+
+/* ---------- integers ---------- */
+export const mod = (a, m) => ((a % m) + m) % m;
+export function powmod(b, e, m) { let r = 1n; b = mod(b, m); while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; }
+export function inverse(a, m) {
+  let [r0, r1, s0, s1] = [mod(a, m), m, 1n, 0n];
+  while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; }
+  if (r0 !== 1n) throw Error(`${a} 模 ${m} 没有逆元`);
+  return mod(s0, m);
+}
+export const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a < 0n ? -a : a; };
+export function isProbablePrime(n) {
+  if (n < 2n) return false;
+  for (const p of [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n]) if (n % p === 0n) return n === p;
+  let d = n - 1n, s = 0; while (!(d & 1n)) { d >>= 1n; s++; }
+  // These bases make the test exact below 3.3·10^24, far beyond what the lab accepts.
+  for (const a of [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n, 41n]) {
+    let x = powmod(a, d, n); if (x === 1n || x === n - 1n) continue;
+    let ok = false; for (let i = 1; i < s; i++) { x = x * x % n; if (x === n - 1n) { ok = true; break; } }
+    if (!ok) return false;
+  }
+  return true;
+}
+/** A small deterministic generator, so that a run can be repeated from its seed. */
+export function rng(seed) {
+  let a = Number(BigInt.asUintN(32, BigInt(seed))) || 1;
+  const next = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  return {next, int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1))};
+}
+
+/* ---------- SHA-256 and HMAC ---------- */
+const K256 = Uint32Array.from([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+  0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+  0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+  0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+const H256 = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+export function sha256(message, trace = null) {
+  const m = message instanceof Uint8Array ? message : utf8(String(message));
+  const padded = new Uint8Array(Math.ceil((m.length + 9) / 64) * 64);
+  padded.set(m); padded[m.length] = 0x80;
+  new DataView(padded.buffer).setBigUint64(padded.length - 8, BigInt(m.length) * 8n);
+  const h = [...H256], w = new Uint32Array(64), view = new DataView(padded.buffer);
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + 4 * i);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, k] = h;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (k + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K256[i] + w[i]) >>> 0;
+      const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      [k, g, f, e, d, c, b, a] = [g, f, e, (d + t1) >>> 0, c, b, a, (t1 + t2) >>> 0];
+      if (trace && (i < 4 || i === 63)) trace.push(`块 ${off / 64 + 1} 第 ${i + 1} 轮：a = ${a.toString(16).padStart(8, '0')}，e = ${e.toString(16).padStart(8, '0')}`);
+    }
+    [a, b, c, d, e, f, g, k].forEach((x, i) => { h[i] = (h[i] + x) >>> 0; });
+  }
+  if (trace) trace.unshift(`补位后 ${padded.length} 字节，分成 ${padded.length / 64} 个 512 位的块`);
+  const out = new Uint8Array(32); h.forEach((x, i) => new DataView(out.buffer).setUint32(4 * i, x));
+  return out;
+}
+export function hmacSha256(key, message) {
+  let k = key instanceof Uint8Array ? key : utf8(key);
+  if (k.length > 64) k = sha256(k);
+  const block = new Uint8Array(64); block.set(k);
+  const inner = sha256(concat(block.map(b => b ^ 0x36), message instanceof Uint8Array ? message : utf8(message)));
+  return sha256(concat(block.map(b => b ^ 0x5c), inner));
+}
+export const sha256Int = message => BigInt(`0x${hex(sha256(message))}`);
+
+/* ---------- AES-128 ---------- */
+const xtime = a => (a & 0x80 ? (a << 1) ^ 0x1b : a << 1) & 0xff;
+export function gmul(a, b) { let r = 0; while (b) { if (b & 1) r ^= a; a = xtime(a); b >>= 1; } return r; }
+export const SBOX = Array.from({length: 256}, (_, a) => {
+  let inv = 0; if (a) { inv = 1; for (let i = 0; i < 254; i++) inv = gmul(inv, a); }
+  let r = 0x63; for (let i = 0; i < 8; i++) r ^= ((inv >> i ^ inv >> (i + 4) % 8 ^ inv >> (i + 5) % 8 ^ inv >> (i + 6) % 8 ^ inv >> (i + 7) % 8) & 1) << i;
+  return r;
+});
+export function aesExpandKey(key) {
+  const w = []; for (let i = 0; i < 4; i++) w.push([...key.slice(4 * i, 4 * i + 4)]);
+  const rcon = [1, 2, 4, 8, 16, 32, 64, 128, 0x1b, 0x36];
+  for (let i = 4; i < 44; i++) {
+    let t = [...w[i - 1]];
+    if (i % 4 === 0) { t = [...t.slice(1), t[0]].map(b => SBOX[b]); t[0] ^= rcon[i / 4 - 1]; }
+    w.push(w[i - 4].map((b, j) => b ^ t[j]));
+  }
+  return Array.from({length: 11}, (_, r) => Uint8Array.from(w.slice(4 * r, 4 * r + 4).flat()));
+}
+const subBytes = s => s.map(b => SBOX[b]);
+const shiftRows = s => Uint8Array.from({length: 16}, (_, i) => { const c = i >> 2, r = i & 3; return s[4 * ((c + r) % 4) + r]; });
+const mixColumns = s => Uint8Array.from({length: 16}, (_, i) => {
+  const c = i >> 2, r = i & 3, a = s.slice(4 * c, 4 * c + 4), m = [[2, 3, 1, 1], [1, 2, 3, 1], [1, 1, 2, 3], [3, 1, 1, 2]][r];
+  return m.reduce((x, k, j) => x ^ gmul(a[j], k), 0);
+});
+const addKey = (s, k) => s.map((b, i) => b ^ k[i]);
+export function aesEncrypt(key, block) {
+  const keys = aesExpandKey(key), steps = [];
+  let s = addKey(Uint8Array.from(block), keys[0]); steps.push({round: 0, step: 'AddRoundKey', state: hex(s)});
+  for (let r = 1; r <= 10; r++) {
+    s = subBytes(s); steps.push({round: r, step: 'SubBytes', state: hex(s)});
+    s = shiftRows(s); steps.push({round: r, step: 'ShiftRows', state: hex(s)});
+    if (r < 10) { s = mixColumns(s); steps.push({round: r, step: 'MixColumns', state: hex(s)}); }
+    s = addKey(s, keys[r]); steps.push({round: r, step: 'AddRoundKey', state: hex(s)});
+  }
+  return {ciphertext: s, steps};
+}
+
+/* ---------- ChaCha20 ---------- */
+const rotl = (x, n) => ((x << n) | (x >>> (32 - n))) >>> 0;
+export function quarterRound(a, b, c, d) {
+  a = (a + b) >>> 0; d = rotl(d ^ a, 16); c = (c + d) >>> 0; b = rotl(b ^ c, 12);
+  a = (a + b) >>> 0; d = rotl(d ^ a, 8); c = (c + d) >>> 0; b = rotl(b ^ c, 7);
+  return [a, b, c, d];
+}
+export function chachaBlock(key, counter, nonce) {
+  const words = bytes => Array.from({length: bytes.length / 4}, (_, i) => new DataView(bytes.buffer, bytes.byteOffset).getUint32(4 * i, true));
+  const state = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574, ...words(key), counter >>> 0, ...words(nonce)], x = [...state];
+  for (let i = 0; i < 10; i++) for (const [a, b, c, d] of [[0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15], [0, 5, 10, 15], [1, 6, 11, 12], [2, 7, 8, 13], [3, 4, 9, 14]]) [x[a], x[b], x[c], x[d]] = quarterRound(x[a], x[b], x[c], x[d]);
+  const out = new Uint8Array(64); x.forEach((v, i) => new DataView(out.buffer).setUint32(4 * i, (v + state[i]) >>> 0, true));
+  return {state, block: out};
+}
+
+/* ---------- RSA ---------- */
+export function rsaKey(p, q, e) {
+  if (!isProbablePrime(p) || !isProbablePrime(q)) throw Error('p 和 q 都必须是素数');
+  if (p === q) throw Error('p 和 q 不能相等');
+  const lam = (p - 1n) * (q - 1n) / gcd(p - 1n, q - 1n);
+  if (gcd(e, lam) !== 1n) throw Error(`e = ${e} 与 λ(n) = ${lam} 不互素`);
+  return {n: p * q, e, d: inverse(e, lam), p, q, lam};
+}
+
+/* ---------- Diffie–Hellman and discrete logarithms ---------- */
+export function bsgs(g, h, p, n = p - 1n) {
+  let m = 1n; while (m * m < n) m++;
+  const table = new Map(); let x = 1n;
+  for (let j = 0n; j < m; j++) { if (!table.has(x)) table.set(x, j); x = x * g % p; }
+  const step = inverse(powmod(g, m, p), p), trace = [];
+  let y = mod(h, p);
+  for (let i = 0n; i < m; i++) {
+    trace.push({i, y});
+    if (table.has(y)) return {x: i * m + table.get(y), m, trace, babySteps: Number(m)};
+    y = y * step % p;
+  }
+  return {x: null, m, trace, babySteps: Number(m)};
+}
+
+/* ---------- elliptic curves y² = x³ + ax + b over F_p ---------- */
+export function curve(p, a, b) {
+  const on = P => P === null || mod(P[1] * P[1] - P[0] ** 3n - a * P[0] - b, p) === 0n;
+  const add = (P, Q) => {
+    if (P === null) return Q; if (Q === null) return P;
+    if (P[0] === Q[0] && mod(P[1] + Q[1], p) === 0n) return null;
+    const lam = P[0] === Q[0] ? mod((3n * P[0] * P[0] + a) * inverse(2n * P[1], p), p) : mod((Q[1] - P[1]) * inverse(Q[0] - P[0], p), p);
+    const x = mod(lam * lam - P[0] - Q[0], p);
+    return [x, mod(lam * (P[0] - x) - P[1], p)];
+  };
+  const mul = (k, P, trace = null) => {
+    let R = null;
+    for (const bit of k.toString(2)) { R = add(R, R); if (bit === '1') R = add(R, P); trace?.push({bit, R}); }
+    return R;
+  };
+  const order = P => { let k = 1n, R = P; while (R !== null) { R = add(R, P); k++; if (k > 4n * p) throw Error('阶太大'); } return k; };
+  return {p, a, b, on, add, mul, order};
+}
+export const showPoint = P => P === null ? 'O（无穷远点）' : `(${P[0]}, ${P[1]})`;
+export function ecdsaSign(E, G, n, d, z, k) {
+  const R = E.mul(k, G); const r = mod(R[0], n); const s = mod(inverse(k, n) * (z + r * d), n);
+  return {R, r, s};
+}
+export function ecdsaVerify(E, G, n, Q, z, r, s) {
+  if (r <= 0n || r >= n || s <= 0n || s >= n) return {ok: false};
+  const w = inverse(s, n), u1 = mod(z * w, n), u2 = mod(r * w, n), X = E.add(E.mul(u1, G), E.mul(u2, Q));
+  return {ok: X !== null && mod(X[0], n) === r, w, u1, u2, X};
+}
+
+/* ---------- LWE (Regev) ---------- */
+export function lweKeygen({n = 4, m = 8, q = 97, noise = 1, seed = 1} = {}) {
+  const r = rng(seed);
+  const s = Array.from({length: n}, () => r.int(0, q - 1));
+  const A = Array.from({length: m}, () => Array.from({length: n}, () => r.int(0, q - 1)));
+  const e = Array.from({length: m}, () => r.int(-noise, noise));
+  const b = A.map((row, i) => mod(row.reduce((t, x, j) => t + x * s[j], 0) + e[i], q));
+  return {n, m, q, s, A, e, b};
+}
+export function lweEncrypt(key, bit, seed = 2) {
+  const r = rng(seed), rows = key.A.map((_, i) => i).filter(() => r.next() < 0.5);
+  const u = Array.from({length: key.n}, (_, j) => mod(rows.reduce((t, i) => t + key.A[i][j], 0), key.q));
+  const v = mod(rows.reduce((t, i) => t + key.b[i], 0) + bit * Math.floor(key.q / 2), key.q);
+  return {rows, u, v};
+}
+export function lweDecrypt(key, {u, v}) {
+  const d = mod(v - u.reduce((t, x, j) => t + x * key.s[j], 0), key.q);
+  return {d, bit: key.q / 4 < d && d < 3 * key.q / 4 ? 1 : 0};
+}
+
+/* ---------- birthday collisions ---------- */
+export function birthday(bits, prefix = 'msg-', limit = 1 << 22) {
+  const seen = new Map();
+  for (let i = 0; i < limit; i++) {
+    const m = `${prefix}${i}`, t = sha256Int(m) >> BigInt(256 - bits);
+    if (seen.has(t)) return {a: seen.get(t), b: m, value: t, tries: i + 1};
+    seen.set(t, m);
+  }
+  return null;
+}

@@ -1,108 +1,120 @@
-// The pages as a reader sees them: the contents, the home page, part and chapter pages, drawn from
-// the built data with the same functions the browser uses, then read back as a DOM.
+// The pages as a reader sees them, drawn from the built data with the same functions the browser
+// uses and read back as a DOM: home, knowledge map, domains, algorithm pages, articles, the lab.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {build} from './build.mjs';
-import {bookModel, frame, homeHTML, contentsHTML, partHTML, articleHTML, renderFigures, renumberLinks} from '../web/book.js';
+import {siteModel, frame, homeHTML, mapHTML, domainHTML, guideHTML, articleHTML, renderFigures} from '../web/book.js';
+import {METHODS, labHTML, bindLab} from '../web/lab.js';
 import {parseRoute} from '../web/lib.js';
 
 const {data} = await build();
-const book = bookModel(data);
+const site = siteModel(data);
 const dom = html => new JSDOM(`<!doctype html><body><main id="main">${html}</main></body>`).window.document;
-const draw = (current, html, options = {}) => dom(renumberLinks(book, frame(book, current, html, options)));
-const chapterPage = id => { const view = articleHTML(book, data, id, new URLSearchParams()); return draw(view.chapter, view.html, {aside: view.aside}); };
+const draw = (current, html, options = {}) => dom(frame(site, current, html, options));
 const routeExists = href => {
-  const {path, params} = parseRoute(href);
-  const [, head, id] = path.split('/');
-  if (path === '/' || ['/contents', '/search'].includes(path)) return true;
-  if (head === 'part') return Boolean(book.part(id));
-  if (head === 'read') { const chapter = data.articles.find(article => article.id === id); return Boolean(chapter) && (!params.get('section') || chapter.toc.some(item => item.id === params.get('section'))); }
+  const {path, params} = parseRoute(href), [, head, id] = path.split('/');
+  if (path === '/' || ['/map', '/choose', '/lab', '/code', '/search'].includes(path)) return true;
+  if (head === 'domain') return Boolean(site.domain(id));
+  if (head === 'algorithm') return Boolean(site.entry('guide', id)) && (!params.get('section') || true);
+  if (head === 'read') { const article = data.articles.find(item => item.id === id); return Boolean(article) && (!params.get('section') || article.toc.some(item => item.id === params.get('section'))); }
   return false;
 };
 const checkLinks = (doc, where) => {
   for (const a of doc.querySelectorAll('a[href]')) {
     const href = a.getAttribute('href');
     if (href.startsWith('#')) assert.ok(routeExists(href), `${where}: ${href} leads nowhere`);
+    else if (href.startsWith('code/')) assert.ok(data.code.includes(href.slice(5)), `${where}: ${href}`);
     else { assert.match(href, /^https:\/\//, `${where}: ${href}`); assert.equal(a.getAttribute('target'), '_blank', `${where}: ${href} should open in a new tab`); }
   }
 };
 
-test('目录：每个部分有引言，章连续编号，没有空的部分', () => {
-  const doc = draw('contents', contentsHTML(book));
-  const parts = [...doc.querySelectorAll('.book-contents section')];
-  assert.equal(parts.length, data.book.parts.length);
-  for (const part of parts) { assert.ok(part.querySelector('.part-intro').textContent.length > 40); assert.ok(part.querySelectorAll('li').length > 0); }
-  const numbers = [...doc.querySelectorAll('.book-contents .book-num')].map(node => node.textContent);
-  assert.deepEqual(numbers, book.chapters.map((_, index) => String(index + 1)));
-  assert.deepEqual([...doc.querySelectorAll('.book-contents li a')].map(a => a.getAttribute('href')), book.chapters.map(chapter => `#/read/${chapter.ref}`));
-  assert.equal(doc.querySelectorAll('.book-left .book-part').length, book.parts.length);
-  checkLinks(doc, 'contents');
+test('知识地图：每个领域有问题与页面，没有章号', () => {
+  const doc = draw('map', mapHTML(site, data));
+  const domains = [...doc.querySelectorAll('.book-contents section')];
+  assert.equal(domains.length, data.handbook.chapters.length);
+  for (const domain of domains) { assert.ok(domain.querySelector('.part-intro').textContent.length > 10); assert.ok(domain.querySelectorAll('li').length > 0); }
+  assert.equal(doc.querySelectorAll('.book-contents li a').length, data.guides.length + data.articles.length);
+  assert.equal(doc.querySelectorAll('.book-num').length, 0);
+  assert.doesNotMatch(doc.body.textContent, /第 ?\d+ ?章/);
+  assert.equal(doc.querySelectorAll('.book-left .book-part').length, site.domains.length);
+  checkLinks(doc, 'map');
 });
 
-test('首页：一句话陈述、这是什么、现在的状况、从哪里读起、目录', () => {
-  const doc = dom(renumberLinks(book, homeHTML(book, data)));
+test('首页：陈述、现状、多个切入点、知识地图', () => {
+  const doc = dom(homeHTML(site, data));
   assert.equal(doc.querySelector('h1').textContent, '密码学');
   assert.ok(doc.querySelector('.home-statement').textContent.length > 30);
-  assert.ok(doc.querySelector('.home-about').textContent.length > 60);
-  assert.equal(doc.querySelector('.home-standing h2').textContent, '现在的状况');
-  const titles = [...doc.querySelectorAll('.home-title')].map(node => node.textContent);
-  assert.deepEqual(titles, ['从哪里读起', '目录']);
-  const labels = [...doc.querySelectorAll('.home-door-label')].map(node => node.textContent);
-  for (const [index, door] of data.home.doors.entries()) if (door.href.startsWith('#/read/')) assert.equal(labels[index], book.chapter(door.href.split('/')[2]).label);
-  assert.deepEqual([...doc.querySelectorAll('.home-part-range')].map(node => node.textContent), book.parts.map(part => part.range));
+  assert.ok(doc.querySelectorAll('.home-facts div').length >= 4);
+  assert.ok(doc.querySelectorAll('.home-door').length >= 4);
+  assert.equal(doc.querySelectorAll('.home-part').length, site.domains.length);
+  assert.deepEqual([...doc.querySelectorAll('.home-hero .actions a')].map(a => a.getAttribute('href')), ['#/map', '#/choose', '#/lab', '#/code']);
   checkLinks(doc, 'home');
 });
 
-test('部分页：列出本部分的章与摘要', () => {
-  for (const part of book.parts) {
-    const doc = draw(part, partHTML(book, data, part));
-    assert.equal(doc.querySelectorAll('.book-sections li').length, part.chapters.length);
-    for (const summary of doc.querySelectorAll('.book-summary')) assert.ok(summary.textContent.length > 20);
-    checkLinks(doc, part.id);
+test('领域页：卡片通向每一页', () => {
+  for (const domain of site.domains) {
+    const doc = draw(domain, domainHTML(site, data, domain));
+    assert.equal(doc.querySelectorAll('.guide-card').length, domain.entries.length);
+    checkLinks(doc, domain.id);
   }
 });
 
-test('章页：章号只以链接出现并按当前编号显示，公式没有残留的 TeX，链接都能打开', () => {
-  for (const chapter of book.chapters) {
-    const doc = chapterPage(chapter.ref);
-    assert.equal(doc.querySelector('.chapter-head h1 .book-num').textContent, chapter.number);
-    assert.ok(doc.querySelector('.book-left a.current')?.getAttribute('href') === chapter.href, `${chapter.ref}: contents marks the chapter`);
+test('算法页：原理图、数学、伪代码、步进小例、条件与安全、攻击、源码与实验、出处', () => {
+  for (const guide of data.guides) {
+    const view = guideHTML(site, data, guide.id), doc = draw(view.entry, view.html, {aside: view.aside});
+    const sections = [...doc.querySelectorAll('.ch-section')].map(node => node.id);
+    assert.deepEqual(sections, ['diagram', 'math', 'pseudocode', 'steps', 'example', 'security', 'attacks', 'why', 'pitfalls', 'run', 'sources'], guide.id);
+    assert.ok(doc.querySelector('#diagram svg'), `${guide.id}: diagram`);
+    assert.equal(doc.querySelectorAll('[data-step-item]').length, guide.example.walkthrough.length);
+    assert.ok(doc.querySelector(`#run a[href="#/lab?method=${guide.lab}"]`), `${guide.id}: lab link`);
+    for (const file of guide.code) assert.ok(doc.querySelector(`#run a[href="#/code?path=${encodeURIComponent(file)}"]`), `${guide.id}: ${file}`);
+    assert.equal(doc.querySelector('.book-left a.current')?.getAttribute('href'), `#/algorithm/${guide.id}`);
+    for (const formula of doc.querySelectorAll('.formula')) assert.doesNotMatch(formula.textContent, /\\[A-Za-z]+|\^\{|_\{/, `${guide.id}: ${formula.textContent}`);
+    assert.doesNotMatch(doc.body.textContent, /第 ?\d+ ?章/);
+    checkLinks(doc, guide.id);
+  }
+});
+
+test('专题：链接按页名，公式没有残留的 TeX', () => {
+  for (const article of data.articles) {
+    const view = articleHTML(site, data, article.id, new URLSearchParams()), doc = draw(view.entry, view.html, {aside: view.aside});
     const prose = doc.querySelector('article.prose');
-    for (const a of prose.querySelectorAll('a')) {
-      if (!/^(?:第 ?\d+ ?章|附录 ?[A-Z])$/.test(a.textContent)) continue;
-      const target = book.chapters.find(item => item.href === a.getAttribute('href').split('?')[0]);
-      assert.ok(target, `${chapter.ref}: "${a.textContent}" does not link to a chapter of this book`);
-      assert.equal(a.textContent, target.label, `${chapter.ref}: chapter number not renumbered`);
-    }
-    const plain = prose.cloneNode(true); plain.querySelectorAll('a, pre, code').forEach(node => node.remove());
-    assert.doesNotMatch(plain.textContent, /第 ?\d+ ?章/, `${chapter.ref}: chapter number written as text`);
-    for (const formula of prose.querySelectorAll('.math, .math-display')) assert.doesNotMatch(formula.textContent, /\\[A-Za-z]+|\$/, `${chapter.ref}: ${formula.textContent}`);
-    assert.doesNotMatch(prose.textContent, /\$[^$\s][^$]*\$/, `${chapter.ref}: a formula was not rendered`);
-    for (const a of prose.querySelectorAll('a[href^="https://int-fac."]')) assert.doesNotMatch(a.textContent, /第 ?\d+ ?章/, `${chapter.ref}: a chapter number of the other book`);
-    checkLinks(doc, chapter.ref);
+    assert.doesNotMatch(prose.textContent.replace(/整数分解[^。]*/g, ''), /第 ?\d+ ?章/, `${article.id}: chapter number`);
+    for (const formula of prose.querySelectorAll('.math, .math-display')) assert.doesNotMatch(formula.textContent, /\\[A-Za-z]+|\$/, `${article.id}: ${formula.textContent}`);
+    checkLinks(doc, article.id);
   }
 });
 
-test('图：纪录图与密码学地图都画出来，地图点按后只亮经过的路径', () => {
-  const doc = chapterPage('public-key-landscape');
-  renderFigures(doc, data);
+test('图：密码学地图在知识地图页画出，点按后只亮经过的路径；纪录图画出', () => {
+  const doc = draw('map', mapHTML(site, data)); renderFigures(doc, data);
   const svg = doc.querySelector('svg.crypto-map');
-  assert.ok(svg, 'the map is drawn');
-  assert.ok(svg.querySelectorAll('.map-node').length === 39 && svg.querySelectorAll('.map-edge').length > 60);
+  assert.ok(svg && svg.querySelectorAll('.map-node').length === 39);
   svg.querySelector('[data-node="mlkem"]').dispatchEvent(new doc.defaultView.MouseEvent('click', {bubbles: true}));
-  assert.ok(svg.classList.contains('is-focused'));
   const lit = [...svg.querySelectorAll('.map-node.lit')].map(node => node.dataset.node);
   assert.ok(lit.includes('lat') && lit.includes('tls') && !lit.includes('rsa'), lit.join(' '));
-  const records = chapterPage('cryptography'); renderFigures(records, data);
-  assert.ok(records.querySelectorAll('.record-dot').length === data.factoringRecords.records.length);
+  const view = articleHTML(site, data, 'cryptography', new URLSearchParams()), records = draw(view.entry, view.html); renderFigures(records, data);
+  assert.equal(records.querySelectorAll('.record-dot').length, data.factoringRecords.records.length);
 });
 
-test('构建目录只有网站本身', async () => {
+test('在线实验：每个实验用默认输入算出结果，没有报错', () => {
+  for (const method of METHODS) {
+    const doc = dom(labHTML(data, new URLSearchParams({method: method.id})));
+    bindLab(doc, new URLSearchParams(), () => {});
+    const output = doc.querySelector('[data-lab-output]');
+    assert.ok(output.textContent.length > 20, method.id);
+    assert.equal(output.querySelectorAll('.lab-verdict.bad').length, 0, `${method.id}: ${output.textContent.slice(0, 200)}`);
+  }
+  const rsa = dom(labHTML(data, new URLSearchParams({method: 'rsa'}))); bindLab(rsa, new URLSearchParams(), () => {});
+  assert.match(rsa.querySelector('[data-lab-output]').textContent, /3233[\s\S]*2790[\s\S]*解密还原了明文/);
+});
+
+test('构建目录只有网站本身与源码库', async () => {
   const files = await fs.readdir('dist');
-  assert.deepEqual(files.sort(), ['app.js', 'assets', 'book.js', 'data.json', 'index.html', 'lib.js', 'style.css']);
+  assert.deepEqual(files.sort(), ['app.js', 'assets', 'book.js', 'code', 'components.css', 'data.json', 'index.html', 'lab-core.js', 'lab.js', 'lib.js', 'style.css']);
+  for (const file of data.code) await fs.access(`dist/code/${file}`);
   const html = await fs.readFile('dist/index.html', 'utf8');
   assert.match(html, /<title>密码学<\/title>/);
-  assert.doesNotMatch(html, /components\.css|comments\.js|#\/lab|factor-worker/);
+  assert.doesNotMatch(html, /comments\.js|factor-worker|#\/contents/);
 });

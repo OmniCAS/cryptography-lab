@@ -1,26 +1,30 @@
-# 密码学 · Cryptography
+# 密码学 · Cryptography Lab
 
-OmniCAS 的密码学之书：今天在用的密码体制各自建立在什么数学问题上，怎样生成密钥、加密和签名，为什么算得对，安全性依赖什么，已知最好的攻击要多少代价，量子计算机来了之后又怎样；以及这些体制共同的理论地基。
+OmniCAS 的密码学知识库与算法实验室。今天在用的密码体制按领域排成一张知识地图：每个算法一页，有原理图、伪代码、可以一步步看的小例、适用条件与安全强度、已知攻击与出处；“按需求选算法”从要解决的问题出发给出今天的默认选择、后量子的选择和要避开的用法；在线实验在浏览器里用小参数或标准测试向量重算每个算法；源码库是这些算法的教学实现，带测试。
 
-它从[整数分解](https://int-fac.lookeng.cn/)一书（[OmniCAS/integer-factorization-lab](https://github.com/OmniCAS/integer-factorization-lab)）的密码学部分独立出来；分解算法本身留在那本书里，本书提到它们时链接过去。
+它从[整数分解](https://int-fac.lookeng.cn/)（[OmniCAS/integer-factorization-lab](https://github.com/OmniCAS/integer-factorization-lab)）的密码学部分独立出来，结构与组件沿用那个站；分解算法本身留在那里。
 
 ## 内容
 
-| 部分 | 章 | 内容 |
-|---|---|---|
-| 问题与地基 | 1–2 | 今天的密码体制与它们的数学（含从用途到数学的地图）；单向函数 |
-| 公钥密码 | 3 | 分解与密码：RSA 怎样依赖分解，纪录与密钥长度，事故，后量子迁移 |
+| 领域 | 页面 |
+|---|---|
+| 全景与地基 | 专题：密码体制全景（含从用途到数学的地图）、单向函数 |
+| 对称密码 | AES、ChaCha20 |
+| 哈希与消息认证 | SHA-256、HMAC |
+| 公钥加密与密钥交换 | RSA、Diffie–Hellman、椭圆曲线与 ECDH；专题：分解与密码 |
+| 数字签名 | ECDSA、Lamport 一次签名 |
+| 后量子密码 | LWE 与 ML-KEM |
+| 密码分析 | 小步大步法、生日碰撞 |
 
-只列写好的章；新的章写好后加进 `content/book.json` 的相应部分，章号自动顺延。
-
-## 构建
+## 构建与测试
 
 ```sh
-# Node.js >= 22，npm lockfile 固定依赖
+# Node.js >= 22，Python >= 3.10（只用标准库）
 npm ci
-npm run check   # 内容检查与页面测试
+npm run check   # 内容检查、Python 测试、浏览器端实现的测试、页面测试
 npm run build   # 生成 dist/
 npm run dev     # 本地预览 http://127.0.0.1:4174
+python3 -m unittest discover -s tests
 ```
 
 `dist/` 是纯静态文件，可放在静态主机的根目录或子路径。
@@ -29,20 +33,27 @@ npm run dev     # 本地预览 http://127.0.0.1:4174
 
 ```text
 content/
-  book.json        # 部分与章：部分的标题、引言，章的次序
-  home.json        # 首页文字：一句话陈述、这是什么、现在的状况、从哪里读起
-  manifest.json    # 每章的 id、标题、Markdown 路径、摘要与核对日期
+  handbook.json    # 知识地图：领域的标题、要回答的问题、页面次序
+  guides.json      # 算法页：直觉、数学、伪代码、步骤、小例、条件与安全、攻击、源码、实验、出处
+  needs.json       # 按需求选算法：默认、后量子、要避开的用法
+  home.json        # 首页
+  manifest.json    # 专题的 id、标题、Markdown 路径、摘要与核对日期
   data/            # 图用的数据（分解纪录）
-docs/book/         # 各章正文（Markdown）
-scripts/           # build.mjs、check.mjs、dev.mjs 与页面测试
-web/               # index.html、app.js（路由）、book.js（目录、首页、章页、图）、lib.js（公式与工具）、style.css（设计变量在开头）
+docs/book/         # 专题正文（Markdown）
+cryptolab/         # Python 教学实现：aes、chacha20、sha256、mac、rsa、dh、ecc、lamport、lwe、dlog、birthday
+tests/             # 用标准测试向量（FIPS 197、RFC 8439、RFC 4231 等）核对的单元测试
+scripts/           # build.mjs、check.mjs、dev.mjs，浏览器端实现的测试与页面测试
+web/               # index.html、app.js（路由、按需求选算法、源码库、搜索）、book.js（知识地图、算法页、专题、图）、
+                   # lab.js（在线实验）、lab-core.js（浏览器端实现）、lib.js、components.css 与 style.css（沿用整数分解站）
 ```
+
+教学实现为读懂而写，不防侧信道，不要用在实际系统里。
 
 写作约定：
 
-- 公式写成 `$…$`（行内）或 `$$…$$`（单独一行），按纯文本排版，上下标用 `^{…}`、`_{…}`；`npm run check` 拒绝残留的 TeX 命令。
-- 本书的章号只以链接出现：`[第 N 章](#/read/<id>)`，显示时换成当前编号；正文里不写裸的章号。指向整数分解一书的链接用绝对地址 `https://int-fac.lookeng.cn/#/…`，链接文字写章名，不写那本书的章号。
-- 图写成 ```` ```figure <名字>``` ````，由 `web/book.js` 用站内数据画出：`crypto-map`（密码学地图）、`rsa-records`（分解纪录）。
+- 页面之间按页名链接，不写章号；`npm run check` 拒绝“第 N 章”。
+- 公式写成纯文本，上下标用 `^{…}`、`_{…}`；不留 TeX 命令。
+- 算法页里的小例数字要能由 `cryptolab/` 或 `web/lab-core.js` 重算出来。
 
 ## 许可
 

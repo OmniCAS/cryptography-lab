@@ -1,115 +1,85 @@
-// The book: parts and chapters (content/book.json), the table of contents in the left column,
-// the home page, the contents and part pages, the chapter pages, and the figures.
-// Everything here is a pure function of the site data; app.js owns routing.
-import {escapeHTML as e, routeURL as url, inlineHTML} from './lib.js';
+// The knowledge map: domains (content/handbook.json), each with its topic articles and algorithm
+// pages; the map in the left column, the home page, the map page, the domain pages, the algorithm
+// pages and the articles. Everything here is a pure function of the site data; app.js owns routing
+// and the interactive pages (choosing by need, the lab, the source library, search).
+import {escapeHTML as e, routeURL as url, inlineHTML, mathHTML} from './lib.js';
 
-const ORDINALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
-const chapterHref = chapter => `#/read/${chapter.ref}`;
+export const needLabels = {
+  encrypt: '加密数据（已有共享密钥）', hash: '摘要与完整性', authenticate: '消息认证',
+  'encrypt-pk': '公钥加密', 'key-exchange': '密钥交换', sign: '数字签名', analyze: '估计攻击代价',
+};
+export const quantumLabels = {grover: 'Grover：平方根加速', shor: 'Shor：多项式时间可破', pq: '后量子安全', 'n/a': '通用攻击'};
 
-/** Parts with their chapters; chapters of the main text are numbered 1, 2, …, appendices A, B, ….
- *  A part without a written chapter is not shown. */
-export function bookModel(data) {
-  const parts = [], chapters = [];
-  let number = 0, letter = 0, ordinal = 0;
-  for (const source of data.book.parts) {
-    const appendix = Boolean(source.appendix);
-    const part = {id: source.id, title: source.title, intro: source.intro, appendix, href: `#/part/${source.id}`, chapters: []};
-    for (const item of source.chapters) {
-      if (!data.articles.some(article => article.id === item.ref)) continue;
-      const mark = appendix ? String.fromCharCode(65 + letter++) : String(++number);
-      const chapter = {kind: 'article', ref: item.ref, title: item.title, part, appendix, number: mark,
-        label: appendix ? `附录 ${mark}` : `第 ${mark} 章`};
-      chapter.href = chapterHref(chapter);
-      part.chapters.push(chapter);
-      chapters.push(chapter);
+/** Domains with their entries in map order: topic articles (#/read/…) and algorithm pages (#/algorithm/…). */
+export function siteModel(data) {
+  const domains = [], entries = [];
+  for (const source of data.handbook.chapters) {
+    const domain = {id: source.id, title: source.title, question: source.question, intro: source.intro ?? '', href: `#/domain/${source.id}`, entries: []};
+    for (const ref of source.items) {
+      const article = data.articles.find(item => item.id === ref), guide = data.guides.find(item => item.id === ref);
+      if (!article && !guide) continue;
+      const entry = article
+        ? {kind: 'article', ref, title: article.title, short: article.short ?? article.title, summary: article.summary, href: `#/read/${ref}`, domain}
+        : {kind: 'guide', ref, title: guide.title, short: guide.title, summary: guide.intuition, href: `#/algorithm/${ref}`, domain};
+      domain.entries.push(entry); entries.push(entry);
     }
-    if (!part.chapters.length) continue;
-    part.label = appendix ? '' : `第${ORDINALS[ordinal++]}部分`;
-    const first = part.chapters[0], last = part.chapters.at(-1);
-    part.range = appendix ? `附录 ${first.number}${first === last ? '' : `–${last.number}`}`
-      : first === last ? first.label : `第 ${first.number}–${last.number} 章`;
-    parts.push(part);
+    if (domain.entries.length) domains.push(domain);
   }
   return {
-    title: data.book.title, parts, chapters,
-    chapter: ref => chapters.find(chapter => chapter.ref === ref) ?? null,
-    part: id => parts.find(part => part.id === id) ?? null,
+    title: data.handbook.title, domains, entries,
+    entry: (kind, ref) => entries.find(item => item.kind === kind && item.ref === ref) ?? null,
+    domain: id => domains.find(item => item.id === id) ?? null,
   };
 }
 
-const pathOf = href => String(href).replace(/^#/, '').split('?')[0];
-/** The chapter a site link points to, if it is a chapter of the book. */
-export function chapterAt(model, href) {
-  const path = pathOf(href);
-  return model.chapters.find(chapter => pathOf(chapter.href) === path) ?? null;
-}
-/** Chapter numbers are written in the text as links "[第 N 章](#/…)"; the number shown is the
- *  chapter's current one, so inserting a chapter never leaves a stale number behind. */
-export function renumberLinks(model, html) {
-  return html.replace(/(<a\b[^>]*\bhref="(#\/[^"]*)"[^>]*>)(第 ?\d+ ?章|附录 ?[A-Z])(<\/a>)/g, (whole, open, href, text, close) => {
-    const chapter = chapterAt(model, href.replaceAll('&amp;', '&'));
-    return chapter ? `${open}${chapter.label}${close}` : whole;
-  });
-}
-/** "第 a–b 章" for the chapters a door refers to, given as chapter ids. */
-export function rangeLabel(model, refs) {
-  const found = refs.map(ref => model.chapter(ref)).filter(Boolean);
-  if (!found.length) return '';
-  const first = found[0], last = found.at(-1);
-  if (first === last) return first.label;
-  return first.appendix ? `附录 ${first.number}–${last.number}` : `第 ${first.number}–${last.number} 章`;
-}
-const numbered = chapter => `<span class="book-num">${e(chapter.number)}</span><span>${e(chapter.title)}</span>`;
+const kindMark = entry => `<span class="map-kind ${entry.kind}">${entry.kind === 'article' ? '专题' : '算法'}</span>`;
 
-/** The contents in the left column. Only the current part is expanded. */
+/** The knowledge map in the left column. Only the current domain is expanded. */
 export function tocHTML(model, current) {
-  const currentPart = current?.chapters ? current : current?.part ?? null;
-  return `<nav class="book-toc" aria-label="目录">
-    <a class="book-toc-intro${current === 'contents' ? ' current' : ''}" href="#/contents">目录</a>
-    ${model.parts.map(part => `<details class="book-part"${currentPart ? (currentPart === part ? ' open' : '') : (part.appendix ? '' : ' open')}>
-      <summary><a href="${e(part.href)}"${current === part ? ' class="current" aria-current="page"' : ''}>${e([part.label, part.title].filter(Boolean).join(' '))}</a></summary>
-      <ol>${part.chapters.map(chapter => `<li><a href="${e(chapter.href)}"${chapter === current ? ' class="current" aria-current="page"' : ''}>${numbered(chapter)}</a></li>`).join('')}</ol>
+  const currentDomain = current?.entries ? current : current?.domain ?? null;
+  return `<nav class="book-toc" aria-label="知识地图">
+    <a class="book-toc-intro${current === 'map' ? ' current' : ''}" href="#/map">知识地图</a>
+    ${model.domains.map(domain => `<details class="book-part"${!currentDomain || currentDomain === domain ? ' open' : ''}>
+      <summary><a href="${e(domain.href)}"${current === domain ? ' class="current" aria-current="page"' : ''}>${e(domain.title)}</a></summary>
+      <ol>${domain.entries.map(entry => `<li><a href="${e(entry.href)}"${entry === current ? ' class="current" aria-current="page"' : ''}>${kindMark(entry)}<span>${e(entry.short)}</span></a></li>`).join('')}</ol>
     </details>`).join('')}
   </nav>`;
 }
 
-/** Page layout: contents on the left, the page, and an outline of the chapter on the right; `noToc` for the search page. */
+/** Page layout: knowledge map on the left on reading pages; full width for the tool pages (`noToc`). */
 export function frame(model, current, body, {aside = '', wide = false, noToc = false} = {}) {
-  if (noToc) {
-    return `<div class="page book-layout wide no-toc"><div class="book-main"><div class="book-body">${body}</div></div></div>`;
-  }
+  if (noToc) return `<div class="page book-layout wide no-toc"><div class="book-main"><div class="book-body">${body}</div></div></div>`;
   return `<div class="page book-layout${wide || !aside ? ' wide' : ''}">
     <aside class="book-left">${tocHTML(model, current)}</aside>
-    <div class="book-main"><button type="button" class="book-toc-button" data-book-toc aria-expanded="false">☰ 目录</button><div class="book-body">${body}</div></div>
+    <div class="book-main"><button type="button" class="book-toc-button" data-book-toc aria-expanded="false">☰ 知识地图</button><div class="book-body">${body}</div></div>
     ${aside && !wide ? `<aside class="book-right">${aside}</aside>` : ''}
   </div>`;
 }
 
-export function chapterHead(chapter, {lead = ''} = {}) {
+export function entryHead(entry, {lead = '', badges = ''} = {}) {
   return `<header class="chapter-head">
-    <div class="crumbs"><a href="#/contents">目录</a> › <a href="${e(chapter.part.href)}">${e([chapter.part.label, chapter.part.title].filter(Boolean).join(' '))}</a></div>
-    <h1><span class="book-num">${e(chapter.appendix ? chapter.label : chapter.number)}</span>${e(chapter.title)}</h1>${lead ? `<p class="chapter-lead">${e(lead)}</p>` : ''}
+    <div class="crumbs"><a href="#/map">知识地图</a> › <a href="${e(entry.domain.href)}">${e(entry.domain.title)}</a></div>
+    <h1>${e(entry.title)}</h1>
+    ${badges ? `<div class="badges">${badges}</div>` : ''}${lead ? `<p class="chapter-lead">${e(lead)}</p>` : ''}
   </header>`;
 }
 
-export function pagerHTML(model, chapter) {
-  const index = model.chapters.indexOf(chapter), previous = model.chapters[index - 1], next = model.chapters[index + 1];
-  const side = (item, cls, word) => item ? `<a class="${cls}" href="${e(item.href)}"><small>${word} · ${e(item.label)}</small><span>${e(item.title)}</span></a>` : '';
-  return `<nav class="book-pager" aria-label="上一章与下一章">${side(previous, 'prev', '上一章')}${side(next, 'next', '下一章')}</nav>`;
+export function pagerHTML(model, entry) {
+  const index = model.entries.indexOf(entry), previous = model.entries[index - 1], next = model.entries[index + 1];
+  const side = (item, cls, word) => item ? `<a class="${cls}" href="${e(item.href)}"><small>${word} · ${e(item.domain.title)}</small><span>${e(item.short)}</span></a>` : '';
+  return `<nav class="book-pager" aria-label="上一页与下一页">${side(previous, 'prev', '上一页')}${side(next, 'next', '下一页')}</nav>`;
 }
 
+/** Links between pages are written with the page's name as the text; nothing to renumber. */
 const outline = (title, items) => items.length ? `<section><h4>${e(title)}</h4><ul class="book-links">${items.join('')}</ul></section>` : '';
 
 /* ---------------------------------------------------------------- home */
 
-/** One column: the subject in a sentence, what this book is, where things stand, where to start,
- *  and the contents. */
 export function homeHTML(model, data) {
   const home = data.home;
-  const block = text => String(text ?? '').split(/\n\n+/).map(paragraph => paragraph.startsWith('$$') ? inlineHTML(paragraph) : `<p>${inlineHTML(paragraph)}</p>`).join('');
-  const doorLabel = door => door.chapters ? rangeLabel(model, door.chapters) : (chapterAt(model, door.href)?.label ?? model.part(pathOf(door.href).split('/')[2] ?? '')?.range ?? door.label ?? '');
-  const doors = home.doors.map(door => `<a class="home-door" href="${e(door.href)}"${/^https?:/.test(door.href) ? ' target="_blank" rel="noopener noreferrer"' : ''}><span class="home-door-label">${e(doorLabel(door))}</span><strong>${inlineHTML(door.title)}</strong><span class="home-door-text">${inlineHTML(door.text)}</span></a>`).join('');
-  const parts = model.parts.map(part => `<a class="home-part" href="${e(part.href)}"><span class="home-part-range">${e(part.range)}</span><span class="home-part-body"><strong>${e(part.title)}</strong><span class="home-part-text">${e(part.intro)}</span></span></a>`).join('');
+  const block = text => String(text ?? '').split(/\n\n+/).map(paragraph => `<p>${inlineHTML(paragraph)}</p>`).join('');
+  const doors = home.doors.map(door => `<a class="home-door" href="${e(door.href)}"${/^https?:/.test(door.href) ? ' target="_blank" rel="noopener noreferrer"' : ''}><span class="home-door-label">${e(door.label)}</span><strong>${inlineHTML(door.title)}</strong><span class="home-door-text">${inlineHTML(door.text)}</span></a>`).join('');
+  const domains = model.domains.map(domain => `<a class="home-part" href="${e(domain.href)}"><span class="home-part-range">${domain.entries.length} 页</span><span class="home-part-body"><strong>${e(domain.title)}</strong><span class="home-part-text">${e(domain.question)}</span></span></a>`).join('');
   return `<div class="page home">
     <section class="home-hero">
       <p class="home-kicker">${e(home.kicker)}</p>
@@ -118,46 +88,194 @@ export function homeHTML(model, data) {
       <div class="home-about">${block(home.about)}</div>
       <div class="actions">${home.actions.map(action => `<a class="button${action.primary ? ' primary' : ''}" href="${e(action.href)}">${e(action.label)}</a>`).join('')}</div>
     </section>
-    <section class="home-standing"><h2>${e(home.standingTitle)}</h2>${block(home.standing)}</section>
+    <section class="home-standing"><h2>${e(home.standingTitle)}</h2><dl class="home-facts">${home.standing.map(fact => `<div><dt>${inlineHTML(fact.figure)}</dt><dd>${inlineHTML(fact.text)}</dd></div>`).join('')}</dl></section>
     <section><h2 class="home-title">${e(home.doorsTitle)}</h2><div class="home-doors">${doors}</div></section>
-    <section><h2 class="home-title">${e(home.contentsTitle)}</h2><div class="home-parts">${parts}</div><p class="home-more"><a href="#/contents">完整目录</a> · <a href="#/search">搜索</a></p></section>
+    <section><h2 class="home-title">知识地图</h2><div class="home-parts">${domains}</div><p class="home-more"><a href="#/map">完整地图</a> · <a href="#/choose">按需求选算法</a> · <a href="#/lab">在线实验</a> · <a href="#/code">源码库</a></p></section>
+    <section><h2 class="home-title">${e(home.sourcesTitle)}</h2><ul class="home-sources">${home.sources.map(line => `<li>${inlineHTML(line)}</li>`).join('')}</ul></section>
   </div>`;
 }
 
-/* ---------------------------------------------------------------- contents, parts */
+/* ---------------------------------------------------------------- map, domains */
 
-export function contentsHTML(model) {
-  const main = model.chapters.filter(chapter => !chapter.appendix).length, parts = model.parts.filter(part => !part.appendix).length;
-  return `<header class="chapter-head"><h1>目录</h1><p class="chapter-lead">正文 ${main} 章，分 ${parts} 个部分。各章可以单独读；章里提到别的章时给出链接。</p></header>
-  <div class="book-contents">${model.parts.map(part => `<section id="part-${e(part.id)}">
-    <h2><a href="${e(part.href)}">${e([part.label, part.title].filter(Boolean).join(' '))}</a></h2>
-    <p class="part-intro">${e(part.intro)}</p>
-    <ol>${part.chapters.map(chapter => `<li><a href="${e(chapter.href)}">${numbered(chapter)}</a></li>`).join('')}</ol>
+export function mapHTML(model, data) {
+  const guides = model.entries.filter(entry => entry.kind === 'guide').length, articles = model.entries.length - guides;
+  return `<header class="chapter-head"><h1>知识地图</h1><p class="chapter-lead">${model.domains.length} 个领域，${guides} 个算法页与 ${articles} 篇专题。每个算法页有原理图、伪代码、可以一步步看的小例、适用条件与安全强度、已知攻击、源码与在线实验；专题讲一个领域的全貌。</p></header>
+  <div class="figure" data-figure="crypto-map"></div>
+  <div class="book-contents">${model.domains.map(domain => `<section id="domain-${e(domain.id)}">
+    <h2><a href="${e(domain.href)}">${e(domain.title)}</a></h2>
+    <p class="part-intro">${e(domain.question)}</p>
+    <ul class="map-entries">${domain.entries.map(entry => `<li><a href="${e(entry.href)}">${kindMark(entry)}<span>${e(entry.short)}</span></a></li>`).join('')}</ul>
   </section>`).join('')}</div>`;
 }
 
-const chapterSummary = (data, chapter) => data.articles.find(article => article.id === chapter.ref)?.summary ?? '';
-
-export function partHTML(model, data, part) {
-  const index = model.parts.indexOf(part), previous = model.parts[index - 1], next = model.parts[index + 1];
-  const side = (item, cls, word) => item ? `<a class="${cls}" href="${e(item.href)}"><small>${word}</small><span>${e([item.label, item.title].filter(Boolean).join(' '))}</span></a>` : '';
-  return `<header class="chapter-head"><div class="crumbs"><a href="#/contents">目录</a></div>
-    <h1>${part.label ? `<span class="book-num">${e(part.label)}</span>` : ''}${e(part.title)}</h1>
-    <p class="chapter-lead">${e(part.intro)}</p></header>
-  <ul class="book-sections">${part.chapters.map(chapter => `<li><a href="${e(chapter.href)}">${numbered(chapter)}</a><span class="book-summary">${e(chapterSummary(data, chapter))}</span></li>`).join('')}</ul>
-  <nav class="book-pager" aria-label="上一部分与下一部分">${side(previous, 'prev', '上一部分')}${side(next, 'next', '下一部分')}</nav>`;
+export function domainHTML(model, data, domain) {
+  const index = model.domains.indexOf(domain), previous = model.domains[index - 1], next = model.domains[index + 1];
+  const side = (item, cls, word) => item ? `<a class="${cls}" href="${e(item.href)}"><small>${word}</small><span>${e(item.title)}</span></a>` : '';
+  return `<header class="chapter-head"><div class="crumbs"><a href="#/map">知识地图</a></div>
+    <h1>${e(domain.title)}</h1><p class="chapter-lead">${e(domain.question)}</p>${domain.intro ? `<div class="prose">${domain.intro.split(/\n\n+/).map(p => `<p>${inlineHTML(p)}</p>`).join('')}</div>` : ''}</header>
+  <div class="guide-card-grid">${domain.entries.map(entry => `<a class="guide-card" href="${e(entry.href)}"><div class="tag-row">${kindMark(entry)}${entry.kind === 'guide' ? guideTags(data.guides.find(g => g.id === entry.ref)) : ''}</div><h3>${e(entry.title)}</h3><p>${e(entry.summary)}</p><div class="guide-card-foot"><span>${e(domain.title)}</span><span>阅读 →</span></div></a>`).join('')}</div>
+  <nav class="book-pager" aria-label="上一领域与下一领域">${side(previous, 'prev', '上一领域')}${side(next, 'next', '下一领域')}</nav>`;
 }
 
-/* ---------------------------------------------------------------- chapters */
+export const guideTags = guide => `${guide.needs.map(need => `<span class="tag">${e(needLabels[need])}</span>`).join('')}<span class="tag q-${e(guide.quantum.replace('/', ''))}">${e(quantumLabels[guide.quantum])}</span>`;
+
+/* ---------------------------------------------------------------- algorithm diagrams */
+
+const svgBox = (x, y, w, h, title, sub = '', cls = '') => `<g class="dg-box ${cls}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x + w / 2}" y="${sub ? y + h / 2 - 5 : y + h / 2 + 4}" text-anchor="middle" class="dg-t">${e(title)}</text>${sub ? `<text x="${x + w / 2}" y="${y + h / 2 + 13}" text-anchor="middle" class="dg-s">${e(sub)}</text>` : ''}</g>`;
+const svgArrow = (x1, y1, x2, y2, label = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="dg-arrow" marker-end="url(#dg-arr)"/>${label ? `<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 6}" text-anchor="middle" class="dg-lbl">${e(label)}</text>` : ''}`;
+const svgText = (x, y, text, cls = 'dg-s', anchor = 'middle') => `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${e(text)}</text>`;
+const svgWrap = (w, h, inner, caption) => `<figure class="algo-diagram"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${e(caption)}"><defs><marker id="dg-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="currentColor"/></marker></defs>${inner}</svg><figcaption>${e(caption)}</figcaption></figure>`;
+const chain = (labels, {y = 46, h = 64, width = 680, first = 'dg-accent', last = 'dg-ok'} = {}) => {
+  const n = labels.length, gap = 26, pad = 10, w = Math.floor((width - 2 * pad - (n - 1) * gap) / n);
+  return labels.map(([title, sub], i) => {
+    const x = pad + i * (w + gap);
+    return svgBox(x, y, w, h, title, sub, i === 0 ? first : i === n - 1 ? last : '') + (i < n - 1 ? svgArrow(x + w, y + h / 2, x + w + gap, y + h / 2) : '');
+  }).join('');
+};
+
+const DIAGRAMS = {
+  aes: () => svgWrap(680, 200,
+    chain([['AddRoundKey', '⊕ k₀'], ['SubBytes', '逐字节 x⁻¹ + 仿射'], ['ShiftRows', '第 i 行左移 i'], ['MixColumns', '列 × 固定矩阵'], ['AddRoundKey', '⊕ kᵣ']], {y: 30})
+    + `<path d="M590 94 C590 150, 150 150, 150 100" fill="none" class="dg-arc" marker-end="url(#dg-arr)"/>`
+    + svgText(370, 160, '第 1–9 轮重复中间四步；第 10 轮省去 MixColumns', 'dg-lbl') + svgText(370, 184, '状态是 4×4 字节矩阵；轮密钥由密钥扩展从 128 位密钥生成'),
+    'AES-128 的轮结构：非线性的 S 盒加上两步线性扩散，十轮之后每一位密文都依赖每一位明文与密钥'),
+  chacha20: () => svgWrap(680, 210,
+    `${['常量', '常量', '常量', '常量', '密钥', '密钥', '密钥', '密钥', '密钥', '密钥', '密钥', '密钥', '计数', 'nonce', 'nonce', 'nonce'].map((label, i) => `<g class="dg-box ${i < 4 ? '' : i < 12 ? 'dg-accent' : 'dg-ok'}"><rect x="${20 + (i % 4) * 58}" y="${20 + Math.floor(i / 4) * 42}" width="52" height="36" rx="6"/><text x="${46 + (i % 4) * 58}" y="${43 + Math.floor(i / 4) * 42}" text-anchor="middle" class="dg-s">${label}</text></g>`).join('')}`
+    + svgArrow(258, 104, 318, 104, '20 轮')
+    + svgBox(318, 60, 160, 88, '列轮 + 对角轮', '每轮 4 个四分之一轮', '')
+    + svgArrow(478, 104, 520, 104, '+ 初始状态')
+    + svgBox(520, 66, 150, 76, '64 字节密钥流', '⊕ 明文 = 密文', 'dg-ok')
+    + svgText(345, 190, '四分之一轮：a += b; d ^= a; d <<<= 16; c += d; b ^= c; b <<<= 12; …（只用加、异或、循环移位）'),
+    'ChaCha20：16 个 32 位字的状态经 20 轮 ARX 运算后加回初始状态，得到一块密钥流'),
+  'sha-256': () => svgWrap(680, 190,
+    svgBox(10, 60, 110, 64, '补位', '‖ 1 ‖ 0… ‖ 长度', 'dg-accent')
+    + svgArrow(120, 92, 150, 92)
+    + `${[0, 1, 2].map(i => svgBox(150 + i * 150, 60, 110, 64, `压缩 f`, `块 M${['₁', '₂', '₃'][i]}`) + (i < 2 ? svgArrow(260 + i * 150, 92, 300 + i * 150, 92, `H${['₁', '₂'][i]}`) : '')).join('')}`
+    + svgArrow(560, 92, 590, 92) + svgBox(590, 60, 80, 64, '摘要', 'H₃', 'dg-ok')
+    + svgText(205, 40, 'H₀ = 固定初值', 'dg-lbl') + svgText(370, 160, 'Merkle–Damgård：每块 512 位，压缩函数做 64 轮；结果就是最后的链值'),
+    'SHA-256 把补位后的消息分块，逐块用压缩函数更新 256 位链值'),
+  hmac: () => svgWrap(680, 180,
+    svgBox(10, 20, 150, 52, 'K ⊕ ipad', '内层密钥', 'dg-accent') + svgArrow(160, 46, 200, 46)
+    + svgBox(200, 20, 160, 52, 'H(K ⊕ ipad ‖ m)', '内层哈希') + svgArrow(360, 46, 400, 46)
+    + svgBox(10, 104, 150, 52, 'K ⊕ opad', '外层密钥', 'dg-accent') + svgArrow(160, 130, 400, 112)
+    + svgBox(400, 60, 160, 60, 'H(K ⊕ opad ‖ 内层)', '外层哈希') + svgArrow(560, 90, 590, 90)
+    + svgBox(590, 60, 80, 60, '标签', '256 位', 'dg-ok'),
+    'HMAC 嵌套两次哈希：外层把内层结果封住，所以 Merkle–Damgård 的长度扩展攻击不起作用'),
+  rsa: () => svgWrap(680, 190,
+    svgBox(10, 20, 200, 60, '选素数 p, q', 'n = pq，λ = lcm(p−1, q−1)', 'dg-accent') + svgArrow(210, 50, 250, 50)
+    + svgBox(250, 20, 180, 60, 'd = e⁻¹ mod λ', '公钥 (n, e)，私钥 d') + svgArrow(430, 50, 470, 50)
+    + svgBox(470, 20, 200, 60, '加密 c = mᵉ mod n', '解密 m = cᵈ mod n', 'dg-ok')
+    + svgBox(150, 116, 380, 56, '知道 p, q ⇔ 能算 d', '分解 n 就能解密；反过来求 d 也能分解 n', 'dg-warn')
+    + svgArrow(340, 80, 340, 116),
+    'RSA：陷门是 n 的分解；正确性来自 m^{ed} ≡ m (mod n)'),
+  'diffie-hellman': () => svgWrap(680, 200,
+    svgBox(10, 20, 160, 56, 'Alice：秘密 a', 'A = gᵃ mod p', 'dg-accent') + svgBox(510, 20, 160, 56, 'Bob：秘密 b', 'B = gᵇ mod p', 'dg-accent')
+    + svgArrow(170, 40, 510, 40, '发送 A') + svgArrow(510, 62, 170, 62, '发送 B')
+    + svgBox(10, 120, 160, 56, 'K = Bᵃ', '= g^{ab}', 'dg-ok') + svgBox(510, 120, 160, 56, 'K = Aᵇ', '= g^{ab}', 'dg-ok')
+    + svgArrow(90, 76, 90, 120) + svgArrow(590, 76, 590, 120)
+    + svgBox(230, 120, 220, 56, '窃听者只看见 g, A, B', '求 g^{ab} = 计算 DH 问题', 'dg-warn'),
+    'Diffie–Hellman：双方各出一个指数，公开交换后得到同一个 g^{ab}；窃听者要解离散对数类的问题'),
+  'elliptic-curves': () => svgWrap(680, 210,
+    `<path d="M40 180 C70 40, 140 30, 170 100 C195 160, 235 160, 260 30" fill="none" class="dg-ring"/>
+     <line x1="50" y1="140" x2="250" y2="60" class="dg-dash"/>
+     <circle cx="78" cy="129" r="5" class="dg-node"/>${svgText(70, 152, 'P')}
+     <circle cx="152" cy="99" r="5" class="dg-node"/>${svgText(152, 88, 'Q')}
+     <circle cx="236" cy="66" r="5" class="dg-node-2"/>${svgText(236, 56, '−(P+Q)')}
+     <line x1="236" y1="66" x2="236" y2="170" class="dg-dash"/><circle cx="236" cy="170" r="5" class="dg-node"/>${svgText(250, 190, 'P+Q', 'dg-t')}`
+    + svgArrow(290, 105, 340, 105)
+    + svgBox(340, 30, 320, 56, 'kP：倍加法，约 2·log₂ k 次加法', '与平方-乘的快速幂同构', 'dg-accent')
+    + svgBox(340, 120, 320, 56, '已知 P、kP 求 k：椭圆曲线离散对数', '最好的通用算法约 √n 步', 'dg-warn'),
+    '椭圆曲线上的加法：过 P、Q 的直线交曲线于第三点，关于 x 轴取对称就是 P+Q'),
+  ecdsa: () => svgWrap(680, 200,
+    svgBox(10, 20, 150, 56, '随机 k', 'R = kG，r = R.x mod n', 'dg-accent') + svgArrow(160, 48, 200, 48)
+    + svgBox(200, 20, 210, 56, 's = k⁻¹(z + r d) mod n', 'z = H(m)，签名 (r, s)') + svgArrow(410, 48, 450, 48)
+    + svgBox(450, 20, 220, 56, '验证：u₁G + u₂Q 的 x ≡ r', 'u₁ = z/s，u₂ = r/s', 'dg-ok')
+    + svgBox(120, 120, 440, 60, '同一个 k 签两条消息 ⇒ k = (z₁ − z₂)/(s₁ − s₂)', '再由 s 解出私钥 d（PS3、Android 比特币钱包事故）', 'dg-warn')
+    + svgArrow(305, 76, 305, 120),
+    'ECDSA：每次签名一个新的秘密 k；k 重复或泄露几位就会暴露私钥'),
+  lamport: () => svgWrap(680, 200,
+    `${[0, 1, 2, 3].map(i => `<g>${svgBox(20 + i * 90, 20, 70, 34, `x${'₁₂₃₄'[i]},₀`, '', [1].includes(i) ? 'dg-ok' : '')}${svgBox(20 + i * 90, 64, 70, 34, `x${'₁₂₃₄'[i]},₁`, '', [0, 2, 3].includes(i) ? 'dg-ok' : '')}</g>`).join('')}`
+    + svgText(190, 122, 'H(M) 的位：1 0 1 1 ⇒ 公开绿色的串', 'dg-lbl')
+    + svgArrow(380, 60, 430, 60, 'H')
+    + svgBox(430, 30, 240, 60, '公钥：所有 H(x_{i,b})', '验证者逐位比对哈希', 'dg-accent')
+    + svgBox(100, 140, 480, 48, '同一把密钥签第二条消息 ⇒ 两个串都公开的位可以任意组合', '', 'dg-warn'),
+    'Lamport 一次签名：消息哈希的每一位决定公开一对串中的哪一个'),
+  lwe: () => svgWrap(680, 200,
+    svgBox(10, 20, 200, 60, 'b = A s + e', 'A 随机，e 小', 'dg-accent') + svgArrow(210, 50, 250, 50, '公钥')
+    + svgBox(250, 20, 200, 60, 'u = Σ aᵢ，v = Σ bᵢ + μ⌊q/2⌋', '随机选一部分行') + svgArrow(450, 50, 490, 50, '密文')
+    + svgBox(490, 20, 180, 60, 'v − ⟨u, s⟩', '= Σ eᵢ + μ⌊q/2⌋', 'dg-ok')
+    + `<circle cx="340" cy="150" r="38" fill="none" class="dg-ring"/>${svgText(340, 104, '0', 'dg-t')}${svgText(340, 204, 'q/2', 'dg-t')}
+       <path d="M318 120 A38 38 0 0 1 362 120" class="dg-hi-arc" fill="none"/>${svgText(420, 140, '靠近 0 ⇒ μ = 0', 'dg-lbl', 'start')}${svgText(420, 165, '靠近 q/2 ⇒ μ = 1', 'dg-lbl', 'start')}${svgText(260, 155, '误差和 < q/4', 'dg-s', 'end')}`,
+    '带误差学习的加密：误差让公钥看起来随机，解密时误差和足够小，看结果靠近 0 还是 q/2'),
+  bsgs: () => svgWrap(680, 190,
+    `${Array.from({length: 8}, (_, j) => svgBox(20 + j * 52, 24, 44, 34, `g${['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷'][j]}`, '', 'dg-accent')).join('')}`
+    + svgText(220, 80, '小步：gʲ（j < m）存入表', 'dg-lbl')
+    + `${Array.from({length: 5}, (_, i) => `<circle cx="${60 + i * 110}" cy="140" r="7" class="${i === 4 ? 'dg-node-2' : 'dg-node'}"/>${i < 4 ? svgArrow(70 + i * 110, 140, 160 + i * 110, 140, '× g⁻ᵐ') : ''}`).join('')}`
+    + svgText(60, 168, 'h') + svgText(500, 168, '命中表中 gʲ', 'dg-t') + svgText(500, 186, 'x = i·m + j')
+    + svgArrow(500, 130, 380, 60),
+    '小步大步：把 x 写成 i·m + j，m ≈ √n；两边各约 √n 步就会相遇'),
+  birthday: () => svgWrap(680, 190,
+    `${Array.from({length: 23}, (_, i) => `<circle cx="${30 + i * 27}" cy="60" r="9" class="${i === 6 || i === 19 ? 'dg-node-2' : 'dg-node'}"/>`).join('')}`
+    + `<path d="M192 72 Q370 140 543 72" fill="none" class="dg-arc"/>`
+    + svgText(368, 130, '两个值落进同一格：碰撞', 'dg-lbl')
+    + svgText(340, 168, '在 N 个值里随机取 k 个，无碰撞的概率 ≈ exp(−k²/2N)；k ≈ 1.18√N 时为一半', 'dg-s')
+    + svgText(340, 30, '23 个人里有两人同一天生日的概率超过一半', 'dg-t'),
+    '生日界：b 位输出的函数约 2^{b/2} 次就会出现碰撞'),
+};
+
+export function algorithmDiagramSVG(guide) {
+  return (DIAGRAMS[guide.id] ?? (() => svgWrap(680, 152, chain(guide.steps.slice(0, 4).map((step, i) => [`${i + 1}. ${step.title}`, ''])), `${guide.title}：步骤`)))();
+}
+
+/* ---------------------------------------------------------------- algorithm pages */
+
+export function guideHTML(model, data, id) {
+  const guide = data.guides.find(item => item.id === id), entry = model.entry('guide', id);
+  if (!guide || !entry) return null;
+  const sections = [];
+  const section = (key, title, body) => { sections.push([key, title]); return `<section class="ch-section" id="${key}"><h2>${e(title)}</h2>${body}</section>`; };
+  const code = guide.code.filter(path => data.code.includes(path));
+  const run = [
+    guide.lab ? `<a href="${e(url('/lab', {method: guide.lab}))}">在线实验</a> <small>在浏览器里换参数重算</small>` : '',
+    ...code.map(path => `<a href="${e(url('/code', {path}))}">${path.endsWith('.js') ? '浏览器端实现' : 'Python 实现'}</a> <code>${e(path)}</code>`),
+    data.code.includes('tests/test_cryptolab.py') ? `<a href="${e(url('/code', {path: 'tests/test_cryptolab.py'}))}">测试（标准测试向量）</a> <code>tests/test_cryptolab.py</code>` : '',
+  ].filter(Boolean);
+  const inlineCodes = code.filter(path => path.endsWith('.py')).slice(0, 1).map(path =>
+    `<details class="inline-code-box" data-inline-code="${e(path)}"><summary>展开源码 <code>${e(path)}</code></summary><pre class="inline-code-pre"><code>点击展开后加载源码…</code></pre></details>`).join('');
+  const exampleBody = `<div class="ch-example" data-stepper><p class="given">${e(guide.example.input)}</p><div class="stepper-bar"><button type="button" class="button secondary stepper-btn" data-step-prev>← 上一步</button><button type="button" class="button secondary stepper-btn" data-step-next>下一步 →</button><button type="button" class="button secondary stepper-btn" data-step-play>▶ 自动演示</button><button type="button" class="text-button" data-step-all>全部高亮</button><span class="stepper-status" data-step-status>共 ${guide.example.walkthrough.length} 步</span></div><ol class="stepper-list">${guide.example.walkthrough.map((line, i) => `<li data-step-item="${i}">${e(line)}</li>`).join('')}</ol><p class="result">${e(guide.example.result)}</p><p class="check">核对：${e(guide.example.verification)}</p></div>`;
+  const article = guide.article ? model.entry('article', guide.article) : null;
+  const body = entryHead(entry, {lead: guide.intuition, badges: guideTags(guide)})
+    + section('diagram', '原理图', algorithmDiagramSVG(guide))
+    + section('math', '数学', guide.math.map(item => `<div class="formula-card"><h3>${e(item.label)}</h3><p class="formula" tabindex="0">${mathHTML(item.formula)}</p><p>${e(item.explanation)}</p></div>`).join(''))
+    + section('pseudocode', '伪代码', `<div class="pseudocode-card"><div class="pseudocode-head"><span>伪代码</span><button type="button" class="text-button" data-copy-pseudo>复制伪代码</button></div><pre class="pseudocode-pre"><code>${e(guide.pseudocode)}</code></pre></div>`)
+    + section('steps', '步骤', `<ol class="ch-steps">${guide.steps.map(step => `<li><div><h3>${e(step.title)}</h3><p>${e(step.body)}</p></div></li>`).join('')}</ol>`)
+    + section('example', '小例', exampleBody)
+    + section('security', '适用条件与安全强度', `<dl class="ch-facts"><dt>适用条件</dt><dd>${e(guide.inputConditions)}</dd><dt>安全强度</dt><dd>${e(guide.security)}</dd><dt>量子计算机</dt><dd>${e(quantumLabels[guide.quantum])}</dd></dl>`)
+    + section('attacks', '攻击', `<ul class="ch-pitfalls">${guide.attacks.map(line => `<li>${e(line)}</li>`).join('')}</ul>`)
+    + section('why', '正确性与代价', `<p>${e(guide.correctness)}</p><p>${e(guide.complexityNote)}</p>`)
+    + section('pitfalls', '使用时注意', `<ul class="ch-pitfalls">${guide.pitfalls.map(line => `<li>${e(line)}</li>`).join('')}</ul>`)
+    + section('run', '源码与实验', `<ul class="ch-run">${run.map(item => `<li>${item}</li>`).join('')}</ul>${inlineCodes}`)
+    + section('sources', '出处', `<ol class="ch-sources">${guide.sourceUrls.map(href => `<li><a href="${e(href)}" target="_blank" rel="noopener noreferrer">${e(href)}</a></li>`).join('')}</ol>`)
+    + pagerHTML(model, entry);
+  const related = guide.relatedIds.map(ref => model.entry('guide', ref)).filter(Boolean);
+  const aside = outline('本页', sections.map(([key, title]) => `<li><a href="${e(url(`/algorithm/${id}`, {section: key}))}">${e(title)}</a></li>`))
+    + outline('相关算法', related.map(item => `<li><a href="${e(item.href)}">${e(item.title)}<small>${e(item.domain.title)}</small></a></li>`))
+    + (article ? outline('专题', [`<li><a href="${e(article.href)}">${e(article.short)}</a></li>`]) : '');
+  return {html: body, aside, entry, title: guide.title};
+}
+
+/* ---------------------------------------------------------------- topic articles */
 
 export function articleHTML(model, data, id, params, decorate = html => html) {
-  const article = data.articles.find(item => item.id === id), chapter = model.chapter(id);
+  const article = data.articles.find(item => item.id === id), entry = model.entry('article', id);
   if (!article) return null;
   const text = decorate(article.html.replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>/, ''));
-  const head = chapter ? chapterHead(chapter) : `<header class="chapter-head"><div class="crumbs"><a href="#/contents">目录</a></div><h1>${e(article.title)}</h1></header>`;
+  const head = entry ? entryHead(entry) : `<header class="chapter-head"><div class="crumbs"><a href="#/map">知识地图</a></div><h1>${e(article.title)}</h1></header>`;
   const toc = article.toc.filter(item => item.level > 1 && item.level < 4);
-  const aside = outline('本章', toc.map(item => `<li class="level-${item.level}"><a href="${e(url(`/read/${id}`, {section: item.id}))}"${params.get('section') === item.id ? ' class="current"' : ''}>${e(item.title)}</a></li>`));
-  return {html: `${head}<article class="prose" data-article="${e(id)}">${text}</article>${chapter ? pagerHTML(model, chapter) : ''}`, aside, chapter, title: chapter ? `${chapter.label} ${chapter.title}` : article.title};
+  const guides = data.guides.filter(guide => guide.article === id).map(guide => model.entry('guide', guide.id)).filter(Boolean);
+  const aside = outline('本篇', toc.map(item => `<li class="level-${item.level}"><a href="${e(url(`/read/${id}`, {section: item.id}))}"${params.get('section') === item.id ? ' class="current"' : ''}>${e(item.title)}</a></li>`))
+    + outline('相关算法', guides.map(item => `<li><a href="${e(item.href)}">${e(item.title)}</a></li>`));
+  return {html: `${head}<article class="prose" data-article="${e(id)}">${text}</article>${entry ? pagerHTML(model, entry) : ''}`, aside, entry, title: article.title};
 }
 
 /* ---------------------------------------------------------------- figures */

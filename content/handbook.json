@@ -1,0 +1,70 @@
+{
+ "schemaVersion": 1,
+ "title": "密码学知识地图",
+ "chapters": [
+  {
+   "id": "foundations",
+   "title": "全景与地基",
+   "question": "今天在用哪些体制，它们建立在什么数学问题上，全部安全性证明共同的前提是什么。",
+   "items": [
+    "public-key-landscape",
+    "one-way-functions"
+   ]
+  },
+  {
+   "id": "symmetric",
+   "title": "对称密码",
+   "question": "双方已有共同密钥时，怎样高速加密任意长的数据。",
+   "items": [
+    "aes",
+    "chacha20"
+   ]
+  },
+  {
+   "id": "hash",
+   "title": "哈希与消息认证",
+   "question": "怎样把任意数据压成短摘要，怎样用密钥证明数据没有被改。",
+   "items": [
+    "sha-256",
+    "hmac"
+   ]
+  },
+  {
+   "id": "public-key",
+   "title": "公钥加密与密钥交换",
+   "question": "素不相识的两方怎样商定秘密：RSA、离散对数与椭圆曲线。",
+   "items": [
+    "rsa",
+    "diffie-hellman",
+    "elliptic-curves",
+    "cryptography"
+   ]
+  },
+  {
+   "id": "signature",
+   "title": "数字签名",
+   "question": "怎样让任何人都能验证、只有私钥持有者能生成。",
+   "items": [
+    "ecdsa",
+    "lamport"
+   ]
+  },
+  {
+   "id": "post-quantum",
+   "title": "后量子密码",
+   "question": "量子计算机能解分解与离散对数，用什么问题代替它们。",
+   "items": [
+    "lwe"
+   ]
+  },
+  {
+   "id": "cryptanalysis",
+   "title": "密码分析",
+   "question": "通用攻击的代价从哪里来，参数为什么要选这么大。",
+   "items": [
+    "bsgs",
+    "birthday"
+   ]
+  }
+ ]
+}
