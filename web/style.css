@@ -1007,4 +1007,8 @@ button.button[type="submit"] { background: var(--accent); border-color: var(--ac
 @media (max-width: 640px) {
   .lab-facts div { grid-template-columns: 1fr; gap: 2px; }
   .lab-panel { padding: 14px; }
+  .lab-panel .lab-output { padding: 12px; }
 }
+.lab-panel .lab-output { padding: 18px 20px; min-height: 0; }
+.lab-panel .lab-output p { font-size: 14px; }
+.need-table th[scope="row"] { background: var(--surface-2); }
