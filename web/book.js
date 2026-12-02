@@ -2,7 +2,7 @@
 // pages; the map in the left column, the home page, the map page, the domain pages, the algorithm
 // pages and the articles. Everything here is a pure function of the site data; app.js owns routing
 // and the interactive pages (choosing by need, the lab, the source library, search).
-import {escapeHTML as e, routeURL as url, inlineHTML, mathHTML} from './lib.js';
+import {escapeHTML as e, routeURL as url, inlineHTML, mathHTML, proseHTML as t} from './lib.js';
 
 export const needLabels = {
   encrypt: '加密数据（已有共享密钥）', hash: '摘要与完整性', authenticate: '消息认证',
@@ -60,7 +60,7 @@ export function entryHead(entry, {lead = '', badges = ''} = {}) {
   return `<header class="chapter-head">
     <div class="crumbs"><a href="#/map">知识地图</a> › <a href="${e(entry.domain.href)}">${e(entry.domain.title)}</a></div>
     <h1>${e(entry.title)}</h1>
-    ${badges ? `<div class="badges">${badges}</div>` : ''}${lead ? `<p class="chapter-lead">${e(lead)}</p>` : ''}
+    ${badges ? `<div class="badges">${badges}</div>` : ''}${lead ? `<p class="chapter-lead">${t(lead)}</p>` : ''}
   </header>`;
 }
 
@@ -113,7 +113,7 @@ export function domainHTML(model, data, domain) {
   const side = (item, cls, word) => item ? `<a class="${cls}" href="${e(item.href)}"><small>${word}</small><span>${e(item.title)}</span></a>` : '';
   return `<header class="chapter-head"><div class="crumbs"><a href="#/map">知识地图</a></div>
     <h1>${e(domain.title)}</h1><p class="chapter-lead">${e(domain.question)}</p>${domain.intro ? `<div class="prose">${domain.intro.split(/\n\n+/).map(p => `<p>${inlineHTML(p)}</p>`).join('')}</div>` : ''}</header>
-  <div class="guide-card-grid">${domain.entries.map(entry => `<a class="guide-card" href="${e(entry.href)}"><div class="tag-row">${kindMark(entry)}${entry.kind === 'guide' ? guideTags(data.guides.find(g => g.id === entry.ref)) : ''}</div><h3>${e(entry.title)}</h3><p>${e(entry.summary)}</p><div class="guide-card-foot"><span>${e(domain.title)}</span><span>阅读 →</span></div></a>`).join('')}</div>
+  <div class="guide-card-grid">${domain.entries.map(entry => `<a class="guide-card" href="${e(entry.href)}"><div class="tag-row">${kindMark(entry)}${entry.kind === 'guide' ? guideTags(data.guides.find(g => g.id === entry.ref)) : ''}</div><h3>${e(entry.title)}</h3><p>${t(entry.summary)}</p><div class="guide-card-foot"><span>${e(domain.title)}</span><span>阅读 →</span></div></a>`).join('')}</div>
   <nav class="book-pager" aria-label="上一领域与下一领域">${side(previous, 'prev', '上一领域')}${side(next, 'next', '下一领域')}</nav>`;
 }
 
@@ -167,14 +167,14 @@ const DIAGRAMS = {
     + svgBox(470, 20, 200, 60, '加密 c = mᵉ mod n', '解密 m = cᵈ mod n', 'dg-ok')
     + svgBox(150, 116, 380, 56, '知道 p, q ⇔ 能算 d', '分解 n 就能解密；反过来求 d 也能分解 n', 'dg-warn')
     + svgArrow(340, 80, 340, 116),
-    'RSA：陷门是 n 的分解；正确性来自 m^{ed} ≡ m (mod n)'),
+    'RSA：陷门是 n 的分解；正确性来自 mᵉᵈ ≡ m (mod n)'),
   'diffie-hellman': () => svgWrap(680, 200,
     svgBox(10, 20, 160, 56, 'Alice：秘密 a', 'A = gᵃ mod p', 'dg-accent') + svgBox(510, 20, 160, 56, 'Bob：秘密 b', 'B = gᵇ mod p', 'dg-accent')
     + svgArrow(170, 40, 510, 40, '发送 A') + svgArrow(510, 62, 170, 62, '发送 B')
-    + svgBox(10, 120, 160, 56, 'K = Bᵃ', '= g^{ab}', 'dg-ok') + svgBox(510, 120, 160, 56, 'K = Aᵇ', '= g^{ab}', 'dg-ok')
+    + svgBox(10, 120, 160, 56, 'K = Bᵃ', '= gᵃᵇ', 'dg-ok') + svgBox(510, 120, 160, 56, 'K = Aᵇ', '= gᵃᵇ', 'dg-ok')
     + svgArrow(90, 76, 90, 120) + svgArrow(590, 76, 590, 120)
-    + svgBox(230, 120, 220, 56, '窃听者只看见 g, A, B', '求 g^{ab} = 计算 DH 问题', 'dg-warn'),
-    'Diffie–Hellman：双方各出一个指数，公开交换后得到同一个 g^{ab}；窃听者要解离散对数类的问题'),
+    + svgBox(230, 120, 220, 56, '窃听者只看见 g, A, B', '求 gᵃᵇ：计算 DH 问题', 'dg-warn'),
+    'Diffie–Hellman：双方各出一个指数，公开交换后得到同一个 gᵃᵇ；窃听者要解离散对数类的问题'),
   'elliptic-curves': () => svgWrap(680, 210,
     `<path d="M40 180 C70 40, 140 30, 170 100 C195 160, 235 160, 260 30" fill="none" class="dg-ring"/>
      <line x1="50" y1="140" x2="250" y2="60" class="dg-dash"/>
@@ -197,7 +197,7 @@ const DIAGRAMS = {
     `${[0, 1, 2, 3].map(i => `<g>${svgBox(20 + i * 90, 20, 70, 34, `x${'₁₂₃₄'[i]},₀`, '', [1].includes(i) ? 'dg-ok' : '')}${svgBox(20 + i * 90, 64, 70, 34, `x${'₁₂₃₄'[i]},₁`, '', [0, 2, 3].includes(i) ? 'dg-ok' : '')}</g>`).join('')}`
     + svgText(190, 122, 'H(M) 的位：1 0 1 1 ⇒ 公开绿色的串', 'dg-lbl')
     + svgArrow(380, 60, 430, 60, 'H')
-    + svgBox(430, 30, 240, 60, '公钥：所有 H(x_{i,b})', '验证者逐位比对哈希', 'dg-accent')
+    + svgBox(430, 30, 240, 60, '公钥：每个串的哈希 H(x)', '验证者逐位比对哈希', 'dg-accent')
     + svgBox(100, 140, 480, 48, '同一把密钥签第二条消息 ⇒ 两个串都公开的位可以任意组合', '', 'dg-warn'),
     'Lamport 一次签名：消息哈希的每一位决定公开一对串中的哪一个'),
   lwe: () => svgWrap(680, 200,
@@ -220,7 +220,7 @@ const DIAGRAMS = {
     + svgText(368, 130, '两个值落进同一格：碰撞', 'dg-lbl')
     + svgText(340, 168, '在 N 个值里随机取 k 个，无碰撞的概率 ≈ exp(−k²/2N)；k ≈ 1.18√N 时为一半', 'dg-s')
     + svgText(340, 30, '23 个人里有两人同一天生日的概率超过一半', 'dg-t'),
-    '生日界：b 位输出的函数约 2^{b/2} 次就会出现碰撞'),
+    '生日界：输出 b 位的函数，约 √(2ᵇ) 次取值就会出现碰撞'),
 };
 
 export function algorithmDiagramSVG(guide) {
@@ -242,18 +242,18 @@ export function guideHTML(model, data, id) {
   ].filter(Boolean);
   const inlineCodes = code.filter(path => path.endsWith('.py')).slice(0, 1).map(path =>
     `<details class="inline-code-box" data-inline-code="${e(path)}"><summary>展开源码 <code>${e(path)}</code></summary><pre class="inline-code-pre"><code>点击展开后加载源码…</code></pre></details>`).join('');
-  const exampleBody = `<div class="ch-example" data-stepper><p class="given">${e(guide.example.input)}</p><div class="stepper-bar"><button type="button" class="button secondary stepper-btn" data-step-prev>← 上一步</button><button type="button" class="button secondary stepper-btn" data-step-next>下一步 →</button><button type="button" class="button secondary stepper-btn" data-step-play>▶ 自动演示</button><button type="button" class="text-button" data-step-all>全部高亮</button><span class="stepper-status" data-step-status>共 ${guide.example.walkthrough.length} 步</span></div><ol class="stepper-list">${guide.example.walkthrough.map((line, i) => `<li data-step-item="${i}">${e(line)}</li>`).join('')}</ol><p class="result">${e(guide.example.result)}</p><p class="check">核对：${e(guide.example.verification)}</p></div>`;
+  const exampleBody = `<div class="ch-example" data-stepper><p class="given">${t(guide.example.input)}</p><div class="stepper-bar"><button type="button" class="button secondary stepper-btn" data-step-prev>← 上一步</button><button type="button" class="button secondary stepper-btn" data-step-next>下一步 →</button><button type="button" class="button secondary stepper-btn" data-step-play>▶ 自动演示</button><button type="button" class="text-button" data-step-all>全部高亮</button><span class="stepper-status" data-step-status>共 ${guide.example.walkthrough.length} 步</span></div><ol class="stepper-list">${guide.example.walkthrough.map((line, i) => `<li data-step-item="${i}">${t(line)}</li>`).join('')}</ol><p class="result">${t(guide.example.result)}</p><p class="check">核对：${t(guide.example.verification)}</p></div>`;
   const article = guide.article ? model.entry('article', guide.article) : null;
   const body = entryHead(entry, {lead: guide.intuition, badges: guideTags(guide)})
     + section('diagram', '原理图', algorithmDiagramSVG(guide))
-    + section('math', '数学', guide.math.map(item => `<div class="formula-card"><h3>${e(item.label)}</h3><p class="formula" tabindex="0">${mathHTML(item.formula)}</p><p>${e(item.explanation)}</p></div>`).join(''))
+    + section('math', '数学', guide.math.map(item => `<div class="formula-card"><h3>${e(item.label)}</h3><p class="formula" tabindex="0">${mathHTML(item.formula)}</p><p>${t(item.explanation)}</p></div>`).join(''))
     + section('pseudocode', '伪代码', `<div class="pseudocode-card"><div class="pseudocode-head"><span>伪代码</span><button type="button" class="text-button" data-copy-pseudo>复制伪代码</button></div><pre class="pseudocode-pre"><code>${e(guide.pseudocode)}</code></pre></div>`)
-    + section('steps', '步骤', `<ol class="ch-steps">${guide.steps.map(step => `<li><div><h3>${e(step.title)}</h3><p>${e(step.body)}</p></div></li>`).join('')}</ol>`)
+    + section('steps', '步骤', `<ol class="ch-steps">${guide.steps.map(step => `<li><div><h3>${t(step.title)}</h3><p>${t(step.body)}</p></div></li>`).join('')}</ol>`)
     + section('example', '小例', exampleBody)
-    + section('security', '适用条件与安全强度', `<dl class="ch-facts"><dt>适用条件</dt><dd>${e(guide.inputConditions)}</dd><dt>安全强度</dt><dd>${e(guide.security)}</dd><dt>量子计算机</dt><dd>${e(quantumLabels[guide.quantum])}</dd></dl>`)
-    + section('attacks', '攻击', `<ul class="ch-pitfalls">${guide.attacks.map(line => `<li>${e(line)}</li>`).join('')}</ul>`)
-    + section('why', '正确性与代价', `<p>${e(guide.correctness)}</p><p>${e(guide.complexityNote)}</p>`)
-    + section('pitfalls', '使用时注意', `<ul class="ch-pitfalls">${guide.pitfalls.map(line => `<li>${e(line)}</li>`).join('')}</ul>`)
+    + section('security', '适用条件与安全强度', `<dl class="ch-facts"><dt>适用条件</dt><dd>${t(guide.inputConditions)}</dd><dt>安全强度</dt><dd>${t(guide.security)}</dd><dt>量子计算机</dt><dd>${e(quantumLabels[guide.quantum])}</dd></dl>`)
+    + section('attacks', '攻击', `<ul class="ch-pitfalls">${guide.attacks.map(line => `<li>${t(line)}</li>`).join('')}</ul>`)
+    + section('why', '正确性与代价', `<p>${t(guide.correctness)}</p><p>${t(guide.complexityNote)}</p>`)
+    + section('pitfalls', '使用时注意', `<ul class="ch-pitfalls">${guide.pitfalls.map(line => `<li>${t(line)}</li>`).join('')}</ul>`)
     + section('run', '源码与实验', `<ul class="ch-run">${run.map(item => `<li>${item}</li>`).join('')}</ul>${inlineCodes}`)
     + section('sources', '出处', `<ol class="ch-sources">${guide.sourceUrls.map(href => `<li><a href="${e(href)}" target="_blank" rel="noopener noreferrer">${e(href)}</a></li>`).join('')}</ol>`)
     + pagerHTML(model, entry);

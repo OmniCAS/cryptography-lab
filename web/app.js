@@ -1,6 +1,6 @@
 // Routing and the tool pages: choosing by need, the source library and search. The knowledge map,
 // algorithm pages and articles are drawn by book.js; the lab by lab.js.
-import {escapeHTML as e, routeURL as url, parseRoute, searchMatch, inlineHTML} from './lib.js';
+import {escapeHTML as e, routeURL as url, parseRoute, searchMatch, inlineHTML, proseHTML} from './lib.js';
 import {siteModel, frame, homeHTML, mapHTML, domainHTML, guideHTML, articleHTML, renderFigures, needLabels, quantumLabels, guideTags} from './book.js';
 import {labHTML, bindLab} from './lab.js';
 
@@ -10,7 +10,7 @@ let data, site, lastHash, filterTimer;
 const link = (href, label, cls = '') => `<a class="${cls}" href="${e(href)}">${label}</a>`;
 const heading = (title, lead = '') => `<div class="page-heading"><h1>${e(title)}</h1>${lead ? `<p class="lead">${e(lead)}</p>` : ''}</div>`;
 const options = (pairs, selected, first = '全部') => `<option value="">${e(first)}</option>` + pairs.map(([value, text]) => `<option value="${e(value)}"${value === selected ? ' selected' : ''}>${e(text)}</option>`).join('');
-const card = guide => { const entry = site.entry('guide', guide.id); return link(entry.href, `<div class="tag-row">${guideTags(guide)}</div><h3>${e(guide.title)}</h3><p>${e(guide.intuition)}</p><div class="guide-card-foot"><span>${e(entry.domain.title)}</span><span>阅读 →</span></div>`, 'guide-card'); };
+const card = guide => { const entry = site.entry('guide', guide.id); return link(entry.href, `<div class="tag-row">${guideTags(guide)}</div><h3>${e(guide.title)}</h3><p>${proseHTML(guide.intuition)}</p><div class="guide-card-foot"><span>${e(entry.domain.title)}</span><span>阅读 →</span></div>`, 'guide-card'); };
 
 /** Choosing by need: today's default, the post-quantum choice and what to avoid, then the pages. */
 function choose(params) {
@@ -55,7 +55,7 @@ function search(params) {
   const found = q ? site.entries.filter(entry => searchMatch(entry.kind === 'guide' ? data.guides.find(g => g.id === entry.ref) : {title: entry.title, text: data.articles.find(a => a.id === entry.ref).text}, q)) : [];
   return heading('搜索') + `<form class="filters" data-search><label>搜索算法与专题<input type="search" name="q" value="${e(q)}" placeholder="如 nonce、单向函数、椭圆曲线、ML-KEM"></label><button class="button" type="submit">搜索</button></form>`
     + (!q ? `<div class="suggestions">${['nonce', '单向函数', '离散对数', '椭圆曲线', '格', '碰撞'].map(word => link(url('/search', {q: word}), e(word), 'tag')).join('')}</div>`
-      : `<p class="result-count" role="status">${found.length} 页</p>${found.length ? found.map(entry => link(entry.href, `<b>${e(entry.title)}</b><small>${e(entry.domain.title)} · ${e(entry.summary)}</small>`, 'search-result')).join('') : '<p class="quiet">没有匹配的页。</p>'}`);
+      : `<p class="result-count" role="status">${found.length} 页</p>${found.length ? found.map(entry => link(entry.href, `<b>${e(entry.title)}</b><small>${e(entry.domain.title)} · ${proseHTML(entry.summary)}</small>`, 'search-result')).join('') : '<p class="quiet">没有匹配的页。</p>'}`);
 }
 const notFound = () => heading('没有这一页', '地址可能已经改了。') + `<div class="actions">${link('#/map', '知识地图', 'button primary')}${link('#/search', '搜索', 'button')}</div>`;
 

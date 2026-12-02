@@ -73,6 +73,8 @@ test('算法页：原理图、数学、伪代码、步进小例、条件与安�
     assert.equal(doc.querySelector('.book-left a.current')?.getAttribute('href'), `#/algorithm/${guide.id}`);
     for (const formula of doc.querySelectorAll('.formula')) assert.doesNotMatch(formula.textContent, /\\[A-Za-z]+|\^\{|_\{/, `${guide.id}: ${formula.textContent}`);
     assert.doesNotMatch(doc.body.textContent, /第 ?\d+ ?章/);
+    const text = doc.querySelector('.book-body').cloneNode(true); text.querySelectorAll('pre').forEach(node => node.remove());
+    assert.doesNotMatch(text.textContent, /\^\{|_\{/, `${guide.id}: an index or exponent was not set`);
     checkLinks(doc, guide.id);
   }
 });

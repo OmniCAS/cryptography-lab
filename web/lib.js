@@ -44,3 +44,10 @@ export function inlineHTML(source){
   return escapeHTML(part);
  }).join('');
 }
+// Prose with exponents and indices written as ^{…}, _{…} (or _x after a letter): escaped, with
+// <sup>/<sub>; letters stay upright, unlike formulas.
+export function proseHTML(source){
+ let s=escapeHTML(source);
+ for(let previous;previous!==s;){previous=s;s=s.replace(/\^\{([^{}]*)\}/g,'<sup>$1</sup>').replace(/_\{([^{}]*)\}/g,'<sub>$1</sub>');}
+ return s.replace(/(?<=[A-Za-z])_([A-Za-z0-9])(?![A-Za-z0-9])/g,'<sub>$1</sub>');
+}
