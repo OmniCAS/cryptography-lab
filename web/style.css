@@ -970,7 +970,8 @@ button.button[type="submit"] { background: var(--accent); border-color: var(--ac
 /* ---------- this site: map entries, need table, lab ---------- */
 .map-kind { display: inline-block; min-width: 2.6em; margin-right: 8px; padding: 0 5px; border-radius: 4px; font-size: 11.5px; line-height: 1.7; text-align: center; color: var(--accent); background: var(--accent-soft); }
 .map-kind.article { color: var(--accent-2); background: var(--accent-2-soft); }
-.book-toc li a .map-kind { margin-right: 6px; min-width: 2.4em; }
+.book-toc li a { grid-template-columns: 3.1em minmax(0, 1fr); align-items: baseline; }
+.book-toc li a .map-kind { justify-self: start; min-width: 0; margin-right: 0; padding: 0 4px; font-size: 11px; line-height: 1.6; white-space: nowrap; }
 .map-entries { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .map-entries a { text-decoration: none; }
 .tag.q-shor { color: var(--accent-2); border-color: var(--accent-2); }

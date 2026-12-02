@@ -30,7 +30,7 @@
     "explanation": "这个矩阵是 MDS 码的生成矩阵：输入有 k 个字节不同，输出至少有 5−k 个字节不同（分支数 5）。"
    }
   ],
-  "pseudocode": "算法 AES128_Encrypt(K, P)\n输入：16 字节密钥 K，16 字节明文分组 P\n输出：16 字节密文分组\n\n1. 由 K 生成 11 个轮密钥 k₀, …, k₁₀          // 密钥扩展：RotWord、SubWord、轮常数\n2. s ← P ⊕ k₀\n3. 对 r = 1 到 9：\n     s ← SubBytes(s)                            // 每个字节过 S 盒\n     s ← ShiftRows(s)                           // 第 i 行循环左移 i 字节\n     s ← MixColumns(s)                          // 每列乘 circ(02,03,01,01)\n     s ← s ⊕ k_r\n4. s ← ShiftRows(SubBytes(s)) ⊕ k₁₀           // 最后一轮没有列混合\n5. 返回 s",
+  "pseudocode": "算法 AES128_Encrypt(K, P)\n输入：16 字节密钥 K，16 字节明文分组 P\n输出：16 字节密文分组\n\n1. 由 K 生成 11 个轮密钥 k₀, …, k₁₀    // 密钥扩展：RotWord、SubWord、轮常数\n2. s ← P ⊕ k₀\n3. 对 r = 1 到 9：\n     s ← SubBytes(s)    // 每个字节过 S 盒\n     s ← ShiftRows(s)    // 第 i 行循环左移 i 字节\n     s ← MixColumns(s)    // 每列乘 circ(02,03,01,01)\n     s ← s ⊕ k_r\n4. s ← ShiftRows(SubBytes(s)) ⊕ k₁₀    // 最后一轮没有列混合\n5. 返回 s",
   "steps": [
    {
     "title": "密钥扩展",
@@ -112,7 +112,7 @@
     "explanation": "加回输入使函数不可逆，否则从输出倒推 20 轮就得到密钥。奇数轮作用于列，偶数轮作用于对角线。"
    }
   ],
-  "pseudocode": "算法 ChaCha20_Block(K, ctr, N)\n输入：256 位密钥 K，32 位计数器 ctr，96 位 nonce N\n输出：64 字节密钥流\n\n1. x ← [\"expa\",\"nd 3\",\"2-by\",\"te k\", K₀..K₇, ctr, N₀,N₁,N₂]   // 16 个 32 位字（小端）\n2. s ← x\n3. 重复 10 次：\n     QR(s₀,s₄,s₈,s₁₂); QR(s₁,s₅,s₉,s₁₃); QR(s₂,s₆,s₁₀,s₁₄); QR(s₃,s₇,s₁₁,s₁₅)   // 列\n     QR(s₀,s₅,s₁₀,s₁₅); QR(s₁,s₆,s₁₁,s₁₂); QR(s₂,s₇,s₈,s₁₃); QR(s₃,s₄,s₉,s₁₄)   // 对角线\n4. 返回 (s + x) 按小端序列化\n\n加密：第 i 个 64 字节分组与 ChaCha20_Block(K, ctr+i, N) 异或",
+  "pseudocode": "算法 ChaCha20_Block(K, ctr, N)\n输入：256 位密钥 K，32 位计数器 ctr，96 位 nonce N\n输出：64 字节密钥流\n\n1. x ← [\"expa\",\"nd 3\",\"2-by\",\"te k\", K₀..K₇, ctr, N₀,N₁,N₂]    // 16 个 32 位字（小端）\n2. s ← x\n3. 重复 10 次：\n     QR(s₀,s₄,s₈,s₁₂); QR(s₁,s₅,s₉,s₁₃); QR(s₂,s₆,s₁₀,s₁₄); QR(s₃,s₇,s₁₁,s₁₅)    // 列\n     QR(s₀,s₅,s₁₀,s₁₅); QR(s₁,s₆,s₁₁,s₁₂); QR(s₂,s₇,s₈,s₁₃); QR(s₃,s₄,s₉,s₁₄)    // 对角线\n4. 返回 (s + x) 按小端序列化\n\n加密：第 i 个 64 字节分组与 ChaCha20_Block(K, ctr+i, N) 异或",
   "steps": [
    {
     "title": "装填状态",
@@ -195,7 +195,7 @@
     "explanation": "碰撞的界来自生日悖论；量子上 Grover 把原像降到 2¹²⁸，碰撞的量子算法（BHT）在计入存储代价后并不更快。"
    }
   ],
-  "pseudocode": "算法 SHA256(M)\n1. M ← M ‖ 1 ‖ 0…0 ‖ len(M)（64 位）    // 补到 512 位的整数倍\n2. h ← (6a09e667, bb67ae85, …, 5be0cd19)   // 前 8 个素数平方根的小数部分\n3. 对每个 512 位块 B：\n     W₀..W₁₅ ← B 的 16 个字\n     对 i = 16..63：Wᵢ ← σ₁(Wᵢ₋₂) + Wᵢ₋₇ + σ₀(Wᵢ₋₁₅) + Wᵢ₋₁₆\n     (a,…,h) ← h\n     对 i = 0..63：\n       T₁ ← h + Σ₁(e) + Ch(e,f,g) + Kᵢ + Wᵢ\n       T₂ ← Σ₀(a) + Maj(a,b,c)\n       (h,g,f,e,d,c,b,a) ← (g,f,e,d+T₁,c,b,a,T₁+T₂)\n     h ← h + (a,…,h)                       // 逐字模 2³²\n4. 返回 h 的 8 个字（大端）",
+  "pseudocode": "算法 SHA256(M)\n1. M ← M ‖ 1 ‖ 0…0 ‖ len(M)（64 位）    // 补到 512 位的整数倍\n2. h ← (6a09e667, bb67ae85, …, 5be0cd19)    // 前 8 个素数平方根的小数部分\n3. 对每个 512 位块 B：\n     W₀..W₁₅ ← B 的 16 个字\n     对 i = 16..63：Wᵢ ← σ₁(Wᵢ₋₂) + Wᵢ₋₇ + σ₀(Wᵢ₋₁₅) + Wᵢ₋₁₆\n     (a,…,h) ← h\n     对 i = 0..63：\n       T₁ ← h + Σ₁(e) + Ch(e,f,g) + Kᵢ + Wᵢ\n       T₂ ← Σ₀(a) + Maj(a,b,c)\n       (h,g,f,e,d,c,b,a) ← (g,f,e,d+T₁,c,b,a,T₁+T₂)\n     h ← h + (a,…,h)    // 逐字模 2³²\n4. 返回 h 的 8 个字（大端）",
   "steps": [
    {
     "title": "补位",
@@ -359,7 +359,7 @@
     "explanation": "但“求 e 次方根”（RSA 问题）是否与分解等价没有证明。"
    }
   ],
-  "pseudocode": "算法 RSA\n密钥生成(bits)：\n  1. 取两个 bits/2 位的随机素数 p ≠ q\n  2. n ← pq，λ ← lcm(p−1, q−1)，e ← 65537（需 gcd(e, λ) = 1）\n  3. d ← e⁻¹ mod λ；公钥 (n, e)，私钥 (p, q, d)\n加密(m)：c ← mᵉ mod n            // 实际用 OAEP 填充后的 m\n解密(c)：用 CRT 计算 cᵈ mod n\n签名(M)：s ← (PSS 编码的 H(M))ᵈ mod n\n验证(M, s)：检查 sᵉ mod n 是否为 H(M) 的合法编码",
+  "pseudocode": "算法 RSA\n密钥生成(bits)：\n  1. 取两个 bits/2 位的随机素数 p ≠ q\n  2. n ← pq，λ ← lcm(p−1, q−1)，e ← 65537（需 gcd(e, λ) = 1）\n  3. d ← e⁻¹ mod λ；公钥 (n, e)，私钥 (p, q, d)\n加密(m)：c ← mᵉ mod n    // 实际用 OAEP 填充后的 m\n解密(c)：用 CRT 计算 cᵈ mod n\n签名(M)：s ← (PSS 编码的 H(M))ᵈ mod n\n验证(M, s)：检查 sᵉ mod n 是否为 H(M) 的合法编码",
   "steps": [
    {
     "title": "生成密钥",
@@ -448,7 +448,7 @@
     "explanation": "所以有限域群需要 3072 位的 p 才有 128 位安全，而椭圆曲线群只要 256 位。"
    }
   ],
-  "pseudocode": "算法 DiffieHellman(p, g, q)          // g 的阶为素数 q\nA 方：a ← 随机 [1, q−1]；发送 A = gᵃ mod p\nB 方：b ← 随机 [1, q−1]；发送 B = gᵇ mod p\nA 方：检查 1 < B < p 且 B^q ≡ 1；K ← Bᵃ mod p\nB 方：检查 A 同上；K ← Aᵇ mod p\n双方：会话密钥 ← HKDF(K, 握手记录)",
+  "pseudocode": "算法 DiffieHellman(p, g, q)    // g 的阶为素数 q\nA 方：a ← 随机 [1, q−1]；发送 A = gᵃ mod p\nB 方：b ← 随机 [1, q−1]；发送 B = gᵇ mod p\nA 方：检查 1 < B < p 且 B^q ≡ 1；K ← Bᵃ mod p\nB 方：检查 A 同上；K ← Aᵇ mod p\n双方：会话密钥 ← HKDF(K, 握手记录)",
   "steps": [
    {
     "title": "公共参数",
@@ -533,7 +533,7 @@
     "explanation": "实际实现用 Montgomery 阶梯（X25519）保证每一位做相同的运算，不泄露 d。"
    }
   ],
-  "pseudocode": "算法 ScalarMul(d, P)               // 倍点–加法\nR ← O\n对 d 的二进制位 b（从高到低）：\n  R ← 2R\n  若 b = 1：R ← R + P\n返回 R\n\n算法 ECDH(曲线 E, 基点 G, 阶 n)\nA 方：a ← 随机 [1, n−1]，发送 A = aG\nB 方：b ← 随机 [1, n−1]，发送 B = bG\n双方：检查对方的点在曲线上；K ← aB = bA = abG 的 x 坐标",
+  "pseudocode": "算法 ScalarMul(d, P)    // 倍点–加法\nR ← O\n对 d 的二进制位 b（从高到低）：\n  R ← 2R\n  若 b = 1：R ← R + P\n返回 R\n\n算法 ECDH(曲线 E, 基点 G, 阶 n)\nA 方：a ← 随机 [1, n−1]，发送 A = aG\nB 方：b ← 随机 [1, n−1]，发送 B = bG\n双方：检查对方的点在曲线上；K ← aB = bA = abG 的 x 坐标",
   "steps": [
    {
     "title": "选曲线",
@@ -875,7 +875,7 @@
     "explanation": "所以群阶必须有一个大素因子。"
    }
   ],
-  "pseudocode": "算法 BSGS(g, h, n)\n1. m ← ⌈√n⌉\n2. T ← 空表；对 j = 0..m−1：T[gʲ] ← j       // 小步\n3. c ← g^{−m}，y ← h\n4. 对 i = 0..m−1：                         // 大步\n     若 y ∈ T：返回 i·m + T[y]\n     y ← y·c\n5. 返回 无解",
+  "pseudocode": "算法 BSGS(g, h, n)\n1. m ← ⌈√n⌉\n2. T ← 空表；对 j = 0..m−1：T[gʲ] ← j    // 小步\n3. c ← g^{−m}，y ← h\n4. 对 i = 0..m−1：    // 大步\n     若 y ∈ T：返回 i·m + T[y]\n     y ← y·c\n5. 返回 无解",
   "steps": [
    {
     "title": "定步长",

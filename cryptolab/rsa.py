@@ -3,13 +3,13 @@ Real use needs OAEP padding for encryption and PSS for signatures; see the RSA p
 import random
 from math import gcd
 
+from .ntheory import inverse, random_prime
+from .sha256 import sha256
+
 
 def lcm(a, b):
     return a // gcd(a, b) * b
 
-
-from .ntheory import inverse, random_prime
-from .sha256 import sha256
 
 def keygen(bits=1024, e=65537, rng=random):
     while True:
