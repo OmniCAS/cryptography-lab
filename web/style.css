@@ -976,6 +976,13 @@ button.button[type="submit"] { background: var(--accent); border-color: var(--ac
   letter-spacing: 0.02em;
 }
 .lang-button:hover { background: var(--surface-2); }
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.github-link:hover { text-decoration: none; background: var(--surface-2); }
 
 /* Harmonize button and form control sizing against legacy components.css */
 .button {

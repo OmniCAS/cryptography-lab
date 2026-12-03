@@ -4,6 +4,9 @@
 import {escapeHTML as e, routeURL as url, inlineHTML, mathHTML, proseHTML as t} from './lib.js';
 import {tr, isEn} from './i18n.js';
 
+export const REPO_URL = 'https://github.com/OmniCAS/cryptography-lab';
+export const githubBlob = file => `${REPO_URL}/blob/main/${file}`;
+
 const NEED_LABELS = {
   encrypt: ['加密数据（已有共享密钥）', 'Symmetric Encryption'],
   hash: ['摘要与完整性', 'Hashing & Integrity'],
@@ -108,10 +111,10 @@ export function homeHTML(model, data) {
       <h1>${e(home.title)}</h1>
       <div class="home-statement">${block(home.statement)}</div>
       <div class="home-about">${block(home.about)}</div>
-      <div class="actions">${home.actions.map(action => `<a class="button${action.primary ? ' primary' : ''}" href="${e(action.href)}">${e(action.label)}</a>`).join('')}</div>
+      <div class="actions">${home.actions.map(action => `<a class="button${action.primary ? ' primary' : ''}" href="${e(action.href)}"${/^https?:/.test(action.href) ? ' target="_blank" rel="noopener noreferrer"' : ''}>${e(action.label)}</a>`).join('')}</div>
     </section>
     <section class="home-standing"><h2>${e(home.standingTitle)}</h2><dl class="home-facts">${home.standing.map(fact => `<div><dt>${inlineHTML(fact.figure)}</dt><dd>${inlineHTML(fact.text)}</dd></div>`).join('')}</dl></section>
-    <section><h2 class="home-title">${e(tr('知识地图', 'Knowledge Map'))}</h2><div class="home-parts">${domains}</div><p class="home-more"><a href="#/map">${e(tr('完整地图', 'Full Map'))}</a> · <a href="#/choose">${e(tr('按需求选算法', 'Choose by Need'))}</a> · <a href="#/lab">${e(tr('在线实验', 'Online Lab'))}</a> · <a href="#/code">${e(tr('源码库', 'Source Library'))}</a></p></section>
+    <section><h2 class="home-title">${e(tr('知识地图', 'Knowledge Map'))}</h2><div class="home-parts">${domains}</div><p class="home-more"><a href="#/map">${e(tr('完整地图', 'Full Map'))}</a> · <a href="#/choose">${e(tr('按需求选算法', 'Choose by Need'))}</a> · <a href="#/lab">${e(tr('在线实验', 'Online Lab'))}</a> · <a href="${REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub ↗</a></p></section>
     <section><h2 class="home-title">${e(home.doorsTitle)}</h2><div class="home-doors">${doors}</div></section>
     <section><h2 class="home-title">${e(home.sourcesTitle)}</h2><ul class="home-sources">${home.sources.map(line => `<li>${inlineHTML(line)}</li>`).join('')}</ul></section>
   </div>`;
@@ -294,11 +297,9 @@ export function guideHTML(model, data, id) {
   const code = guide.code.filter(path => data.code.includes(path));
   const run = [
     guide.lab ? `<a href="${e(url('/lab', {method: guide.lab}))}">${e(tr('在线实验', 'Online Lab'))}</a> <small>${e(tr('在浏览器里换参数重算', 'Recompute live with custom parameters'))}</small>` : '',
-    ...code.map(path => `<a href="${e(url('/code', {path}))}">${e(path.endsWith('.js') ? tr('浏览器端实现', 'Browser implementation') : tr('Python 实现', 'Python implementation'))}</a> <code>${e(path)}</code>`),
-    data.code.includes('tests/test_cryptolab.py') ? `<a href="${e(url('/code', {path: 'tests/test_cryptolab.py'}))}">${e(tr('测试（标准测试向量）', 'Tests (standard vectors)'))}</a> <code>tests/test_cryptolab.py</code>` : '',
+    ...code.map(path => `<a href="${e(githubBlob(path))}" target="_blank" rel="noopener noreferrer">${e(path.endsWith('.js') ? tr('浏览器端实现（GitHub ↗）', 'Browser implementation (GitHub ↗)') : tr('Python 实现（GitHub ↗）', 'Python implementation (GitHub ↗)'))}</a> <code>${e(path)}</code>`),
+    data.code.includes('tests/test_cryptolab.py') ? `<a href="${e(githubBlob('tests/test_cryptolab.py'))}" target="_blank" rel="noopener noreferrer">${e(tr('标准测试向量（GitHub ↗）', 'Standard test vectors (GitHub ↗)'))}</a> <code>tests/test_cryptolab.py</code>` : '',
   ].filter(Boolean);
-  const inlineCodes = code.filter(path => path.endsWith('.py')).slice(0, 1).map(path =>
-    `<details class="inline-code-box" data-inline-code="${e(path)}"><summary>${e(tr('展开源码', 'View source'))} <code>${e(path)}</code></summary><pre class="inline-code-pre"><code>${e(tr('点击展开后加载源码…', 'Expand to load source code…'))}</code></pre></details>`).join('');
   const stepCount = guide.example.walkthrough.length;
   const exampleBody = `<div class="ch-example" data-stepper><p class="given">${t(guide.example.input)}</p><div class="stepper-bar"><button type="button" class="button secondary stepper-btn" data-step-prev>← ${e(tr('上一步', 'Prev'))}</button><button type="button" class="button secondary stepper-btn" data-step-next>${e(tr('下一步', 'Next'))} →</button><button type="button" class="button secondary stepper-btn" data-step-play>▶ ${e(tr('自动演示', 'Auto-play'))}</button><button type="button" class="text-button" data-step-all>${e(tr('全部高亮', 'Show all'))}</button><span class="stepper-status" data-step-status>${e(isEn() ? `${stepCount} steps` : `共 ${stepCount} 步`)}</span></div><ol class="stepper-list">${guide.example.walkthrough.map((line, i) => `<li data-step-item="${i}">${t(line)}</li>`).join('')}</ol><p class="result">${t(guide.example.result)}</p><p class="check">${e(tr('核对：', 'Check: '))}${t(guide.example.verification)}</p></div>`;
   const article = guide.article ? model.entry('article', guide.article) : null;
@@ -312,7 +313,7 @@ export function guideHTML(model, data, id) {
     + section('attacks', tr('攻击', 'Known Attacks'), `<ul class="ch-pitfalls">${guide.attacks.map(line => `<li>${t(line)}</li>`).join('')}</ul>`)
     + section('why', tr('正确性与代价', 'Correctness & Cost'), `<p>${t(guide.correctness)}</p><p>${t(guide.complexityNote)}</p>`)
     + section('pitfalls', tr('使用时注意', 'Pitfalls'), `<ul class="ch-pitfalls">${guide.pitfalls.map(line => `<li>${t(line)}</li>`).join('')}</ul>`)
-    + section('run', tr('源码与实验', 'Source & Lab'), `<ul class="ch-run">${run.map(item => `<li>${item}</li>`).join('')}</ul>${inlineCodes}`)
+    + section('run', tr('实验与代码（GitHub）', 'Lab & Code (GitHub)'), `<ul class="ch-run">${run.map(item => `<li>${item}</li>`).join('')}</ul>`)
     + section('sources', tr('出处', 'References'), `<ol class="ch-sources">${guide.sourceUrls.map(href => `<li><a href="${e(href)}" target="_blank" rel="noopener noreferrer">${e(href)}</a></li>`).join('')}</ol>`)
     + pagerHTML(model, entry);
   const related = guide.relatedIds.map(ref => model.entry('guide', ref)).filter(Boolean);

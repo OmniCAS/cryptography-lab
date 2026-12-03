@@ -21,7 +21,7 @@ function withLocale(targetLang, fn) {
   const draw = (current, html, options = {}) => dom(frame(site, current, html, options));
   const routeExists = href => {
     const {path, params} = parseRoute(href), [, head, id] = path.split('/');
-    if (path === '/' || ['/map', '/choose', '/lab', '/code', '/search'].includes(path)) return true;
+    if (path === '/' || ['/map', '/choose', '/lab', '/search'].includes(path)) return true;
     if (head === 'domain') return Boolean(site.domain(id));
     if (head === 'algorithm') return Boolean(site.entry('guide', id)) && (!params.get('section') || true);
     if (head === 'read') { const article = data.articles.find(item => item.id === id); return Boolean(article) && (!params.get('section') || article.toc.some(item => item.id === params.get('section'))); }
@@ -64,7 +64,7 @@ for (const targetLang of ['zh', 'en']) {
     assert.equal(doc.querySelectorAll('.home-facts div').length, 6);
     assert.equal(doc.querySelectorAll('.home-door').length, 6);
     assert.equal(doc.querySelectorAll('.home-part').length, 4);
-    assert.deepEqual([...doc.querySelectorAll('.home-hero .actions a')].map(a => a.getAttribute('href')), ['#/map', '#/choose', '#/lab', '#/code']);
+    assert.deepEqual([...doc.querySelectorAll('.home-hero .actions a')].map(a => a.getAttribute('href')), ['#/map', '#/choose', '#/lab', 'https://github.com/OmniCAS/cryptography-lab']);
     checkLinks(doc, 'home');
   }));
 
@@ -87,7 +87,7 @@ for (const targetLang of ['zh', 'en']) {
       }
       assert.equal(doc.querySelectorAll('[data-step-item]').length, guide.example.walkthrough.length);
       assert.ok(doc.querySelector(`#run a[href="#/lab?method=${guide.lab}"]`), `${guide.id}: lab link`);
-      for (const file of guide.code) assert.ok(doc.querySelector(`#run a[href="#/code?path=${encodeURIComponent(file)}"]`), `${guide.id}: ${file}`);
+      for (const file of guide.code) assert.ok(doc.querySelector(`#run a[href="https://github.com/OmniCAS/cryptography-lab/blob/main/${file}"]`), `${guide.id}: ${file}`);
       assert.equal(doc.querySelector('.book-left a.current')?.getAttribute('href'), `#/algorithm/${guide.id}`);
       for (const formula of doc.querySelectorAll('.formula')) assert.doesNotMatch(formula.textContent, /\\[A-Za-z]+|\^\{|_\{/, `${guide.id}: ${formula.textContent}`);
       assert.doesNotMatch(doc.body.textContent, /第 ?\d+ ?章|\bChapter \d+\b/);
@@ -131,12 +131,12 @@ for (const targetLang of ['zh', 'en']) {
   }));
 }
 
-test('构建目录只有网站本身与源码库，含双语切换按钮', async () => {
+test('构建目录只含网站静态文件，不含源码目录页，含 GitHub 与双语切换按钮', async () => {
   const files = await fs.readdir('dist');
-  assert.deepEqual(files.sort(), ['app.js', 'assets', 'book.js', 'code', 'components.css', 'data.json', 'i18n.js', 'index.html', 'lab-core.js', 'lab.js', 'lib.js', 'style.css']);
-  for (const file of rawData.code) await fs.access(`dist/code/${file}`);
+  assert.deepEqual(files.sort(), ['app.js', 'assets', 'book.js', 'components.css', 'data.json', 'i18n.js', 'index.html', 'lab-core.js', 'lab.js', 'lib.js', 'style.css']);
   const html = await fs.readFile('dist/index.html', 'utf8');
   assert.match(html, /<title>密码学<\/title>/);
   assert.match(html, /id="lang"/);
-  assert.doesNotMatch(html, /comments\.js|factor-worker|#\/contents/);
+  assert.match(html, /id="github"/);
+  assert.doesNotMatch(html, /comments\.js|factor-worker|#\/contents|#\/code/);
 });

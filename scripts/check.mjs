@@ -55,7 +55,7 @@ function checkLocale(locale, tag) {
   // Links inside the site lead to a page that exists; links out are http(s).
   const routeExists = href => {
     const [route, query = ''] = href.replace(/^#/, '').split('?'), [, head, id] = route.split('/'), params = new URLSearchParams(query);
-    if (['map', 'choose', 'lab', 'code', 'search'].includes(head) && !id) return true;
+    if (['map', 'choose', 'lab', 'search'].includes(head) && !id) return true;
     if (head === 'domain') return locale.handbook.chapters.some(domain => domain.id === id);
     if (head === 'algorithm') return guideIds.includes(id);
     if (head === 'read') { const target = locale.articles.find(article => article.id === id), section = params.get('section'); return Boolean(target) && (!section || target.toc.some(item => item.id === section)); }

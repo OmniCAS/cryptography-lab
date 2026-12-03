@@ -100,9 +100,8 @@ export async function build() {
   };
   await fs.rm(out, {recursive: true, force: true});
   await fs.cp(path.join(root, 'web'), out, {recursive: true});
-  for (const file of code) { await fs.mkdir(path.dirname(path.join(out, 'code', file)), {recursive: true}); await fs.copyFile(path.join(root, file), path.join(out, 'code', file)); }
   await fs.writeFile(path.join(out, 'data.json'), JSON.stringify(data));
-  console.log(`Built ${zh.guides.length} algorithm pages, ${zh.articles.length} articles (ZH + EN), ${code.length} source files.`);
+  console.log(`Built ${zh.guides.length} algorithm pages, ${zh.articles.length} articles (ZH + EN).`);
   return {data};
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await build();

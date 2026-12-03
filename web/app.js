@@ -1,7 +1,7 @@
-// Routing, bilingual chrome, and the tool pages: choosing by need, the source library and search.
+// Routing, bilingual chrome, and the tool pages: choosing by need and search.
 // The knowledge map, algorithm pages and articles are drawn by book.js; the lab by lab.js.
 import {escapeHTML as e, routeURL as url, parseRoute, searchMatch, inlineHTML, proseHTML} from './lib.js';
-import {isEn, tr, applyLang, setLang, joinList, localizedData} from './i18n.js';
+import {isEn, tr, applyLang, setLang, localizedData} from './i18n.js';
 import {siteModel, frame, homeHTML, mapHTML, domainHTML, guideHTML, articleHTML, renderFigures, needIds, quantumIds, needLabel, quantumLabel, guideTags} from './book.js';
 import {labHTML, bindLab} from './lab.js';
 
@@ -31,7 +31,6 @@ function applyChrome() {
       map: tr('知识地图', 'Map'),
       choose: tr('按需求选算法', 'By Need'),
       lab: tr('在线实验', 'Lab'),
-      code: tr('源码库', 'Code'),
     };
     nav.querySelectorAll('a[data-nav]').forEach(a => { if (navText[a.dataset.nav]) a.textContent = navText[a.dataset.nav]; });
     const sister = nav.querySelector('a[data-sister]');
@@ -41,6 +40,12 @@ function applyChrome() {
   if (searchInput) {
     searchInput.placeholder = tr('搜索算法与专题…', 'Search guides & topics…');
     searchInput.setAttribute('aria-label', tr('搜索', 'Search'));
+  }
+  const ghBtn = document.querySelector('#github');
+  if (ghBtn) {
+    const label = tr('GitHub 仓库', 'GitHub repository');
+    ghBtn.title = label;
+    ghBtn.setAttribute('aria-label', label);
   }
   const langBtn = document.querySelector('#lang');
   if (langBtn) {
@@ -53,8 +58,6 @@ function applyChrome() {
   if (themeBtn) themeBtn.title = tr('切换明暗', 'Toggle light / dark theme');
   const footerBrand = document.querySelector('#footer-brand');
   if (footerBrand) footerBrand.textContent = tr('OmniCAS · 密码学', 'OmniCAS · Cryptography');
-  const footerCode = document.querySelector('#footer-code');
-  if (footerCode) footerCode.textContent = tr('源码库', 'Source Library');
   const footerSister = document.querySelector('#footer-sister');
   if (footerSister) footerSister.textContent = tr('姊妹站：整数分解 ↗', 'Sister site: Integer Factorization ↗');
 }
@@ -71,37 +74,6 @@ function choose(params) {
     + `<form class="filters" data-filter="/choose">${need ? `<input type="hidden" name="need" value="${e(need)}">` : ''}<label class="search-field">${e(tr('搜索', 'Search'))}<input name="q" type="search" value="${e(q)}" placeholder="${e(tr('如 nonce、碰撞、格、陷门', 'e.g. nonce, collision, lattice, trapdoor'))}"></label><label>${e(tr('量子计算机', 'Quantum'))}<select name="quantum">${options(quantumIds.map(id => [id, quantumLabel(id)]), quantum)}</select></label><label>${e(tr('领域', 'Domain'))}<select name="domain">${options(site.domains.filter(d => data.guides.some(g => g.chapter === d.id)).map(d => [d.id, d.title]), domain)}</select></label><button class="button primary" type="submit">${e(tr('筛选', 'Filter'))}</button>${link('#/choose', e(tr('清空', 'Reset')), 'text-link')}</form>`
     + `<p class="result-count" role="status">${e(isEn() ? `${items.length} algorithm${items.length === 1 ? '' : 's'}` : `${items.length} 个算法`)}</p>`
     + (items.length ? `<div class="guide-card-grid">${items.map(card).join('')}</div>` : `<div class="empty"><h2>${e(tr('没有匹配的算法', 'No matching algorithms'))}</h2><p>${e(tr('试试更短的关键词，或清除部分筛选条件。', 'Try a shorter keyword or clear one of the filters.'))}</p></div>`);
-}
-
-/** The source library: every file of the teaching implementations, readable and downloadable. */
-function code(params) {
-  const file = data.code.includes(params.get('path')) ? params.get('path') : data.code[0];
-  const groups = [['cryptolab/', tr('Python 教学实现', 'Python teaching implementations')], ['tests/', tr('测试', 'Tests')], ['web/', tr('浏览器端实现（在线实验所用）', 'Browser implementation (Online Lab)')]];
-  const usedBy = data.codeUsers[file]?.length
-    ? (isEn()
-      ? ` Used by: ${joinList(data.codeUsers[file].map(id => link(site.entry('guide', id).href, e(site.entry('guide', id).title))))}.`
-      : ` 用到这个文件的页：${joinList(data.codeUsers[file].map(id => link(site.entry('guide', id).href, e(site.entry('guide', id).title))))}。`)
-    : '';
-  return heading(tr('源码库', 'Source Library'), tr('本站算法的教学实现：Python 一份，浏览器端（在线实验用）一份，都用标准测试向量核对过。它们为了读懂而写，不防侧信道，不要用在实际系统里。', 'Teaching implementations in Python and browser JavaScript, verified against standard test vectors. Written for clarity — not constant-time and not for production use.'))
-    + `<div class="code-tools"><label>${e(tr('文件', 'File'))}<select id="code-select">${groups.map(([prefix, label]) => `<optgroup label="${e(label)}">${data.code.filter(path => path.startsWith(prefix)).map(path => `<option value="${e(path)}"${path === file ? ' selected' : ''}>${e(path)}</option>`).join('')}</optgroup>`).join('')}</select></label><div class="actions"><a class="button primary" href="code/${e(file)}" download="${e(file.split('/').at(-1))}">${e(tr('下载此文件', 'Download'))}</a><button class="button secondary" id="copy-code" type="button">${e(tr('复制', 'Copy'))}</button></div></div>`
-    + `<p class="quiet">${e(tr('运行测试：', 'Run tests: '))}<code>python3 -m unittest discover -s tests</code>${tr('，', ', ')}<code>node --test scripts/lab-core.test.mjs</code>${tr('。', '.')}${usedBy}</p>`
-    + `<div class="code-caption"><code>${e(file)}</code><span id="code-info" role="status">${e(tr('正在读取…', 'Loading…'))}</span></div><pre class="source-code" tabindex="0"><code id="source-code"></code></pre>`;
-}
-async function bindCode() {
-  const select = main.querySelector('#code-select'); if (!select) return;
-  select.addEventListener('change', () => navigate('/code', {path: select.value}));
-  let text = '';
-  try {
-    text = await fetch(new URL(`code/${select.value}`, document.baseURI)).then(r => { if (!r.ok) throw Error(); return r.text(); });
-    if (!select.isConnected) return;
-    main.querySelector('#source-code').textContent = text;
-    const n = text.split('\n').length;
-    main.querySelector('#code-info').textContent = isEn() ? `${n} lines` : `${n} 行`;
-  } catch { if (select.isConnected) main.querySelector('#source-code').textContent = tr('这个文件读不到。', 'Could not load this file.'); }
-  main.querySelector('#copy-code')?.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(text); main.querySelector('#code-info').textContent = tr('已复制', 'Copied'); }
-    catch { main.querySelector('#code-info').textContent = tr('无法自动复制，请手动选取。', 'Copy unavailable; select text manually.'); }
-  });
 }
 
 function search(params) {
@@ -123,7 +95,6 @@ function page(path, params) {
   if (head === 'read') { const view = articleHTML(site, data, id, params); return view && {...view, current: view.entry, nav: 'map'}; }
   if (path === '/choose') return {html: choose(params), title: tr('按需求选算法', 'Choose by Need'), noToc: true, nav: 'choose'};
   if (path === '/lab') return {html: labHTML(data, params), title: tr('在线实验', 'Online Lab'), noToc: true, nav: 'lab'};
-  if (path === '/code') return {html: code(params), title: tr('源码库', 'Source Library'), noToc: true, nav: 'code'};
   if (path === '/search') return {html: search(params), title: tr('搜索', 'Search'), noToc: true, nav: ''};
   return null;
 }
@@ -139,18 +110,11 @@ function bindFilters() {
   });
 }
 
-/** Algorithm pages: copy the pseudocode, load source on demand, step through the example. */
+/** Algorithm pages: copy the pseudocode, step through the example. */
 function bindAlgorithmPage() {
   main.querySelectorAll('[data-copy-pseudo]').forEach(button => button.addEventListener('click', async () => {
     const text = button.closest('.pseudocode-card')?.querySelector('code')?.textContent || '';
     try { await navigator.clipboard.writeText(text); button.textContent = tr('已复制', 'Copied'); setTimeout(() => { button.textContent = tr('复制伪代码', 'Copy'); }, 1400); } catch { button.textContent = tr('请手动复制', 'Copy manually'); }
-  }));
-  main.querySelectorAll('details[data-inline-code]').forEach(box => box.addEventListener('toggle', async () => {
-    if (!box.open || box.dataset.loaded) return;
-    box.dataset.loaded = '1';
-    const target = box.querySelector('code');
-    try { const response = await fetch(new URL(`code/${box.dataset.inlineCode}`, document.baseURI)); if (!response.ok) throw Error(); target.textContent = await response.text(); }
-    catch { target.textContent = tr('源码读不到。', 'Could not load source.'); }
   }));
   main.querySelectorAll('[data-stepper]').forEach(box => {
     const items = [...box.querySelectorAll('[data-step-item]')], status = box.querySelector('[data-step-status]'), play = box.querySelector('[data-step-play]');
@@ -186,7 +150,7 @@ function render({preserveScroll = false} = {}) {
   document.querySelector('#primary-nav').classList.remove('is-open'); document.querySelector('#menu-toggle').setAttribute('aria-expanded', 'false');
   const box = document.querySelector('#site-search'); if (box && document.activeElement !== box) box.value = path === '/search' ? params.get('q') || '' : '';
   renderFigures(main, data);
-  bindFilters(); bindAlgorithmPage(); bindCode(); bindLab(main, params, navigate);
+  bindFilters(); bindAlgorithmPage(); bindLab(main, params, navigate);
   main.querySelector('form[data-search]')?.addEventListener('submit', event => { event.preventDefault(); navigate('/search', {q: new FormData(event.currentTarget).get('q')}); });
   main.querySelector('.book-left .current')?.scrollIntoView({block: 'nearest'});
   if (preserveScroll) return;

@@ -145,8 +145,8 @@ export function labHTML(data, params) {
   const guide = data.guides.find(item => item.id === method.guide);
   const fields = method.fields();
   const lead = isEn()
-    ? `Recompute every primitive live in the browser with toy parameters or standard test vectors. Powered by <a href="${e(url('/code', {path: 'web/lab-core.js'}))}">web/lab-core.js</a>, verified against the Python suite on the same vectors.`
-    : `每个算法在浏览器里用小参数或标准测试向量重算一遍；改输入，结果随之更新。用的是源码库里的 <a href="${e(url('/code', {path: 'web/lab-core.js'}))}">web/lab-core.js</a>，与 Python 实现用同一批测试向量核对。`;
+    ? `Recompute every primitive live in the browser with toy parameters or standard test vectors. Implementation in <a href="https://github.com/OmniCAS/cryptography-lab/blob/main/web/lab-core.js" target="_blank" rel="noopener noreferrer">web/lab-core.js ↗</a>, verified against the Python test suite on the same vectors.`
+    : `每个算法在浏览器里用小参数或标准测试向量重算一遍；改输入，结果随之更新。实现代码见 GitHub 上的 <a href="https://github.com/OmniCAS/cryptography-lab/blob/main/web/lab-core.js" target="_blank" rel="noopener noreferrer">web/lab-core.js ↗</a>，与 Python 实现用同一批测试向量核对。`;
   return `<div class="page-heading"><h1>${e(tr('在线实验', 'Online Lab'))}</h1><p class="lead">${lead}</p></div>
   <nav class="chapter-tabs" aria-label="${e(tr('实验', 'Lab experiments'))}">${METHODS.map(item => `<a href="${e(url('/lab', {method: item.id}))}"${item === method ? ' class="current" aria-current="page"' : ''}>${e(item.title())}</a>`).join('')}</nav>
   <section class="lab-panel" data-lab="${e(method.id)}">
