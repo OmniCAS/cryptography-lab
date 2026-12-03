@@ -1,0 +1,78 @@
+{
+ "schemaVersion": 1,
+ "title": "Cryptography",
+ "chapters": [
+  {
+   "id": "public-key-landscape",
+   "title": "Modern Cryptosystems and Their Mathematics",
+   "path": "docs/book/en/public-key-landscape.md",
+   "summary": "The primitives used in a single HTTPS handshake and how security strengths compare; AES, ChaCha20, GCM, SHA-2 and SHA-3; finite-field and elliptic-curve discrete logs; ML-KEM, ML-DSA, SLH-DSA and HQC; hybrid schemes; and a dependency map from applications to mathematics.",
+   "reviewedAt": "2026-11-30",
+   "short": "Cryptographic Landscape"
+  },
+  {
+   "id": "one-way-functions",
+   "title": "One-Way Functions: The Foundation of Cryptography",
+   "path": "docs/book/en/one-way-functions.md",
+   "summary": "What one-way functions are, why they are stronger than P ≠ NP, what primitives can and cannot be built from them, trapdoors and Impagliazzo's five worlds, factoring as a candidate, and recent meta-complexity breakthroughs.",
+   "reviewedAt": "2026-12-01",
+   "short": "One-Way Functions"
+  },
+  {
+   "id": "cryptography",
+   "title": "Factoring and Cryptography: What This Hardness Protects",
+   "path": "docs/book/en/cryptography.md",
+   "summary": "How RSA depends on integer factoring, where it is deployed, factoring records versus key sizes, real-world RSA failures, three meanings of \"breaking factoring\", and the post-quantum transition.",
+   "reviewedAt": "2026-11-30",
+   "short": "Factoring & Cryptography"
+  },
+  {
+   "id": "frontier",
+   "title": "The 2026 Frontier: AI Cryptanalysis, Quantum Resources, and Migration Deadlines",
+   "path": "docs/book/en/frontier.md",
+   "summary": "Anthropic's Claude cryptanalysis results and four lattice papers, why the quasi-polynomial module-lattice quantum algorithm does not threaten ML-KEM or ML-DSA parameters, the ETH debate, RSA-2048 quantum resource estimates, US/NIST/EU migration deadlines, and practical guidance.",
+   "reviewedAt": "2026-12-03",
+   "short": "2026 Frontier"
+  },
+  {
+   "id": "lattice-paper-1",
+   "title": "Quasi-Polynomial Quantum Algorithm for Module Lattices",
+   "path": "docs/book/en/lattice-paper-1.md",
+   "summary": "Quantum Gaussian samplers on dual integral lattices, class states and hidden subgroups, canonical filtrations of module lattices, and the resulting quasi-polynomial quantum algorithm for Module-LWE: exact hypotheses, proof steps, impact on ML-KEM/ML-DSA, and author-listed limitations.",
+   "reviewedAt": "2026-12-03",
+   "short": "Lattice Paper I: Module-Lattice Quantum Algorithm"
+  },
+  {
+   "id": "lattice-paper-2",
+   "title": "Reducing Search-SVP to SIS and LWE",
+   "path": "docs/book/en/lattice-paper-2.md",
+   "summary": "Pushing Ajtai's and Regev's worst-case-to-average-case reductions below the smoothing parameter so Search-SVP reduces classically to SIS and quantumly to LWE via second-moment matrices, smoothing filtrations, and stretching.",
+   "reviewedAt": "2026-12-03",
+   "short": "Lattice Paper II: Search-SVP Reductions"
+  },
+  {
+   "id": "lattice-paper-3",
+   "title": "Converse of the Dual Attack and Quantum Equivalence of SIVP and LWE",
+   "path": "docs/book/en/lattice-paper-3.md",
+   "summary": "Any circuit distinguishing modular lattice Gaussian noise yields a short dual vector; the SIVP-to-LWE approximation factor drops to α^{-1/2}, matching the dual attack's root Hermite factor with a quantum equivalence.",
+   "reviewedAt": "2026-12-03",
+   "short": "Lattice Paper III: Converse of Dual Attack"
+  },
+  {
+   "id": "lattice-paper-4",
+   "title": "Classical Public-Key Cryptography from Õ(n)-Approximate GapSVP",
+   "path": "docs/book/en/lattice-paper-4.md",
+   "summary": "Two classical reductions from GapSVP within n^{1+1/k+o(1)} and n(log n)^{3/2+δ} to kn-dimensional Decision-LWE, surpassing the quantum Õ(n^{1.5}) reduction classically for the first time.",
+   "reviewedAt": "2026-12-03",
+   "short": "Lattice Paper IV: Classical GapSVP Reduction"
+  },
+  {
+   "id": "rsa-status-2026",
+   "title": "Has RSA Been Broken? 2026 Status and Research Directions",
+   "path": "docs/book/en/rsa-status-2026.md",
+   "summary": "Origins of the November \"AI broke RSA\" rumors versus what was actually published, the RSA-260 and RSA-896 GPU records and RSA-1024 cost extrapolations, Cogentic's provable complexity bounds, quantum factoring estimates, and active versus speculative research directions.",
+   "reviewedAt": "2026-12-03",
+   "short": "RSA Status in 2026"
+  }
+ ]
+}

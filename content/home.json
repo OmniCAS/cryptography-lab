@@ -77,22 +77,10 @@
    "text": "AES 的每一轮、SHA-256 的压缩、RSA 与 Diffie–Hellman 的小数字、椭圆曲线上的倍点、一个小 LWE。"
   },
   {
-   "label": "攻击",
-   "href": "#/domain/cryptanalysis",
-   "title": "参数为什么这么大",
-   "text": "小步大步法与生日碰撞给出通用攻击的平方根代价，决定了 256 位曲线与 256 位哈希。"
-  },
-  {
-   "label": "后量子",
-   "href": "#/domain/post-quantum",
-   "title": "格、哈希与纠错码",
-   "text": "ML-KEM 的 Regev 式加密，以及量子计算机来了之后用什么代替分解与离散对数。"
-  },
-  {
    "label": "地基",
    "href": "#/read/one-way-functions",
-   "title": "单向函数",
-   "text": "为什么它比 P ≠ NP 强，由它能造出哪些工具、造不出哪些；Impagliazzo 的五个世界。"
+   "title": "单向函数与格密码",
+   "text": "为什么单向函数比 P ≠ NP 强，由它能造出哪些工具、造不出哪些；Impagliazzo 的五个世界。"
   },
   {
    "label": "姊妹站",

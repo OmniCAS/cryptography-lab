@@ -1,123 +1,158 @@
 // The online lab: each algorithm of the knowledge map recomputed in the browser with small or
 // standard parameters. Every number shown is computed here by lab-core.js as the inputs change.
 import {escapeHTML as e, routeURL as url} from './lib.js';
+import {tr, isEn} from './i18n.js';
 import * as C from './lab-core.js';
 
-const big = (value, name) => { try { return BigInt(String(value).trim()); } catch { throw Error(`${name} 要是整数`); } };
-const int = (value, name, lo, hi) => { const n = Number(value); if (!Number.isInteger(n) || n < lo || n > hi) throw Error(`${name} 要是 ${lo} 到 ${hi} 之间的整数`); return n; };
-const hexIn = (value, bytes, name) => { const clean = String(value).replace(/\s+/g, ''); if (!/^[0-9a-fA-F]*$/.test(clean) || clean.length !== 2 * bytes) throw Error(`${name} 要是 ${bytes} 字节（${2 * bytes} 个十六进制位）`); return C.fromHex(clean); };
+const big = (value, name) => { try { return BigInt(String(value).trim()); } catch { throw Error(isEn() ? `${name} must be an integer` : `${name} 要是整数`); } };
+const int = (value, name, lo, hi) => { const n = Number(value); if (!Number.isInteger(n) || n < lo || n > hi) throw Error(isEn() ? `${name} must be an integer between ${lo} and ${hi}` : `${name} 要是 ${lo} 到 ${hi} 之间的整数`); return n; };
+const hexIn = (value, bytes, name) => { const clean = String(value).replace(/\s+/g, ''); if (!/^[0-9a-fA-F]*$/.test(clean) || clean.length !== 2 * bytes) throw Error(isEn() ? `${name} must be ${bytes} bytes (${2 * bytes} hex chars)` : `${name} 要是 ${bytes} 字节（${2 * bytes} 个十六进制位）`); return C.fromHex(clean); };
 const kv = rows => `<dl class="lab-facts">${rows.map(([k, v]) => `<div><dt>${e(k)}</dt><dd><code>${e(v)}</code></dd></div>`).join('')}</dl>`;
 const table = (head, rows) => `<div class="table-scroll" tabindex="0"><table class="lab-table"><thead><tr>${head.map(h => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(cell => `<td><code>${e(cell)}</code></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const verdict = (ok, yes, no) => `<p class="lab-verdict ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'} ${e(ok ? yes : no)}</p>`;
 const grid = state => `<div class="aes-state">${[0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => `<span>${state.slice(2 * (4 * c + r), 2 * (4 * c + r) + 2)}</span>`).join('')).join('')}</div>`;
 const TOY = {p: '17', a: '2', b: '2', gx: '5', gy: '1', n: '19'};
-const toyCurve = v => { const E = C.curve(big(v.p, 'p'), big(v.a, 'a'), big(v.b, 'b')), G = [big(v.gx, 'Gx'), big(v.gy, 'Gy')]; if (!E.on(G)) throw Error('G 不在曲线上'); return {E, G}; };
+const toyCurve = v => { const E = C.curve(big(v.p, 'p'), big(v.a, 'a'), big(v.b, 'b')), G = [big(v.gx, 'Gx'), big(v.gy, 'Gy')]; if (!E.on(G)) throw Error(tr('G 不在曲线上', 'G is not on the curve')); return {E, G}; };
 
 export const METHODS = [
-  {id: 'aes', title: 'AES-128 逐轮', guide: 'aes', note: '默认输入是 FIPS 197 附录 B 的例子。每一步之后的 4×4 状态（按列排）都列出来。',
-    fields: [['key', '密钥（16 字节十六进制）', '2b7e151628aed2a6abf7158809cf4f3c'], ['block', '明文分组（16 字节十六进制）', '3243f6a8885a308d313198a2e0370734']],
+  {id: 'aes', guide: 'aes',
+    title: () => tr('AES-128 逐轮', 'AES-128 Rounds'),
+    note: () => tr('默认输入是 FIPS 197 附录 B 的例子。每一步之后的 4×4 状态（按列排）都列出来。', 'Default input is FIPS 197 Appendix B. Every intermediate 4×4 column-major state is shown.'),
+    fields: () => [['key', tr('密钥（16 字节十六进制）', 'Key (16 bytes hex)'), '2b7e151628aed2a6abf7158809cf4f3c'], ['block', tr('明文分组（16 字节十六进制）', 'Plaintext block (16 bytes hex)'), '3243f6a8885a308d313198a2e0370734']],
     run(v) {
-      const {ciphertext, steps} = C.aesEncrypt(hexIn(v.key, 16, '密钥'), hexIn(v.block, 16, '明文'));
-      return kv([['密文', C.hex(ciphertext)]]) + `<div class="aes-steps">${steps.map(step => `<div class="aes-step"><small>第 ${step.round} 轮 · ${e(step.step)}</small>${grid(step.state)}</div>`).join('')}</div>`;
+      const {ciphertext, steps} = C.aesEncrypt(hexIn(v.key, 16, tr('密钥', 'Key')), hexIn(v.block, 16, tr('明文', 'Plaintext')));
+      return kv([[tr('密文', 'Ciphertext'), C.hex(ciphertext)]]) + `<div class="aes-steps">${steps.map(step => `<div class="aes-step"><small>${e(isEn() ? `Round ${step.round} · ${step.step}` : `第 ${step.round} 轮 · ${step.step}`)}</small>${grid(step.state)}</div>`).join('')}</div>`;
     }},
-  {id: 'chacha20', title: 'ChaCha20 一块', guide: 'chacha20', note: '默认输入是 RFC 8439 第 2.3.2 节的测试向量。',
-    fields: [['key', '密钥（32 字节十六进制）', '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f'], ['counter', '块计数', '1'], ['nonce', 'nonce（12 字节十六进制）', '000000090000004a00000000']],
+  {id: 'chacha20', guide: 'chacha20',
+    title: () => tr('ChaCha20 一块', 'ChaCha20 Block'),
+    note: () => tr('默认输入是 RFC 8439 第 2.3.2 节的测试向量。', 'Default input is the RFC 8439 Section 2.3.2 test vector.'),
+    fields: () => [['key', tr('密钥（32 字节十六进制）', 'Key (32 bytes hex)'), '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f'], ['counter', tr('块计数', 'Block counter'), '1'], ['nonce', tr('nonce（12 字节十六进制）', 'Nonce (12 bytes hex)'), '000000090000004a00000000']],
     run(v) {
-      const {state, block} = C.chachaBlock(hexIn(v.key, 32, '密钥'), int(v.counter, '块计数', 0, 2 ** 32 - 1), hexIn(v.nonce, 12, 'nonce'));
+      const {state, block} = C.chachaBlock(hexIn(v.key, 32, tr('密钥', 'Key')), int(v.counter, tr('块计数', 'Counter'), 0, 2 ** 32 - 1), hexIn(v.nonce, 12, 'nonce'));
       const words = list => list.map(x => (x >>> 0).toString(16).padStart(8, '0'));
-      return `<p>初始状态（4×4 个 32 位字）：</p>${table(['', '', '', ''], [0, 1, 2, 3].map(r => words(state.slice(4 * r, 4 * r + 4))))}` + kv([['64 字节密钥流', C.hex(block)]]);
+      return `<p>${e(tr('初始状态（4×4 个 32 位字）：', 'Initial state (4×4 32-bit words):'))}</p>${table(['', '', '', ''], [0, 1, 2, 3].map(r => words(state.slice(4 * r, 4 * r + 4))))}` + kv([[tr('64 字节密钥流', '64-byte keystream'), C.hex(block)]]);
     }},
-  {id: 'sha256', title: 'SHA-256', guide: 'sha-256', note: '输入按 UTF-8 编码。列出补位和每块前几轮与最后一轮的工作变量。',
-    fields: [['message', '消息', 'abc']],
+  {id: 'sha256', guide: 'sha-256',
+    title: () => 'SHA-256',
+    note: () => tr('输入按 UTF-8 编码。列出补位和每块前几轮与最后一轮的工作变量。', 'Input is UTF-8 encoded. Shows padding plus working variables for early and final rounds of each block.'),
+    fields: () => [['message', tr('消息', 'Message'), 'abc']],
     run(v) { const trace = []; const digest = C.sha256(v.message, trace); return kv([['SHA-256', C.hex(digest)]]) + `<ol class="lab-trace">${trace.map(line => `<li>${e(line)}</li>`).join('')}</ol>`; }},
-  {id: 'hmac', title: 'HMAC-SHA-256', guide: 'hmac', note: '默认输入是 RFC 4231 的测试用例 2。',
-    fields: [['key', '密钥', 'Jefe'], ['message', '消息', 'what do ya want for nothing?']],
-    run(v) { return kv([['HMAC-SHA-256', C.hex(C.hmacSha256(v.key, v.message))], ['对照：SHA-256(密钥 ‖ 消息)', C.hex(C.sha256(v.key + v.message))]]) + '<p class="quiet">两者不同：HMAC 的外层哈希把内层结果封住。</p>'; }},
-  {id: 'rsa', title: 'RSA 小数字', guide: 'rsa', note: '默认参数是常见的教学例子 p = 61，q = 53。',
-    fields: [['p', '素数 p', '61'], ['q', '素数 q', '53'], ['e', '公钥指数 e', '17'], ['m', '明文 m（小于 n）', '65']],
+  {id: 'hmac', guide: 'hmac',
+    title: () => 'HMAC-SHA-256',
+    note: () => tr('默认输入是 RFC 4231 的测试用例 2。', 'Default input is RFC 4231 Test Case 2.'),
+    fields: () => [['key', tr('密钥', 'Key'), 'Jefe'], ['message', tr('消息', 'Message'), 'what do ya want for nothing?']],
+    run(v) { return kv([['HMAC-SHA-256', C.hex(C.hmacSha256(v.key, v.message))], [tr('对照：SHA-256(密钥 ‖ 消息)', 'Compare: SHA-256(key ‖ msg)'), C.hex(C.sha256(v.key + v.message))]]) + `<p class="quiet">${e(tr('两者不同：HMAC 的外层哈希把内层结果封住。', 'They differ: HMAC seals the inner digest with an outer keyed hash.'))}</p>`; }},
+  {id: 'rsa', guide: 'rsa',
+    title: () => tr('RSA 小数字', 'Toy RSA'),
+    note: () => tr('默认参数是常见的教学例子 p = 61，q = 53。', 'Default parameters use the classic textbook example p = 61, q = 53.'),
+    fields: () => [['p', tr('素数 p', 'Prime p'), '61'], ['q', tr('素数 q', 'Prime q'), '53'], ['e', tr('公钥指数 e', 'Public exponent e'), '17'], ['m', tr('明文 m（小于 n）', 'Plaintext m (< n)'), '65']],
     run(v) {
       const key = C.rsaKey(big(v.p, 'p'), big(v.q, 'q'), big(v.e, 'e')), m = big(v.m, 'm');
-      if (m < 0n || m >= key.n) throw Error('明文要满足 0 ≤ m < n');
+      if (m < 0n || m >= key.n) throw Error(tr('明文要满足 0 ≤ m < n', 'Plaintext must satisfy 0 ≤ m < n'));
       const c = C.powmod(m, key.e, key.n), back = C.powmod(c, key.d, key.n), s = C.powmod(m, key.d, key.n), check = C.powmod(s, key.e, key.n);
-      return kv([['n = pq', key.n], ['λ(n) = lcm(p−1, q−1)', key.lam], ['d = e⁻¹ mod λ(n)', key.d], ['密文 c = mᵉ mod n', c], ['解密 cᵈ mod n', back], ['签名 s = mᵈ mod n', s], ['验证 sᵉ mod n', check]])
-        + verdict(back === m && check === m, '解密还原了明文，签名通过验证', '出错了');
+      return kv([['n = pq', key.n], ['λ(n) = lcm(p−1, q−1)', key.lam], ['d = e⁻¹ mod λ(n)', key.d], [tr('密文 c = mᵉ mod n', 'Ciphertext c = mᵉ mod n'), c], [tr('解密 cᵈ mod n', 'Decrypt cᵈ mod n'), back], [tr('签名 s = mᵈ mod n', 'Signature s = mᵈ mod n'), s], [tr('验证 sᵉ mod n', 'Verify sᵉ mod n'), check]])
+        + verdict(back === m && check === m, tr('解密还原了明文，签名通过验证', 'Decryption recovered plaintext and signature verified'), tr('出错了', 'Verification failed'));
     }},
-  {id: 'dh', title: 'Diffie–Hellman', guide: 'diffie-hellman', note: '模 p 的乘法群里，双方各选一个秘密指数。',
-    fields: [['p', '素数 p', '23'], ['g', '底 g', '5'], ['a', 'Alice 的秘密 a', '6'], ['b', 'Bob 的秘密 b', '15']],
+  {id: 'dh', guide: 'diffie-hellman',
+    title: () => 'Diffie–Hellman',
+    note: () => tr('模 p 的乘法群里，双方各选一个秘密指数。', 'In the multiplicative group mod p, each party chooses a secret exponent.'),
+    fields: () => [['p', tr('素数 p', 'Prime p'), '23'], ['g', tr('底 g', 'Base g'), '5'], ['a', tr('Alice 的秘密 a', 'Alice secret a'), '6'], ['b', tr('Bob 的秘密 b', 'Bob secret b'), '15']],
     run(v) {
       const p = big(v.p, 'p'), g = big(v.g, 'g'), a = big(v.a, 'a'), b = big(v.b, 'b');
-      if (!C.isProbablePrime(p)) throw Error('p 要是素数');
+      if (!C.isProbablePrime(p)) throw Error(tr('p 要是素数', 'p must be prime'));
       const A = C.powmod(g, a, p), B = C.powmod(g, b, p), K1 = C.powmod(B, a, p), K2 = C.powmod(A, b, p);
-      return kv([['A = gᵃ mod p', A], ['B = gᵇ mod p', B], ['Alice 算 Bᵃ', K1], ['Bob 算 Aᵇ', K2]]) + verdict(K1 === K2, '双方得到同一个密钥', '不一致');
+      return kv([['A = gᵃ mod p', A], ['B = gᵇ mod p', B], [tr('Alice 算 Bᵃ', 'Alice computes Bᵃ'), K1], [tr('Bob 算 Aᵇ', 'Bob computes Aᵇ'), K2]])
+        + verdict(K1 === K2, tr('双方得到同一个密钥', 'Both sides derived the same shared secret'), tr('不一致', 'Mismatch'));
     }},
-  {id: 'ecc', title: '椭圆曲线倍点', guide: 'elliptic-curves', note: '曲线 y² = x³ + ax + b (mod p)。默认是 p = 17 的小曲线，G = (5, 1) 的阶为 19。',
-    fields: [['p', '素数 p', TOY.p], ['a', 'a', TOY.a], ['b', 'b', TOY.b], ['gx', 'G 的 x', TOY.gx], ['gy', 'G 的 y', TOY.gy], ['k', '倍数 k', '13']],
+  {id: 'ecc', guide: 'elliptic-curves',
+    title: () => tr('椭圆曲线倍点', 'Elliptic Curve Scalar Mul'),
+    note: () => tr('曲线 y² = x³ + ax + b (mod p)。默认是 p = 17 的小曲线，G = (5, 1) 的阶为 19。', 'Curve y² = x³ + ax + b (mod p). Default is a small curve over p = 17 where G = (5, 1) has order 19.'),
+    fields: () => [['p', tr('素数 p', 'Prime p'), TOY.p], ['a', 'a', TOY.a], ['b', 'b', TOY.b], ['gx', tr('G 的 x', 'G.x'), TOY.gx], ['gy', tr('G 的 y', 'G.y'), TOY.gy], ['k', tr('倍数 k', 'Scalar k'), '13']],
     run(v) {
-      const {E, G} = toyCurve(v), k = big(v.k, 'k'); if (E.p > 10007n) throw Error('为了列出全部倍点，p 不超过 10007');
+      const {E, G} = toyCurve(v), k = big(v.k, 'k'); if (E.p > 10007n) throw Error(tr('为了列出全部倍点，p 不超过 10007', 'Keep p ≤ 10007 so multiples can be listed'));
       const order = E.order(G), trace = [], R = E.mul(k, G, trace), rows = [];
       for (let i = 1n, P = G; i <= order && i <= 60n; i++, P = E.add(P, G)) rows.push([`${i}G`, C.showPoint(P)]);
-      return kv([['G 的阶', order], [`${k}G`, C.showPoint(R)]]) + `<p>倍加法，按 k 的二进制位从高到低：</p>${table(['位', '当前结果'], trace.map(t => [t.bit, C.showPoint(t.R)]))}<p>G 的全部倍数${order > 60n ? '（前 60 个）' : ''}：</p>${table(['倍数', '点'], rows)}`;
+      return kv([[tr('G 的阶', 'Order of G'), order], [`${k}G`, C.showPoint(R)]])
+        + `<p>${e(tr('倍加法，按 k 的二进制位从高到低：', 'Double-and-add (bits of k from MSB to LSB):'))}</p>${table([tr('位', 'Bit'), tr('当前结果', 'Accumulator')], trace.map(t => [t.bit, C.showPoint(t.R)]))}`
+        + `<p>${e(isEn() ? `Multiples of G${order > 60n ? ' (first 60)' : ''}:` : `G 的全部倍数${order > 60n ? '（前 60 个）' : ''}：`)}</p>${table([tr('倍数', 'Multiple'), tr('点', 'Point')], rows)}`;
     }},
-  {id: 'ecdsa', title: 'ECDSA 与 nonce 重用', guide: 'ecdsa', note: '在小曲线上签名、验证；再用同一个 k 签第二条消息，从两个签名解出私钥。',
-    fields: [['d', '私钥 d（1 ≤ d < 19）', '7'], ['z1', '消息 1 的哈希 z₁', '10'], ['z2', '消息 2 的哈希 z₂', '4'], ['k', 'nonce k', '3']],
+  {id: 'ecdsa', guide: 'ecdsa',
+    title: () => tr('ECDSA 与 nonce 重用', 'ECDSA & Nonce Reuse'),
+    note: () => tr('在小曲线上签名、验证；再用同一个 k 签第二条消息，从两个签名解出私钥。', 'Sign and verify on a toy curve, then reuse the same k on a second message to recover the private key.'),
+    fields: () => [['d', tr('私钥 d（1 ≤ d < 19）', 'Private key d (1 ≤ d < 19)'), '7'], ['z1', tr('消息 1 的哈希 z₁', 'Hash z₁'), '10'], ['z2', tr('消息 2 的哈希 z₂', 'Hash z₂'), '4'], ['k', 'nonce k', '3']],
     run(v) {
       const {E, G} = toyCurve(TOY), n = 19n, d = big(v.d, 'd'), k = big(v.k, 'k'), z1 = big(v.z1, 'z₁'), z2 = big(v.z2, 'z₂');
-      if (d <= 0n || d >= n || k <= 0n || k >= n) throw Error('d 与 k 要在 1 到 18 之间');
+      if (d <= 0n || d >= n || k <= 0n || k >= n) throw Error(tr('d 与 k 要在 1 到 18 之间', 'd and k must be between 1 and 18'));
       const Q = E.mul(d, G), s1 = C.ecdsaSign(E, G, n, d, z1, k), s2 = C.ecdsaSign(E, G, n, d, z2, k);
-      if (s1.r === 0n || s1.s === 0n || s2.s === 0n) throw Error('r 或 s 为 0，换一个 k');
+      if (s1.r === 0n || s1.s === 0n || s2.s === 0n) throw Error(tr('r 或 s 为 0，换一个 k', 'r or s is 0; pick another k'));
       const ok = C.ecdsaVerify(E, G, n, Q, z1, s1.r, s1.s).ok;
-      let recovered = '两条消息哈希相同或 s₁ = s₂，解不出';
-      if (C.mod(s1.s - s2.s, n) !== 0n) { const kk = C.mod((z1 - z2) * C.inverse(s1.s - s2.s, n), n); recovered = `k = (z₁ − z₂)/(s₁ − s₂) = ${kk}，d = (s₁k − z₁)/r = ${C.mod((s1.s * kk - z1) * C.inverse(s1.r, n), n)}`; }
-      return kv([['公钥 Q = dG', C.showPoint(Q)], ['R = kG', C.showPoint(s1.R)], ['签名 1 (r, s₁)', `(${s1.r}, ${s1.s})`], ['签名 2 (r, s₂)', `(${s2.r}, ${s2.s})`], ['从两个签名恢复', recovered]])
-        + verdict(ok, '签名 1 通过验证', '签名 1 未通过验证');
+      let recovered = tr('两条消息哈希相同或 s₁ = s₂，解不出', 'Identical hashes or s₁ = s₂; cannot solve');
+      if (C.mod(s1.s - s2.s, n) !== 0n) { const kk = C.mod((z1 - z2) * C.inverse(s1.s - s2.s, n), n); recovered = `k = (z₁ − z₂)/(s₁ − s₂) = ${kk}, d = (s₁k − z₁)/r = ${C.mod((s1.s * kk - z1) * C.inverse(s1.r, n), n)}`; }
+      return kv([[tr('公钥 Q = dG', 'Public key Q = dG'), C.showPoint(Q)], ['R = kG', C.showPoint(s1.R)], [tr('签名 1 (r, s₁)', 'Signature 1 (r, s₁)'), `(${s1.r}, ${s1.s})`], [tr('签名 2 (r, s₂)', 'Signature 2 (r, s₂)'), `(${s2.r}, ${s2.s})`], [tr('从两个签名恢复', 'Key recovery'), recovered]])
+        + verdict(ok, tr('签名 1 通过验证', 'Signature 1 verified'), tr('签名 1 未通过验证', 'Signature 1 failed verification'));
     }},
-  {id: 'lamport', title: 'Lamport 一次签名', guide: 'lamport', note: '私钥由种子生成。表里列出消息哈希的前 16 位与公开的串（截取前 8 个十六进制位）；签第二条消息后，数一数两个串都公开的位。',
-    fields: [['seed', '种子', '2026'], ['m1', '消息 1', '转账 10 元'], ['m2', '消息 2', '转账 1000 元']],
+  {id: 'lamport', guide: 'lamport',
+    title: () => tr('Lamport 一次签名', 'Lamport OTS'),
+    note: () => tr('私钥由种子生成。表里列出消息哈希的前 16 位与公开的串（截取前 8 个十六进制位）；签第二条消息后，数一数两个串都公开的位。', 'Private key is derived from seed. Shows the first 16 digest bits and revealed strings; count how many pairs are fully exposed after signing a second message.'),
+    fields: () => [['seed', tr('种子', 'Seed'), '2026'], ['m1', tr('消息 1', 'Message 1'), tr('转账 10 元', 'Pay $10')], ['m2', tr('消息 2', 'Message 2'), tr('转账 1000 元', 'Pay $1000')]],
     run(v) {
-      const r = C.rng(int(v.seed, '种子', 0, 2 ** 31)), sk = Array.from({length: 256}, () => [0, 1].map(() => Uint8Array.from({length: 32}, () => r.int(0, 255))));
+      const r = C.rng(int(v.seed, tr('种子', 'Seed'), 0, 2 ** 31)), sk = Array.from({length: 256}, () => [0, 1].map(() => Uint8Array.from({length: 32}, () => r.int(0, 255))));
       const bits = m => [...C.sha256(m)].flatMap(byte => [7, 6, 5, 4, 3, 2, 1, 0].map(i => (byte >> i) & 1));
       const b1 = bits(v.m1), b2 = bits(v.m2), both = b1.filter((bit, i) => bit !== b2[i]).length;
-      return table(['位', 'H(M₁) 的位', '公开的串', 'H(M₂) 的位'], b1.slice(0, 16).map((bit, i) => [i + 1, bit, C.hex(sk[i][bit]).slice(0, 8) + '…', b2[i]]))
-        + kv([['公钥大小', '2 × 256 × 32 字节 = 16 KB'], ['签名大小', '256 × 32 字节 = 8 KB'], ['签两次后两个串都公开的位', `${both} / 256`]])
-        + `<p class="quiet">在这 ${both} 位上攻击者可以任选 0 或 1，于是能为哈希在其余位上与两条消息之一一致的任何消息拼出签名。</p>`;
+      return table([tr('位', 'Bit'), tr('H(M₁) 的位', 'H(M₁) bit'), tr('公开的串', 'Revealed'), tr('H(M₂) 的位', 'H(M₂) bit')], b1.slice(0, 16).map((bit, i) => [i + 1, bit, C.hex(sk[i][bit]).slice(0, 8) + '…', b2[i]]))
+        + kv([[tr('公钥大小', 'Public key size'), tr('2 × 256 × 32 字节 = 16 KB', '2 × 256 × 32 bytes = 16 KB')], [tr('签名大小', 'Signature size'), tr('256 × 32 字节 = 8 KB', '256 × 32 bytes = 8 KB')], [tr('签两次后两个串都公开的位', 'Bits with both secrets exposed'), `${both} / 256`]])
+        + `<p class="quiet">${e(isEn() ? `On those ${both} bit positions an attacker can choose 0 or 1 freely, enabling forgery for any message matching either digest on the remaining bits.` : `在这 ${both} 位上攻击者可以任选 0 或 1，于是能为哈希在其余位上与两条消息之一一致的任何消息拼出签名。`)}</p>`;
     }},
-  {id: 'lwe', title: '小 LWE 加密', guide: 'lwe', note: '公钥 b = A s + e (mod q)。加大误差，看误差和超过 q/4 时解密怎样出错。',
-    fields: [['n', '维数 n', '4'], ['m', '样本数 m', '8'], ['q', '模数 q', '97'], ['noise', '误差上界', '1'], ['seed', '种子', '1'], ['bit', '明文位', '1']],
+  {id: 'lwe', guide: 'lwe',
+    title: () => tr('小 LWE 加密', 'Toy LWE Encryption'),
+    note: () => tr('公钥 b = A s + e (mod q)。加大误差，看误差和超过 q/4 时解密怎样出错。', 'Public key b = A s + e (mod q). Increase noise to watch decryption fail once |Σ eᵢ| exceeds q/4.'),
+    fields: () => [['n', tr('维数 n', 'Dimension n'), '4'], ['m', tr('样本数 m', 'Samples m'), '8'], ['q', tr('模数 q', 'Modulus q'), '97'], ['noise', tr('误差上界', 'Noise bound'), '1'], ['seed', tr('种子', 'Seed'), '1'], ['bit', tr('明文位', 'Plaintext bit'), '1']],
     run(v) {
-      const key = C.lweKeygen({n: int(v.n, 'n', 1, 16), m: int(v.m, 'm', 1, 64), q: int(v.q, 'q', 5, 100003), noise: int(v.noise, '误差上界', 0, 1000), seed: int(v.seed, '种子', 0, 2 ** 31)});
-      const bit = int(v.bit, '明文位', 0, 1), ct = C.lweEncrypt(key, bit, key.m + Number(v.seed) + 1), out = C.lweDecrypt(key, ct);
+      const key = C.lweKeygen({n: int(v.n, 'n', 1, 16), m: int(v.m, 'm', 1, 64), q: int(v.q, 'q', 5, 100003), noise: int(v.noise, tr('误差上界', 'Noise'), 0, 1000), seed: int(v.seed, tr('种子', 'Seed'), 0, 2 ** 31)});
+      const bit = int(v.bit, tr('明文位', 'Plaintext bit'), 0, 1), ct = C.lweEncrypt(key, bit, key.m + Number(v.seed) + 1), out = C.lweDecrypt(key, ct);
       const errorSum = ct.rows.reduce((t, i) => t + key.e[i], 0);
-      return kv([['秘密 s', `(${key.s.join(', ')})`], ['误差 e', `(${key.e.join(', ')})`]]) + table(['行', 'A 的行', 'b'], key.A.map((row, i) => [`${i + 1}${ct.rows.includes(i) ? ' ✓' : ''}`, `(${row.join(', ')})`, key.b[i]]))
-        + kv([['选中的行', ct.rows.map(i => i + 1).join(', ') || '无'], ['u', `(${ct.u.join(', ')})`], ['v', ct.v], ['v − ⟨u, s⟩ mod q', out.d], ['选中行的误差和', errorSum], ['解密结果', out.bit]])
-        + verdict(out.bit === bit, `解密正确（误差和 ${errorSum}，界 q/4 = ${key.q / 4}）`, `解密错误：误差和 ${errorSum} 超出了 q/4 = ${key.q / 4}`);
+      return kv([[tr('秘密 s', 'Secret s'), `(${key.s.join(', ')})`], [tr('误差 e', 'Noise e'), `(${key.e.join(', ')})`]]) + table([tr('行', 'Row'), tr('A 的行', 'Row of A'), 'b'], key.A.map((row, i) => [`${i + 1}${ct.rows.includes(i) ? ' ✓' : ''}`, `(${row.join(', ')})`, key.b[i]]))
+        + kv([[tr('选中的行', 'Selected rows'), ct.rows.map(i => i + 1).join(', ') || tr('无', 'none')], ['u', `(${ct.u.join(', ')})`], ['v', ct.v], ['v − ⟨u, s⟩ mod q', out.d], [tr('选中行的误差和', 'Sum of selected errors'), errorSum], [tr('解密结果', 'Decrypted bit'), out.bit]])
+        + verdict(out.bit === bit,
+          isEn() ? `Decryption succeeded (error sum ${errorSum}, bound q/4 = ${key.q / 4})` : `解密正确（误差和 ${errorSum}，界 q/4 = ${key.q / 4}）`,
+          isEn() ? `Decryption failed: error sum ${errorSum} exceeded q/4 = ${key.q / 4}` : `解密错误：误差和 ${errorSum} 超出了 q/4 = ${key.q / 4}`);
     }},
-  {id: 'bsgs', title: '小步大步法', guide: 'bsgs', note: '求 gˣ ≡ h (mod p)。默认是算法页上的例子。',
-    fields: [['g', '底 g', '2'], ['h', '目标 h', '13'], ['p', '素数 p', '101']],
+  {id: 'bsgs', guide: 'bsgs',
+    title: () => tr('小步大步法', 'Baby-Step Giant-Step'),
+    note: () => tr('求 gˣ ≡ h (mod p)。默认是算法页上的例子。', 'Solve gˣ ≡ h (mod p). Defaults match the algorithm guide worked example.'),
+    fields: () => [['g', tr('底 g', 'Base g'), '2'], ['h', tr('目标 h', 'Target h'), '13'], ['p', tr('素数 p', 'Prime p'), '101']],
     run(v) {
       const g = big(v.g, 'g'), h = big(v.h, 'h'), p = big(v.p, 'p');
-      if (!C.isProbablePrime(p)) throw Error('p 要是素数'); if (p > 10n ** 12n) throw Error('p 不超过 10¹²（表的大小约 √p）');
+      if (!C.isProbablePrime(p)) throw Error(tr('p 要是素数', 'p must be prime')); if (p > 10n ** 12n) throw Error(tr('p 不超过 10¹²（表的大小约 √p）', 'Keep p ≤ 10¹² (table size is ~√p)'));
       const out = C.bsgs(g, h, p), baby = []; for (let j = 0n, x = 1n; j < out.m && j < 40n; j++, x = x * g % p) baby.push([j, x]);
-      return kv([['m = ⌈√(p−1)⌉', out.m], ['x', out.x ?? '无解（h 不在 g 生成的子群里）']]) + (out.x !== null ? verdict(C.powmod(g, out.x, p) === C.mod(h, p), `${g}^${out.x} ≡ ${h} (mod ${p})`, '核对失败') : '')
-        + `<p>小步表（前 ${baby.length} 项）：</p>${table(['j', 'gʲ'], baby)}<p>大步：</p>${table(['i', 'h·g⁻ⁱᵐ'], out.trace.map(t => [t.i, t.y]))}`;
+      return kv([['m = ⌈√(p−1)⌉', out.m], ['x', out.x ?? tr('无解（h 不在 g 生成的子群里）', 'No solution (h not in ⟨g⟩)')]])
+        + (out.x !== null ? verdict(C.powmod(g, out.x, p) === C.mod(h, p), `${g}^${out.x} ≡ ${h} (mod ${p})`, tr('核对失败', 'Check failed')) : '')
+        + `<p>${e(isEn() ? `Baby-step table (first ${baby.length} entries):` : `小步表（前 ${baby.length} 项）：`)}</p>${table(['j', 'gʲ'], baby)}<p>${e(tr('大步：', 'Giant steps:'))}</p>${table(['i', 'h·g⁻ⁱᵐ'], out.trace.map(t => [t.i, t.y]))}`;
     }},
-  {id: 'birthday', title: '生日碰撞', guide: 'birthday', note: '在 SHA-256 的前 b 位上找碰撞。每多 2 位，次数大约翻倍。',
-    fields: [['bits', '位数 b（8–36）', '16'], ['prefix', '消息前缀', 'msg-']],
+  {id: 'birthday', guide: 'birthday',
+    title: () => tr('生日碰撞', 'Birthday Collision'),
+    note: () => tr('在 SHA-256 的前 b 位上找碰撞。每多 2 位，次数大约翻倍。', 'Search for a collision in the leading b bits of SHA-256. Each +2 bits roughly doubles expected evaluations.'),
+    fields: () => [['bits', tr('位数 b（8–36）', 'Bits b (8–36)'), '16'], ['prefix', tr('消息前缀', 'Message prefix'), 'msg-']],
     run(v) {
-      const bits = int(v.bits, '位数', 8, 36), out = C.birthday(bits, v.prefix), expected = Math.sqrt(Math.PI * 2 ** bits / 2);
-      if (!out) return '<p>在次数上限内没有找到。</p>';
-      return kv([['碰撞', `${out.a} 与 ${out.b}`], [`前 ${bits} 位`, out.value.toString(16)], ['SHA-256(' + out.a + ')', C.hex(C.sha256(out.a))], ['SHA-256(' + out.b + ')', C.hex(C.sha256(out.b))], ['尝试次数', out.tries], ['期望 √(πN/2)', Math.round(expected)]]);
+      const bits = int(v.bits, tr('位数', 'Bits'), 8, 36), out = C.birthday(bits, v.prefix), expected = Math.sqrt(Math.PI * 2 ** bits / 2);
+      if (!out) return `<p>${e(tr('在次数上限内没有找到。', 'No collision found within the iteration cap.'))}</p>`;
+      return kv([[tr('碰撞', 'Collision'), isEn() ? `${out.a} & ${out.b}` : `${out.a} 与 ${out.b}`], [isEn() ? `Leading ${bits} bits` : `前 ${bits} 位`, out.value.toString(16)], [`SHA-256(${out.a})`, C.hex(C.sha256(out.a))], [`SHA-256(${out.b})`, C.hex(C.sha256(out.b))], [tr('尝试次数', 'Evaluations'), out.tries], [tr('期望 √(πN/2)', 'Expected √(πN/2)'), Math.round(expected)]]);
     }},
 ];
 
 export function labHTML(data, params) {
   const method = METHODS.find(item => item.id === params.get('method')) ?? METHODS[0];
   const guide = data.guides.find(item => item.id === method.guide);
-  return `<div class="page-heading"><h1>在线实验</h1><p class="lead">每个算法在浏览器里用小参数或标准测试向量重算一遍；改输入，结果随之更新。用的是源码库里的 <a href="${e(url('/code', {path: 'web/lab-core.js'}))}">web/lab-core.js</a>，与 Python 实现用同一批测试向量核对。</p></div>
-  <nav class="chapter-tabs" aria-label="实验">${METHODS.map(item => `<a href="${e(url('/lab', {method: item.id}))}"${item === method ? ' class="current" aria-current="page"' : ''}>${e(item.title)}</a>`).join('')}</nav>
+  const fields = method.fields();
+  const lead = isEn()
+    ? `Recompute every primitive live in the browser with toy parameters or standard test vectors. Powered by <a href="${e(url('/code', {path: 'web/lab-core.js'}))}">web/lab-core.js</a>, verified against the Python suite on the same vectors.`
+    : `每个算法在浏览器里用小参数或标准测试向量重算一遍；改输入，结果随之更新。用的是源码库里的 <a href="${e(url('/code', {path: 'web/lab-core.js'}))}">web/lab-core.js</a>，与 Python 实现用同一批测试向量核对。`;
+  return `<div class="page-heading"><h1>${e(tr('在线实验', 'Online Lab'))}</h1><p class="lead">${lead}</p></div>
+  <nav class="chapter-tabs" aria-label="${e(tr('实验', 'Lab experiments'))}">${METHODS.map(item => `<a href="${e(url('/lab', {method: item.id}))}"${item === method ? ' class="current" aria-current="page"' : ''}>${e(item.title())}</a>`).join('')}</nav>
   <section class="lab-panel" data-lab="${e(method.id)}">
-    <div class="lab-head"><h2>${e(method.title)}</h2>${guide ? `<a class="text-link" href="#/algorithm/${e(guide.id)}">算法页：${e(guide.title)} →</a>` : ''}</div>
-    <p class="quiet">${e(method.note)}</p>
-    <form class="lab-form" data-lab-form>${method.fields.map(([name, label, value]) => `<label>${e(label)}<input name="${e(name)}" value="${e(params.get(name) ?? value)}" autocomplete="off" spellcheck="false"></label>`).join('')}<div class="actions"><button class="button primary" type="submit">计算</button><button class="button secondary" type="button" data-lab-reset>恢复默认</button></div></form>
+    <div class="lab-head"><h2>${e(method.title())}</h2>${guide ? `<a class="text-link" href="#/algorithm/${e(guide.id)}">${e(tr('算法页：', 'Guide: '))}${e(guide.title)} →</a>` : ''}</div>
+    <p class="quiet">${e(method.note())}</p>
+    <form class="lab-form" data-lab-form>${fields.map(([name, label, value]) => `<label>${e(label)}<input name="${e(name)}" value="${e(params.get(name) ?? value)}" autocomplete="off" spellcheck="false"></label>`).join('')}<div class="actions"><button class="button primary" type="submit">${e(tr('计算', 'Compute'))}</button><button class="button secondary" type="button" data-lab-reset>${e(tr('恢复默认', 'Reset defaults'))}</button></div></form>
     <div class="lab-output" data-lab-output role="status" aria-live="polite"></div>
   </section>`;
 }
@@ -127,11 +162,11 @@ export function bindLab(root, params, navigate) {
   const method = METHODS.find(item => item.id === panel.dataset.lab), form = panel.querySelector('[data-lab-form]'), output = panel.querySelector('[data-lab-output]');
   let timer;
   const compute = () => {
-    const values = Object.fromEntries([...form.querySelectorAll("input[name]")].map(input => [input.name, input.value]));
+    const values = Object.fromEntries([...form.querySelectorAll('input[name]')].map(input => [input.name, input.value]));
     try { output.innerHTML = method.run(values); } catch (error) { output.innerHTML = `<p class="lab-verdict bad">${e(error.message)}</p>`; }
   };
   form.addEventListener('submit', event => { event.preventDefault(); compute(); });
   form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { if (form.isConnected) compute(); }, method.id === 'birthday' ? 600 : 150); });
-  panel.querySelector('[data-lab-reset]').addEventListener('click', () => { method.fields.forEach(([name, , value]) => { form.elements[name].value = value; }); compute(); });
+  panel.querySelector('[data-lab-reset]').addEventListener('click', () => { method.fields().forEach(([name, , value]) => { form.elements[name].value = value; }); compute(); });
   compute();
 }

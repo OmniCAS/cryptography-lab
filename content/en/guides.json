@@ -1,0 +1,1005 @@
+[
+ {
+  "id": "aes",
+  "title": "AES",
+  "chapter": "symmetric",
+  "needs": [
+   "encrypt"
+  ],
+  "quantum": "grover",
+  "lab": "aes",
+  "code": [
+   "cryptolab/aes.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "AES is a 128-bit block cipher: it arranges 16 bytes into a 4×4 byte matrix, treats each byte as an element of the finite field GF(2⁸), and iterates four operations — byte substitution, row shifting, column mixing, and round-key XOR. Substitution inverts each byte in GF(2⁸) followed by an affine map to supply nonlinearity; ShiftRows and MixColumns diffuse every byte across the entire state within two rounds. AES-128 runs 10 rounds.",
+  "math": [
+   {
+    "label": "Bytes as Finite-Field Elements",
+    "formula": "GF(2⁸) = GF(2)[x]/(x⁸ + x⁴ + x³ + x + 1); addition is XOR, multiplication is polynomial product modulo the irreducible polynomial.",
+    "explanation": "For example, {57}·{83} = {c1}. Multiplying by {02} is a left shift by 1 bit, XORing with {1b} on overflow (xtime)."
+   },
+   {
+    "label": "The S-Box",
+    "formula": "S(a) = M·a⁻¹ ⊕ {63}, where a⁻¹ is the inverse in GF(2⁸) (0 maps to 0) and M is a fixed 8×8 binary matrix.",
+    "explanation": "Field inversion gives differential uniformity 4 and nonlinearity 112 — the properties behind AES's bounds against differential and linear cryptanalysis."
+   },
+   {
+    "label": "MixColumns",
+    "formula": "Each column (a₀,a₁,a₂,a₃) is multiplied by the circulant matrix circ(02, 03, 01, 01) over GF(2⁸).",
+    "explanation": "This matrix generates an MDS code: if k input bytes differ, at least 5−k output bytes differ (branch number 5)."
+   }
+  ],
+  "pseudocode": "Algorithm AES128_Encrypt(K, P)\nInput: 16-byte key K, 16-byte plaintext block P\nOutput: 16-byte ciphertext block\n\n1. Expand K into 11 round keys k₀, …, k₁₀    // KeyExpansion: RotWord, SubWord, Rcon\n2. s ← P ⊕ k₀\n3. For r = 1 to 9:\n     s ← SubBytes(s)      // Apply S-box to each byte\n     s ← ShiftRows(s)     // Rotate row i left by i bytes\n     s ← MixColumns(s)    // Multiply each column by circ(02,03,01,01)\n     s ← s ⊕ k_r\n4. s ← ShiftRows(SubBytes(s)) ⊕ k₁₀          // No MixColumns in final round\n5. Return s",
+  "steps": [
+   {
+    "title": "Key Expansion",
+    "body": "Expand the 128-bit key into 44 32-bit words (four words per round key); every fourth word undergoes rotation, S-box substitution, and a round constant."
+   },
+   {
+    "title": "Initial AddRoundKey",
+    "body": "XOR the plaintext block with round key 0."
+   },
+   {
+    "title": "Nine Full Rounds",
+    "body": "Apply SubBytes, ShiftRows, MixColumns, and AddRoundKey in order to the 4×4 byte matrix."
+   },
+   {
+    "title": "Final Round",
+    "body": "Omit MixColumns so that decryption mirrors the encryption structure."
+   }
+  ],
+  "example": {
+   "input": "FIPS 197 Appendix B: key 2b7e1516 28aed2a6 abf71588 09cf4f3c, plaintext 3243f6a8 885a308d 313198a2 e0370734 (column-major).",
+   "walkthrough": [
+    "Initial AddRoundKey: plaintext ⊕ k₀ = 193de3be a0f4e22b 9ac68d2a e9f84808.",
+    "Round 1 SubBytes: d42711ae e0bf98f1 b8b45de5 1e415230 (e.g., S(19) = d4).",
+    "ShiftRows: d4bf5d30 e0b452ae b84111f1 1e2798e5 (row 1 left by 1, row 2 by 2, row 3 by 3).",
+    "MixColumns: 046681e5 e0cb199a 48f8d37a 2806264c (first column d4 bf 5d 30 becomes 04 66 81 e5).",
+    "XOR round key 1 a0fafe17 88542cb1 23a33939 2a6c7605 to obtain a49c7ff2 689f352b 6b5bea43 026a5049.",
+    "Rounds 2 through 10 repeat the same steps, omitting MixColumns in round 10."
+   ],
+   "result": "Ciphertext 3925841d 02dc09fb dc118597 196a0b32.",
+   "verification": "Matches the round-by-round trace in FIPS 197 Appendix B; both the Python and browser implementations test against Appendix B and C.1."
+  },
+  "inputConditions": "128-, 192-, or 256-bit key (10, 12, or 14 rounds) and 128-bit block. A bare block cipher is only a fixed-width permutation; encrypting arbitrary data requires a mode of operation, in practice authenticated encryption such as GCM.",
+  "security": "AES-128 provides ~128-bit classical security. Grover's algorithm reduces exhaustive search to ~2⁶⁴ sequential quantum evaluations, which parallelize poorly; use AES-256 where long-term post-quantum margin is required.",
+  "attacks": [
+   "The best known key-recovery attack is biclique cryptanalysis at ~2^{126.1} for AES-128 — only ~4× faster than brute force.",
+   "Real-world breaks target implementations: cache-timing attacks on lookup tables (Bernstein 2005; Osvik–Shamir–Tromer 2006). Modern CPUs execute AES in constant time via AES-NI instructions.",
+   "Mode misuse: ECB leaks identical blocks; unauthenticated CBC with padding errors invites padding-oracle attacks; nonce reuse in GCM leaks the authentication key."
+  ],
+  "correctness": "Every layer is invertible: the S-box is a bijection, ShiftRows is a permutation, the MixColumns matrix is invertible over GF(2⁸), and XOR is self-inverse. Decryption applies the inverses in reverse order.",
+  "complexityNote": "10 rounds per 16-byte block (16 S-box lookups and 4 column mixes per round); under one clock cycle per byte with AES-NI.",
+  "pitfalls": [
+   "Never encrypt more than a single block with ECB mode.",
+   "Never reuse a 96-bit GCM nonce under the same key; with random nonces, rotate keys well before 2³² messages.",
+   "Teaching implementations (including the one here) use lookup tables, are not constant-time, and must not protect real data."
+  ],
+  "relatedIds": [
+   "chacha20",
+   "hmac"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/fips/197/final",
+   "https://eprint.iacr.org/2011/449"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "chacha20",
+  "title": "ChaCha20",
+  "chapter": "symmetric",
+  "needs": [
+   "encrypt"
+  ],
+  "quantum": "grover",
+  "lab": "chacha20",
+  "code": [
+   "cryptolab/chacha20.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "ChaCha20 is a stream cipher: it loads a 256-bit key, a 32-bit block counter, and a 96-bit nonce into a 4×4 matrix of 32-bit words, applies 20 rounds of pure add–rotate–XOR (ARX) mixing, adds back the initial state, and XORs the resulting 64-byte keystream with plaintext. With no table lookups, software implementations are naturally constant-time.",
+  "math": [
+   {
+    "label": "Quarter Round",
+    "formula": "a += b; d ^= a; d <<<= 16;  c += d; b ^= c; b <<<= 12;  a += b; d ^= a; d <<<= 8;  c += d; b ^= c; b <<<= 7",
+    "explanation": "Additions are modulo 2³². Modular addition is nonlinear with respect to XOR, and rotations mix high and low bits."
+   },
+   {
+    "label": "One Keystream Block",
+    "formula": "output = state + 20_rounds(state), where state = constants ‖ key ‖ counter ‖ nonce",
+    "explanation": "Adding back the initial state makes the block function non-invertible — otherwise reversing 20 rounds from the keystream would recover the key. Odd rounds mix columns; even rounds mix diagonals."
+   }
+  ],
+  "pseudocode": "Algorithm ChaCha20_Block(K, ctr, N)\nInput: 256-bit key K, 32-bit counter ctr, 96-bit nonce N\nOutput: 64-byte keystream block\n\n1. x ← [\"expa\",\"nd 3\",\"2-by\",\"te k\", K₀..K₇, ctr, N₀,N₁,N₂]    // 16 little-endian 32-bit words\n2. s ← x\n3. Repeat 10 times:\n     QR(s₀,s₄,s₈,s₁₂); QR(s₁,s₅,s₉,s₁₃); QR(s₂,s₆,s₁₀,s₁₄); QR(s₃,s₇,s₁₁,s₁₅)    // columns\n     QR(s₀,s₅,s₁₀,s₁₅); QR(s₁,s₆,s₁₁,s₁₂); QR(s₂,s₇,s₈,s₁₃); QR(s₃,s₄,s₉,s₁₄)    // diagonals\n4. Return (s + x) serialized in little-endian\n\nEncryption: XOR 64-byte block i with ChaCha20_Block(K, ctr+i, N)",
+  "steps": [
+   {
+    "title": "Load State",
+    "body": "Four constant words, eight key words, one counter word, and three nonce words."
+   },
+   {
+    "title": "20 Rounds",
+    "body": "Ten double rounds: four column quarter-rounds followed by four diagonal quarter-rounds."
+   },
+   {
+    "title": "Feed-Forward Addition",
+    "body": "Add the initial state word-by-word modulo 2³² and serialize 64 bytes in little-endian order."
+   },
+   {
+    "title": "XOR Plaintext",
+    "body": "Increment the counter for each block; decryption XORs the same keystream again. Pair with Poly1305 for authentication (ChaCha20-Poly1305, RFC 8439)."
+   }
+  ],
+  "example": {
+   "input": "RFC 8439 Section 2.1.1: a = 11111111, b = 01020304, c = 9b8d6f43, d = 01234567.",
+   "walkthrough": [
+    "a ← a + b = 12131415; d ← (d ⊕ a) <<< 16 = 51721330.",
+    "c ← c + d, b ← (b ⊕ c) <<< 12; then repeat with rotations 8 and 7.",
+    "Resulting words: a = ea2a92f4, b = cb1cf8ce, c = 4581472e, d = 5881c4bb.",
+    "Applying this quarter-round 10 times across columns and diagonals and adding back the initial state produces one 64-byte block."
+   ],
+   "result": "Quarter-round output: ea2a92f4 cb1cf8ce 4581472e 5881c4bb.",
+   "verification": "Matches the RFC 8439 test vectors; repository tests also verify Section 2.3.2 (block) and Section 2.4.2 (encryption)."
+  },
+  "inputConditions": "256-bit key, 96-bit nonce, and 32-bit block counter (up to 256 GB per nonce). Use XChaCha20's 192-bit nonce when generating random nonces.",
+  "security": "256-bit key; quantum attacks gain at most Grover's square-root speedup (~2¹²⁸). Preferred in TLS 1.3 and WireGuard on devices without hardware AES instructions.",
+  "attacks": [
+   "Best known cryptanalysis reaches roughly 7 reduced rounds, leaving a large safety margin at 20 rounds.",
+   "Reusing a key and nonce cancels out the keystream when two ciphertexts are XORed."
+  ],
+  "correctness": "Encryption and decryption both XOR with the same keystream; XORing twice recovers the plaintext.",
+  "complexityNote": "80 quarter-rounds per 64 bytes (12 32-bit operations each); SIMD implementations run at ~1 cycle per byte.",
+  "pitfalls": [
+   "Never reuse a nonce; rotate before the 32-bit counter overflows.",
+   "ChaCha20 alone does not prevent tampering — always pair with Poly1305 or another MAC."
+  ],
+  "relatedIds": [
+   "aes",
+   "hmac"
+  ],
+  "sourceUrls": [
+   "https://www.rfc-editor.org/rfc/rfc8439",
+   "https://cr.yp.to/chacha/chacha-20080128.pdf"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "sha-256",
+  "title": "SHA-256",
+  "chapter": "symmetric",
+  "needs": [
+   "hash"
+  ],
+  "quantum": "grover",
+  "lab": "sha256",
+  "code": [
+   "cryptolab/sha256.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "SHA-256 compresses an arbitrary-length message into a 256-bit digest using the Merkle–Damgård construction: pad and split into 512-bit blocks, start from fixed initial constants, and update a 256-bit chaining value block by block. Each compression runs 64 rounds of ARX operations mixing a scheduled message word and a round constant.",
+  "math": [
+   {
+    "label": "Merkle–Damgård",
+    "formula": "h₀ = IV, hᵢ = f(hᵢ₋₁, Mᵢ), H(M) = h_t",
+    "explanation": "Appending the message length (MD strengthening) guarantees that collision resistance of the compression function f implies collision resistance of H."
+   },
+   {
+    "label": "Round Function",
+    "formula": "T₁ = h + Σ₁(e) + Ch(e,f,g) + Kᵢ + Wᵢ, T₂ = Σ₀(a) + Maj(a,b,c); a ← T₁ + T₂, e ← d + T₁",
+    "explanation": "Ch chooses bit-by-bit between f and g according to e; Maj takes the bitwise majority; Σ XORs three rotations. Constants Kᵢ are the first 32 fractional bits of the cube roots of the first 64 primes."
+   },
+   {
+    "label": "Three Security Properties",
+    "formula": "Preimage 2²⁵⁶, second-preimage 2²⁵⁶, collision 2¹²⁸",
+    "explanation": "The collision bound comes from the birthday paradox; Grover lowers preimage search to 2¹²⁸, while quantum collision search (BHT) is no faster once memory cost is accounted for."
+   }
+  ],
+  "pseudocode": "Algorithm SHA256(M)\n1. M ← M ‖ 1 ‖ 0…0 ‖ len(M) (64-bit)         // Pad to a multiple of 512 bits\n2. h ← (6a09e667, bb67ae85, …, 5be0cd19)      // First 32 fractional bits of √prime\n3. For each 512-bit block B:\n     W₀..W₁₅ ← 16 big-endian words of B\n     For i = 16..63: Wᵢ ← σ₁(Wᵢ₋₂) + Wᵢ₋₇ + σ₀(Wᵢ₋₁₅) + Wᵢ₋₁₆\n     (a,…,h) ← h\n     For i = 0..63:\n       T₁ ← h + Σ₁(e) + Ch(e,f,g) + Kᵢ + Wᵢ\n       T₂ ← Σ₀(a) + Maj(a,b,c)\n       (h,g,f,e,d,c,b,a) ← (g,f,e,d+T₁,c,b,a,T₁+T₂)\n     h ← h + (a,…,h)                           // Word-wise mod 2³²\n4. Return the 8 words of h (big-endian)",
+  "steps": [
+   {
+    "title": "Padding",
+    "body": "Append a 1 bit, zero bits until length ≡ 448 (mod 512), and the 64-bit message bit-length."
+   },
+   {
+    "title": "Message Schedule",
+    "body": "Expand each block's 16 words into 64 words."
+   },
+   {
+    "title": "64 Compression Rounds",
+    "body": "Each round updates two of the eight working variables (a and e) and shifts the rest."
+   },
+   {
+    "title": "Feed-Forward",
+    "body": "Add the compressed state back into the chaining value (Davies–Meyer) before the next block."
+   }
+  ],
+  "example": {
+   "input": "Message \"abc\" (3 bytes).",
+   "walkthrough": [
+    "Padding: 616263 80 00…00 0000000000000018 — one 512-bit block (length 24 bits = 0x18).",
+    "After round 1: a = 5d6aebcd, e = fa2a4622.",
+    "After round 2: a = 5a6ad9ad, e = 78ce7989.",
+    "After round 64: a = 506e3058, e = 5ef50f24; adding back IV gives the final digest."
+   ],
+   "result": "SHA-256(\"abc\") = ba7816bf 8f01cfea 414140de 5dae2223 b00361a3 96177a9c b410ff61 f20015ad.",
+   "verification": "Matches the FIPS 180-4 example; repository tests also check boundary lengths (55, 56, 64 bytes) against Python's hashlib."
+  },
+  "inputConditions": "Message length under 2⁶⁴ bits. For message authentication use HMAC — raw H(key ‖ m) is vulnerable to length extension.",
+  "security": "128-bit collision resistance and 256-bit preimage resistance. Post-quantum standards SLH-DSA and ML-KEM rely internally on SHA-2 or SHA-3.",
+  "attacks": [
+   "Best known collision attacks reach 31 of the 64 steps.",
+   "Length extension: knowing H(M) and len(M) lets an attacker compute H(M ‖ pad ‖ X) without knowing M; SHA-3's sponge construction avoids this."
+  ],
+  "correctness": "Deterministic function: every conforming implementation must agree bit for bit against standard test vectors.",
+  "complexityNote": "64 rounds per 64 bytes; CPUs with SHA extensions run at ~2 cycles per byte.",
+  "pitfalls": [
+   "Never authenticate messages with H(key ‖ message); use HMAC.",
+   "Never hash passwords directly with SHA-256; use a slow memory-hard function such as Argon2 or scrypt."
+  ],
+  "relatedIds": [
+   "hmac",
+   "birthday",
+   "lamport"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/fips/180-4/upd1/final",
+   "https://eprint.iacr.org/2013/791"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "hmac",
+  "title": "HMAC",
+  "chapter": "symmetric",
+  "needs": [
+   "authenticate"
+  ],
+  "quantum": "grover",
+  "lab": "hmac",
+  "code": [
+   "cryptolab/mac.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "HMAC builds a message authentication code from a hash function and a secret key: hash the message prefixed with an inner key, then hash the result prefixed with an outer key. The two nested layers block length-extension attacks, and HMAC is a pseudorandom function whenever the underlying compression function is a PRF.",
+  "math": [
+   {
+    "label": "Definition",
+    "formula": "HMAC(K, m) = H((K′ ⊕ opad) ‖ H((K′ ⊕ ipad) ‖ m))",
+    "explanation": "K′ is the key padded to the block size (64 bytes for SHA-256), hashing oversized keys first; ipad repeats 0x36 and opad repeats 0x5c."
+   },
+   {
+    "label": "Security Proof",
+    "formula": "If the compression function is a PRF, then HMAC is a PRF (Bellare 2006)",
+    "explanation": "Because the proof does not require collision resistance, HMAC-MD5 and HMAC-SHA1 survived practical collisions, though new systems should not use them."
+   }
+  ],
+  "pseudocode": "Algorithm HMAC(K, m)\n1. If |K| > 64: K ← H(K)\n2. K′ ← K right-padded with zero bytes to 64 bytes\n3. inner ← H((K′ ⊕ 0x36…36) ‖ m)\n4. Return H((K′ ⊕ 0x5c…5c) ‖ inner)\n\nVerification: recompute and compare in constant time",
+  "steps": [
+   {
+    "title": "Normalize Key",
+    "body": "Hash keys longer than one block, then zero-pad to the block size."
+   },
+   {
+    "title": "Inner Hash",
+    "body": "Hash (K′ ⊕ ipad) concatenated with the message."
+   },
+   {
+    "title": "Outer Hash",
+    "body": "Hash (K′ ⊕ opad) concatenated with the inner digest."
+   },
+   {
+    "title": "Verify",
+    "body": "Recompute the tag and compare using a constant-time routine."
+   }
+  ],
+  "example": {
+   "input": "RFC 4231 Test Case 2: key \"Jefe\", message \"what do ya want for nothing?\".",
+   "walkthrough": [
+    "K′ = 4a656665 followed by 60 zero bytes.",
+    "Inner hash: H((K′ ⊕ 36…) ‖ message).",
+    "Outer hash: H((K′ ⊕ 5c…) ‖ inner)."
+   ],
+   "result": "HMAC-SHA256 = 5bdcc146 bf60754e 6a042426 089575c7 5a003f08 9d273983 9dec58b9 64ec3843.",
+   "verification": "Matches RFC 4231; repository tests also cross-check against Python's standard hmac library."
+  },
+  "inputConditions": "Arbitrary key and message lengths; use at least 32 random bytes for the key.",
+  "security": "With SHA-256 and a 256-bit key, forgery costs ~2²⁵⁶ classically (~2¹²⁸ under Grover). TLS 1.3's key derivation function HKDF is built directly on HMAC.",
+  "attacks": [
+   "Comparing tags with an early-exit equality check leaks the valid tag byte by byte via timing.",
+   "Over-truncating tags: a t-bit tag can be forged with probability 2⁻ᵗ per attempt."
+  ],
+  "correctness": "Verifier recomputes with the shared key; outputs match if and only if message and key match (except with negligible probability).",
+  "complexityNote": "Two hash calls — only two extra blocks of overhead over a single hash.",
+  "pitfalls": [
+   "Always verify tags in constant time (e.g., hmac.compare_digest).",
+   "Use Encrypt-then-MAC, or better yet an AEAD construction."
+  ],
+  "relatedIds": [
+   "sha-256",
+   "chacha20"
+  ],
+  "sourceUrls": [
+   "https://www.rfc-editor.org/rfc/rfc2104",
+   "https://www.rfc-editor.org/rfc/rfc4231",
+   "https://eprint.iacr.org/2006/043"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "rsa",
+  "title": "RSA",
+  "chapter": "public-key",
+  "needs": [
+   "encrypt-pk",
+   "sign"
+  ],
+  "quantum": "shor",
+  "lab": "rsa",
+  "code": [
+   "cryptolab/rsa.py",
+   "cryptolab/ntheory.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "An RSA public key is (n = pq, e) and the private key is d satisfying ed ≡ 1 (mod λ(n)). Encryption computes c = mᵉ mod n and decryption computes m = cᵈ mod n; signatures reverse the roles of d and e. Computing λ(n) and d requires knowing p and q, so anyone who can factor n can break the key.",
+  "math": [
+   {
+    "label": "Correctness",
+    "formula": "ed = 1 + kλ(n) ⇒ (mᵉ)ᵈ = m · (m^{λ(n)})ᵏ ≡ m (mod n)",
+    "explanation": "By definition of Carmichael's function λ(n) = lcm(p−1, q−1), m^{λ(n)} ≡ 1 for gcd(m, n) = 1; checking modulo p and modulo q separately covers non-coprime m as well."
+   },
+   {
+    "label": "CRT Decryption",
+    "formula": "m_p = c^{d mod (p−1)} mod p, m_q = c^{d mod (q−1)} mod q, m = m_q + q·((m_p − m_q)·q⁻¹ mod p)",
+    "explanation": "Two half-length modular exponentiations give ~4× speedup. A fault during one branch leaks a factor: gcd(faulty_sig − valid_sig, n) yields p or q."
+   },
+   {
+    "label": "Relation to Factoring",
+    "formula": "Knowing d ⇒ factors n; factoring n ⇒ computes d",
+    "explanation": "Whether extracting eth roots (the RSA problem) is strictly equivalent to factoring remains open."
+   }
+  ],
+  "pseudocode": "Algorithm RSA\nKeyGen(bits):\n  1. Sample distinct random (bits/2)-bit primes p ≠ q\n  2. n ← pq, λ ← lcm(p−1, q−1), e ← 65537 (requiring gcd(e, λ) = 1)\n  3. d ← e⁻¹ mod λ; public (n, e), private (p, q, d)\nEncrypt(m): c ← mᵉ mod n      // In practice m is OAEP-padded\nDecrypt(c): compute cᵈ mod n via CRT\nSign(M): s ← (PSS_encode(H(M)))ᵈ mod n\nVerify(M, s): check that sᵉ mod n is a valid PSS encoding of H(M)",
+  "steps": [
+   {
+    "title": "Key Generation",
+    "body": "Pick two large random primes with Miller–Rabin; typically choose e = 65537."
+   },
+   {
+    "title": "Encryption",
+    "body": "Pad the plaintext with OAEP into an integer m < n, then compute mᵉ mod n."
+   },
+   {
+    "title": "Decryption",
+    "body": "Exponentiate modulo p and q separately and recombine via the Chinese Remainder Theorem."
+   },
+   {
+    "title": "Signing",
+    "body": "Encode the message hash with PSS, raise to power d, and verify by raising to power e."
+   }
+  ],
+  "example": {
+   "input": "p = 61, q = 53, e = 17, plaintext m = 65.",
+   "walkthrough": [
+    "n = 61·53 = 3233, λ(n) = lcm(60, 52) = 780.",
+    "d = 17⁻¹ mod 780 = 413 (17·413 = 7021 = 9·780 + 1).",
+    "Encrypt: c = 65¹⁷ mod 3233 = 2790.",
+    "Decrypt (CRT): m_p = 2790^{413 mod 60} mod 61 = 2790^{53} mod 61 = 4, m_q = 2790^{413 mod 52} mod 53 = 2790^{49} mod 53 = 12.",
+    "Combine: the unique integer below 3233 with m ≡ 4 (mod 61) and m ≡ 12 (mod 53) is 65."
+   ],
+   "result": "c = 2790, decrypting back to m = 65.",
+   "verification": "65 = 61 + 4 = 53 + 12 and 2790⁴¹³ mod 3233 = 65. Try any small primes in the Online Lab."
+  },
+  "inputConditions": "Modulus n must be at least 2048 bits (112-bit security; 3072 bits for 128-bit security). Always apply randomized padding: textbook RSA is deterministic and multiplicatively homomorphic.",
+  "security": "The best classical attack is the General Number Field Sieve; RSA-2048 provides ~112-bit security. Shor's algorithm factors in quantum polynomial time, and NIST plans to deprecate RSA after 2030 and disallow it after 2035.",
+  "attacks": [
+   "Factoring n via GNFS: public record stands at 896 bits (2026).",
+   "Shared primes across keys fall instantly to batch gcd; structured Infineon primes (ROCA) fell to Coppersmith's method.",
+   "Small private exponents (d < n^{0.292}) fall to Wiener's and Boneh–Durfee's attacks.",
+   "PKCS#1 v1.5 encryption padding oracles (Bleichenbacher 1998 and ROBOT 2017).",
+   "CRT fault injection leaks a prime factor (Boneh–DeMillo–Lipton)."
+  ],
+  "correctness": "Follows from Carmichael's theorem; CRT recombination yields the unique solution in [0, n).",
+  "complexityNote": "Decryption takes O(k³) bit operations for a k-bit modulus; key generation tests ~k·ln(2)/2 odd candidates per prime.",
+  "pitfalls": [
+   "Unpadded encryption: sending the same message to three e = 3 recipients allows direct cube-root recovery via CRT.",
+   "Skipping signature verification after CRT signing can leak p if a hardware fault occurs.",
+   "Low-entropy RNGs at boot can produce moduli sharing prime factors with other devices."
+  ],
+  "relatedIds": [
+   "diffie-hellman",
+   "elliptic-curves"
+  ],
+  "sourceUrls": [
+   "https://www.rfc-editor.org/rfc/rfc8017",
+   "https://people.csail.mit.edu/rivest/Rsapaper.pdf"
+  ],
+  "article": "cryptography",
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "diffie-hellman",
+  "title": "Diffie–Hellman",
+  "chapter": "public-key",
+  "needs": [
+   "key-exchange"
+  ],
+  "quantum": "shor",
+  "lab": "dh",
+  "code": [
+   "cryptolab/dh.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "Two strangers publicly exchange gᵃ and gᵇ, then each uses their secret exponent to compute the same shared value g^{ab}. An eavesdropper sees only gᵃ and gᵇ; computing g^{ab} from them is the Computational Diffie–Hellman problem, for which all known general attacks solve the discrete logarithm.",
+  "math": [
+   {
+    "label": "Protocol",
+    "formula": "A = gᵃ mod p, B = gᵇ mod p, K = Bᵃ = Aᵇ = g^{ab} mod p",
+    "explanation": "Work in a prime-order subgroup of order q generated by g inside the multiplicative group modulo p."
+   },
+   {
+    "label": "Hardness Hierarchy",
+    "formula": "Discrete Log ⇒ CDH ⇒ DDH (progressively stronger assumptions)",
+    "explanation": "Key-exchange indistinguishability relies on Decisional Diffie–Hellman (DDH): g^{ab} looks indistinguishable from a random group element."
+   },
+   {
+    "label": "Attack Cost",
+    "formula": "Finite fields: index calculus / NFS L_p[1/3, 1.923]; generic groups: Pollard ρ in ~√q",
+    "explanation": "This subexponential attack is why finite-field DH needs a 3072-bit p for 128-bit security, whereas elliptic curves need only 256 bits."
+   }
+  ],
+  "pseudocode": "Algorithm DiffieHellman(p, g, q)    // g has prime order q\nAlice: a ← random [1, q−1]; send A = gᵃ mod p\nBob:   b ← random [1, q−1]; send B = gᵇ mod p\nAlice: check 1 < B < p and B^q ≡ 1; K ← Bᵃ mod p\nBob:   check A likewise; K ← Aᵇ mod p\nBoth:  session_key ← HKDF(K, handshake_transcript)",
+  "steps": [
+   {
+    "title": "Public Parameters",
+    "body": "Agree on a standardized prime p and generator g (e.g., RFC 3526 or RFC 7919)."
+   },
+   {
+    "title": "Exchange",
+    "body": "Each side samples a secret exponent and sends the corresponding power of g."
+   },
+   {
+    "title": "Validate & Compute",
+    "body": "Verify the peer's value lies in the expected subgroup, then exponentiate to get the shared secret."
+   },
+   {
+    "title": "Derive Keys",
+    "body": "Pass the shared secret and handshake transcript through HKDF to derive symmetric keys."
+   }
+  ],
+  "example": {
+   "input": "p = 23, g = 5, Alice's secret a = 6, Bob's secret b = 15.",
+   "walkthrough": [
+    "A = 5⁶ mod 23 = 8.",
+    "B = 5¹⁵ mod 23 = 19.",
+    "Alice computes 19⁶ mod 23 = 2; Bob computes 8¹⁵ mod 23 = 2."
+   ],
+   "result": "Shared secret K = 2.",
+   "verification": "5^{6·15} = 5⁹⁰ ≡ 5^{90 mod 22} = 5² = 25 ≡ 2 (mod 23)."
+  },
+  "inputConditions": "At least a 2048-bit prime p (TLS 1.3 permits only RFC 7919 ffdhe groups ≥ 2048 bits). Peer public values must be authenticated to prevent man-in-the-middle attacks.",
+  "security": "3072-bit p gives ~128-bit classical security. Shor's algorithm solves discrete logarithms in quantum polynomial time, driving migration to hybrid ML-KEM.",
+  "attacks": [
+   "Logjam (2015): downgrading connections to 512-bit export groups after one-time precomputation on shared primes.",
+   "Small-subgroup confinement: skipping order checks leaks residues of the secret exponent.",
+   "Man-in-the-middle attack when public keys are unauthenticated."
+  ],
+  "correctness": "(gᵇ)ᵃ = g^{ab} = (gᵃ)ᵇ by commutativity of exponent multiplication.",
+  "complexityNote": "Two modular exponentiations per party; ephemeral exponents (DHE) provide forward secrecy.",
+  "pitfalls": [
+   "Do not generate custom groups; use standardized safe-prime groups.",
+   "Never use the raw shared secret directly as a symmetric key — run it through a KDF."
+  ],
+  "relatedIds": [
+   "elliptic-curves",
+   "bsgs",
+   "rsa"
+  ],
+  "sourceUrls": [
+   "https://ee.stanford.edu/~hellman/publications/24.pdf",
+   "https://www.rfc-editor.org/rfc/rfc7919",
+   "https://weakdh.org/imperfect-forward-secrecy-ccs15.pdf"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "elliptic-curves",
+  "title": "Elliptic Curves & ECDH",
+  "chapter": "public-key",
+  "needs": [
+   "key-exchange"
+  ],
+  "quantum": "shor",
+  "lab": "ecc",
+  "code": [
+   "cryptolab/ecc.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "Points on an elliptic curve y² = x³ + ax + b over a prime field form an abelian group: a line through two points hits the curve at a third point, whose reflection across the x-axis is their sum. Running Diffie–Hellman in this group (ECDH) publishes dG while keeping d secret. Because no index-calculus attack is known for general elliptic curves, the best attack is √n Pollard ρ, so a 256-bit curve matches 128-bit security.",
+  "math": [
+   {
+    "label": "Point Addition",
+    "formula": "λ = (y₂ − y₁)/(x₂ − x₁) (add) or λ = (3x₁² + a)/(2y₁) (double); x₃ = λ² − x₁ − x₂, y₃ = λ(x₁ − x₃) − y₁",
+    "explanation": "Division means modular inversion mod p. The point at infinity O is the identity, and −(x, y) = (x, −y)."
+   },
+   {
+    "label": "Hasse's Theorem",
+    "formula": "|#E(𝔽_p) − (p + 1)| ≤ 2√p",
+    "explanation": "The group order is close to p; standard curves are chosen so the order is a large prime (or a tiny cofactor times a large prime)."
+   },
+   {
+    "label": "Scalar Multiplication",
+    "formula": "dG = G + G + ⋯ + G, computed via double-and-add over the bits of d in ~log₂d doublings",
+    "explanation": "Production code uses constant-time ladders (like the Montgomery ladder in X25519) so execution does not leak bits of d."
+   }
+  ],
+  "pseudocode": "Algorithm ScalarMul(d, P)    // Double-and-add\nR ← O\nFor each bit b of d (MSB to LSB):\n  R ← 2R\n  If b = 1: R ← R + P\nReturn R\n\nAlgorithm ECDH(curve E, base point G, order n)\nAlice: a ← random [1, n−1], send A = aG\nBob:   b ← random [1, n−1], send B = bG\nBoth:  verify peer point lies on E; K ← x-coordinate of aB = bA = abG",
+  "steps": [
+   {
+    "title": "Choose a Standard Curve",
+    "body": "Use vetted curves such as X25519 (Curve25519), P-256, or secp256k1 with large prime-order subgroups."
+   },
+   {
+    "title": "Scalar Multiplication",
+    "body": "Compute public key dG from private scalar d and base point G."
+   },
+   {
+    "title": "Key Exchange",
+    "body": "Swap public points and multiply the peer's point by your own private scalar."
+   },
+   {
+    "title": "Validate & Derive",
+    "body": "Check that the peer's point is on the curve and outside small subgroups, then derive keys with a KDF."
+   }
+  ],
+  "example": {
+   "input": "Toy curve y² = x³ + 2x + 2 over 𝔽₁₇, base point G = (5, 1) of order 19; compute 13G.",
+   "walkthrough": [
+    "13 = 1101₂. Leading bit 1: R = G = (5, 1).",
+    "Next bit 1: R = 2R + G = 2G + G. For 2G: λ = (3·25 + 2)/(2·1) = 77·9 ≡ 13 (mod 17), x = 169 − 10 ≡ 6, y = 13(5 − 6) − 1 ≡ 3, so 2G = (6, 3); adding G gives 3G = (10, 6).",
+    "Next bit 0: R = 2R = 6G = (16, 13).",
+    "Last bit 1: R = 2R + G = 13G = (16, 4).",
+    "ECDH: with a = 3 and b = 7, A = 3G = (10, 6) and B = 7G = (0, 6); both obtain 21G = 2G = (6, 3)."
+   ],
+   "result": "13G = (16, 4); shared point abG = (6, 3).",
+   "verification": "4² = 16 ≡ 16³ + 2·16 + 2 = 4130 ≡ 16 (mod 17), and 19G = O."
+  },
+  "inputConditions": "Standard curves over ≥ 256-bit prime fields; always validate incoming public points (invalid-curve attacks).",
+  "security": "A 256-bit curve yields ~128-bit classical security (comparable to 3072-bit RSA). Shor's algorithm solves ECDLP using fewer logical qubits than factoring RSA of equal classical strength.",
+  "attacks": [
+   "Pollard ρ takes ~√(πn/4) group operations and parallelizes cleanly.",
+   "Invalid-curve attacks: skipping curve validation lets an attacker submit points from weak curves.",
+   "MOV and anomalous-curve attacks break special curves (supersingular or #E = p); standard curves avoid them."
+  ],
+  "correctness": "Chord-and-tangent addition satisfies the abelian group axioms; abG = a(bG) = b(aG).",
+  "complexityNote": "One scalar multiplication takes ~256 doublings and ~128 additions; X25519 executes in ~10⁵ CPU cycles.",
+  "pitfalls": [
+   "Implementations must be constant-time to avoid leaking private scalar bits.",
+   "Never invent custom curves."
+  ],
+  "relatedIds": [
+   "ecdsa",
+   "diffie-hellman",
+   "bsgs"
+  ],
+  "sourceUrls": [
+   "https://www.secg.org/sec2-v2.pdf",
+   "https://www.rfc-editor.org/rfc/rfc7748",
+   "https://csrc.nist.gov/pubs/sp/800/186/final"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "ecdsa",
+  "title": "ECDSA",
+  "chapter": "public-key",
+  "needs": [
+   "sign"
+  ],
+  "quantum": "shor",
+  "lab": "ecdsa",
+  "code": [
+   "cryptolab/ecc.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "ECDSA signs messages in an elliptic-curve group by sampling a fresh per-signature nonce k, setting r to the x-coordinate of kG, and computing s = k⁻¹(z + r·d). Verifiers know neither d nor k, yet can reconstruct kG from the public key Q = dG and check that its x-coordinate equals r. Reusing or leaking even a few bits of k exposes the private key.",
+  "math": [
+   {
+    "label": "Signing",
+    "formula": "R = kG, r = x(R) mod n, s = k⁻¹(z + r d) mod n",
+    "explanation": "z is the message hash truncated to the bit-length of the group order n."
+   },
+   {
+    "label": "Verification",
+    "formula": "w = s⁻¹, u₁ = z w, u₂ = r w; check x(u₁G + u₂Q) ≡ r",
+    "explanation": "u₁G + u₂Q = w(z + r d)G = kG because s = k⁻¹(z + r d)."
+   },
+   {
+    "label": "Nonce Reuse",
+    "formula": "k = (z₁ − z₂)/(s₁ − s₂), d = (s₁k − z₁)/r",
+    "explanation": "Two signatures sharing k (and hence r) yield two linear equations that immediately recover k and the private key d — the exact flaw that broke the PlayStation 3 signing key in 2010."
+   }
+  ],
+  "pseudocode": "Algorithm ECDSA_Sign(d, M)\n1. z ← H(M) truncated to the bit-length of n\n2. k ← random [1, n−1] (or deterministic RFC 6979 from d and z)\n3. (x, y) ← kG; r ← x mod n; if r = 0 retry step 2\n4. s ← k⁻¹(z + r·d) mod n; if s = 0 retry step 2\n5. Return (r, s)\n\nAlgorithm ECDSA_Verify(Q, M, (r, s))\n1. Check 1 ≤ r, s < n\n2. z ← H(M), w ← s⁻¹ mod n\n3. X ← (z·w)G + (r·w)Q\n4. Accept iff X ≠ O and x(X) ≡ r (mod n)",
+  "steps": [
+   {
+    "title": "Hash Message",
+    "body": "Compute the message digest and truncate to the bit-length of n."
+   },
+   {
+    "title": "Sample Nonce",
+    "body": "Choose a one-time k and compute R = kG to obtain r."
+   },
+   {
+    "title": "Compute s",
+    "body": "Evaluate s = k⁻¹(z + r d) mod n."
+   },
+   {
+    "title": "Verify",
+    "body": "Reconstruct kG as the linear combination u₁G + u₂Q and check its x-coordinate."
+   }
+  ],
+  "example": {
+   "input": "Toy curve over 𝔽₁₇ with G = (5, 1), order n = 19; private key d = 7, public key Q = 7G = (0, 6); message hash z = 10, nonce k = 10.",
+   "walkthrough": [
+    "R = 10G = (7, 11), so r = 7 mod 19 = 7.",
+    "k⁻¹ = 10⁻¹ mod 19 = 2; s = 2·(10 + 7·7) = 118 ≡ 4 (mod 19).",
+    "Verify: w = 4⁻¹ mod 19 = 5, u₁ = 10·5 ≡ 12, u₂ = 7·5 ≡ 16.",
+    "12G + 16·(0, 6) = 12G + 112G = 124G = 10G = (7, 11), whose x-coordinate 7 equals r."
+   ],
+   "result": "Signature (r, s) = (7, 4), verification succeeds.",
+   "verification": "124 ≡ 10 (mod 19), so the reconstructed point is exactly kG."
+  },
+  "inputConditions": "Standard curves such as P-256 or secp256k1; k must be uniformly random and never reused, or derived deterministically via RFC 6979.",
+  "security": "Relies on ECDLP (~128-bit classical security for 256-bit curves), broken by Shor's algorithm. Post-quantum replacements are ML-DSA and SLH-DSA.",
+  "attacks": [
+   "Repeated k: two signatures immediately reveal d.",
+   "Biased k: leaking even a few bits of k across many signatures creates a Hidden Number Problem solved by lattice reduction (Minerva, TPM-Fail).",
+   "Signature malleability: (r, −s) is also valid; Bitcoin enforces low-s normalization."
+  ],
+  "correctness": "Follows directly from the verification identity above.",
+  "complexityNote": "One scalar multiplication to sign; two to verify (combinable via Shamir's trick).",
+  "pitfalls": [
+   "Always generate k via RFC 6979 or a vetted cryptographic library.",
+   "Prefer EdDSA (Ed25519) in new designs: deterministic nonces and Schnorr structure avoid these failure modes."
+  ],
+  "relatedIds": [
+   "elliptic-curves",
+   "lamport",
+   "rsa"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/fips/186-5/final",
+   "https://www.rfc-editor.org/rfc/rfc6979",
+   "https://fahrplan.events.ccc.de/congress/2010/Fahrplan/attachments/1780_27c3_console_hacking_2010.pdf"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "lamport",
+  "title": "Lamport One-Time Signature",
+  "chapter": "public-key",
+  "needs": [
+   "sign"
+  ],
+  "quantum": "pq",
+  "lab": "lamport",
+  "code": [
+   "cryptolab/lamport.py"
+  ],
+  "intuition": "A hash function alone suffices to build digital signatures: the private key is 256 pairs of random strings and the public key is their hashes. To sign, reveal the first string of pair i if bit i of H(M) is 0, or the second if it is 1. Forging a signature requires inverting an unrevealed hash. Each key signs only once; combining many one-time keys in a Merkle tree leads to SPHINCS+ and the post-quantum standard SLH-DSA.",
+  "math": [
+   {
+    "label": "Keys & Signature",
+    "formula": "sk = (x_{i,0}, x_{i,1})_{i=1..256}, pk = (H(x_{i,0}), H(x_{i,1})); σ = (x_{i, bᵢ}), where bᵢ is bit i of H(M)",
+    "explanation": "Verification checks H(σᵢ) = pk_{i, bᵢ} for every bit position i."
+   },
+   {
+    "label": "Why Strictly One-Time",
+    "formula": "After signing M and M′, both strings are exposed at every bit where H(M) and H(M′) differ",
+    "explanation": "Roughly half of all pairs become completely exposed, letting an attacker forge signatures for exponentially many new messages."
+   },
+   {
+    "label": "Security Reduction",
+    "formula": "Forgery ⇒ inverting some H(x) (or finding a hash collision)",
+    "explanation": "Depends only on one-wayness, so Shor's algorithm does not apply and Grover only offers a square-root speedup."
+   }
+  ],
+  "pseudocode": "Algorithm Lamport\nKeyGen: for i = 1..256, b ∈ {0,1}: x_{i,b} ← 32 random bytes, y_{i,b} ← H(x_{i,b})\nSign(M): b ← 256 bits of H(M); σᵢ ← x_{i, bᵢ}\nVerify(M, σ): b ← bits of H(M); accept iff H(σᵢ) = y_{i, bᵢ} for all i",
+  "steps": [
+   {
+    "title": "Generate 512 Random Strings",
+    "body": "One pair per digest bit."
+   },
+   {
+    "title": "Public Key",
+    "body": "Hash every string (16 KB total)."
+   },
+   {
+    "title": "Sign",
+    "body": "Reveal one string per bit according to H(M) (8 KB signature)."
+   },
+   {
+    "title": "Discard Key",
+    "body": "Never sign a second message with the same key; for many signatures use Merkle trees (XMSS, SLH-DSA)."
+   }
+  ],
+  "example": {
+   "input": "A 4-bit toy digest: private pairs (x₁,₀, x₁,₁), …, (x₄,₀, x₄,₁), and message digest bits 1, 0, 1, 1.",
+   "walkthrough": [
+    "The signature reveals x₁,₁, x₂,₀, x₃,₁, x₄,₁.",
+    "The verifier hashes all four strings and compares against y₁,₁, y₂,₀, y₃,₁, y₄,₁ in the public key.",
+    "Signing a second message with bits 0, 0, 1, 0 exposes both strings at positions 1 and 4, enabling forgery for any message whose digest matches 0,0,1,1 or 1,0,1,0."
+   ],
+   "result": "Secure for one signature; forgeable after two.",
+   "verification": "Repository tests run the full 256-bit SHA-256 version: valid signatures verify and flipping a single message byte fails."
+  },
+  "inputConditions": "Strictly one message per keypair.",
+  "security": "Post-quantum secure assuming only preimage resistance of H, at the cost of large keys and signatures. SLH-DSA (FIPS 205) uses WOTS+ and a hypertree to achieve 8–50 KB signatures and 32–64 byte public keys.",
+  "attacks": [
+   "Key reuse: immediately enables forgery (see worked example).",
+   "State rollback in stateful schemes (XMSS/LMS) causes accidental one-time key reuse; SLH-DSA is stateless at the cost of larger signatures."
+  ],
+  "correctness": "An honest signature reveals the exact preimages of the public-key hashes selected by H(M).",
+  "complexityNote": "Signing is just table lookup; verification runs 256 hashes.",
+  "pitfalls": [
+   "Never reuse a one-time key.",
+   "Draw all random strings from a CSPRNG."
+  ],
+  "relatedIds": [
+   "sha-256",
+   "ecdsa",
+   "lwe"
+  ],
+  "sourceUrls": [
+   "https://www.microsoft.com/en-us/research/publication/constructing-digital-signatures-one-way-function/",
+   "https://csrc.nist.gov/pubs/fips/205/final"
+  ],
+  "article": "one-way-functions",
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "lwe",
+  "title": "LWE & ML-KEM",
+  "chapter": "public-key",
+  "needs": [
+   "encrypt-pk",
+   "key-exchange"
+  ],
+  "quantum": "pq",
+  "lab": "lwe",
+  "code": [
+   "cryptolab/lwe.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "Learning With Errors (LWE) gives noisy linear samples (a, ⟨a, s⟩ + e mod q) with small error e and asks for the secret s. Without noise, Gaussian elimination solves it trivially; with noise, the best known algorithms (lattice reduction) take exponential time and unstructured LWE resists substantial quantum speedup. Regev's scheme publishes such samples as the public key and encrypts a bit by summing a random subset and adding μ·⌊q/2⌋. ML-KEM (FIPS 203) lifts this structure to the polynomial ring Z_q[x]/(x²⁵⁶ + 1).",
+  "math": [
+   {
+    "label": "Public Key",
+    "formula": "A ∈ Z_q^{m×n} random, b = A s + e, with small error vector e",
+    "explanation": "Decision-LWE asserts (A, b) is indistinguishable from uniform. Regev (2005) gave a quantum reduction from worst-case lattice problems."
+   },
+   {
+    "label": "Encrypting One Bit μ",
+    "formula": "Pick random subset S: u = Σ_{i∈S} aᵢ, v = Σ_{i∈S} bᵢ + μ·⌊q/2⌋",
+    "explanation": "Decryption computes v − ⟨u, s⟩ = Σ_{i∈S} eᵢ + μ⌊q/2⌋; whenever the error sum stays below q/4, rounding to 0 or q/2 recovers μ."
+   },
+   {
+    "label": "ML-KEM Parameters",
+    "formula": "n = 256, q = 3329, k = 2, 3, 4 (ML-KEM-512/768/1024)",
+    "explanation": "Module lattices pack k×k ring elements into matrices; ML-KEM-768 has a 1184-byte public key and 1088-byte ciphertext at NIST Category 3."
+   }
+  ],
+  "pseudocode": "Algorithm Regev (single bit)\nKeyGen: s ← Z_qⁿ random; A ← Z_q^{m×n} random; e ← small noise; b ← A s + e mod q\n        public (A, b), secret s\nEncrypt(μ ∈ {0,1}): S ← random subset of rows\n        u ← Σ_{i∈S} A_i, v ← Σ_{i∈S} b_i + μ·⌊q/2⌋   (mod q)\nDecrypt(u, v): d ← v − ⟨u, s⟩ mod q\n        output 1 if q/4 < d < 3q/4, else 0\n\nML-KEM: same idea over Z_q[x]/(x²⁵⁶+1), wrapped with Fujisaki–Okamoto for CCA-secure key encapsulation",
+  "steps": [
+   {
+    "title": "Public Key",
+    "body": "Random matrix A paired with noisy linear outputs b = A s + e."
+   },
+   {
+    "title": "Encrypt",
+    "body": "Sum a random subset of public-key rows and encode the message bit at q/2."
+   },
+   {
+    "title": "Decrypt",
+    "body": "Subtract ⟨u, s⟩, leaving the summed error plus μ·q/2, and round."
+   },
+   {
+    "title": "KEM",
+    "body": "In practice encrypt a random 256-bit seed to derive session keys; the FO transform re-encrypts during decapsulation to reject tampered ciphertexts."
+   }
+  ],
+  "example": {
+   "input": "q = 17, n = 2, s = (3, 5); three public rows A = [(1,4), (7,2), (5,6)], noise e = (1, −1, 0).",
+   "walkthrough": [
+    "b = A s + e: 1·3 + 4·5 + 1 = 24 ≡ 7, 7·3 + 2·5 − 1 = 30 ≡ 13, 5·3 + 6·5 + 0 = 45 ≡ 11; so b = (7, 13, 11).",
+    "Encrypt μ = 1 choosing rows 1 and 3: u = (1+5, 4+6) = (6, 10), v = 7 + 11 + ⌊17/2⌋ = 26 ≡ 9.",
+    "Decrypt: ⟨u, s⟩ = 18 + 50 = 68 ≡ 0, so d = 9 − 0 = 9.",
+    "9 lies in (4.25, 12.75), outputting 1; the error sum e₁ + e₃ = 1 equals 9 − 8."
+   ],
+   "result": "Decrypted bit μ = 1.",
+   "verification": "d = Σ eᵢ + μ⌊q/2⌋ = 1 + 8 = 9. Increase the noise in the Online Lab to watch decryption fail once the error sum exceeds q/4."
+  },
+  "inputConditions": "Noise distribution and parameters must follow the standard: too little noise permits Arora–Ge linearization, too much causes decryption failures.",
+  "security": "ML-KEM-768 is estimated at ~2¹⁸² classical / ~2¹⁶⁴ quantum operations via BKZ core-SVP (NIST Category 3). It does not rely on abelian hidden subgroups, so Shor's algorithm does not apply.",
+  "attacks": [
+   "Primal attack: embed LWE into unique-SVP and run BKZ reduction, costing ~2^{0.292β} for block size β.",
+   "Dual and hybrid attacks, slightly better in some parameter regimes.",
+   "Implementation side channels: timing leaks in decryption failure or FO re-encryption (e.g., KyberSlash 2024).",
+   "Structured-lattice quantum algorithm: in Nov. 2026 Anthropic published an n^{O(log n)} quasi-polynomial quantum algorithm for Module-LWE as the ring degree n grows; ML-KEM fixes n = 256, where the algorithm is far slower than lattice reduction (CIRG estimates well above 2¹⁰⁰⁰ quantum ops)."
+  ],
+  "correctness": "Decryption succeeds whenever |Σ eᵢ| < q/4; ML-KEM-768 sets parameters so failure probability is below 2⁻¹³⁸.",
+  "complexityNote": "With Number Theoretic Transform (NTT) polynomial multiplication, ML-KEM encapsulation and decapsulation take only tens of thousands of cycles — faster than X25519.",
+  "pitfalls": [
+   "The single-bit teaching version is not CCA-secure; real deployments must use full ML-KEM.",
+   "Deploy in hybrid mode with X25519 so breaking either alone does not compromise traffic.",
+   "The external review group recommends choosing ML-KEM-1024 where feasible and maintaining cryptographic agility."
+  ],
+  "relatedIds": [
+   "diffie-hellman",
+   "lamport"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/fips/203/final",
+   "https://cims.nyu.edu/~regev/papers/qcrypto.pdf",
+   "https://cirg.org/statements/1/"
+  ],
+  "article": "public-key-landscape",
+  "reviewedAt": "2026-12-03"
+ },
+ {
+  "id": "bsgs",
+  "title": "Baby-Step Giant-Step",
+  "chapter": "frontier",
+  "needs": [
+   "analyze"
+  ],
+  "quantum": "n/a",
+  "lab": "bsgs",
+  "code": [
+   "cryptolab/dlog.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "To solve gˣ = h in a group of order n, write x = i·m + j with m = ⌈√n⌉. Precompute and store all baby steps gʲ (j < m), then repeatedly multiply h by g^{−m} (giant steps) until hitting a table entry. Both time and memory scale as √n — setting the generic discrete-log bound that explains why a 256-bit elliptic curve offers 128-bit security.",
+  "math": [
+   {
+    "label": "Splitting the Exponent",
+    "formula": "x = i m + j, 0 ≤ i, j < m ⇒ h·(g^{−m})ⁱ = gʲ",
+    "explanation": "Every integer 0 ≤ x < m² has a unique representation in base m."
+   },
+   {
+    "label": "Generic Group Lower Bound",
+    "formula": "Any generic-group algorithm requires Ω(√p) steps (p = largest prime factor of n, Shoup 1997)",
+    "explanation": "BSGS achieves this optimal bound; Pollard ρ matches the time in constant memory. Finite fields admit faster index calculus."
+   },
+   {
+    "label": "Pohlig–Hellman",
+    "formula": "n = ∏ pᵢ^{eᵢ} ⇒ solve separately in each prime-order subgroup and recombine via CRT",
+    "explanation": "Therefore the group order must contain a large prime factor."
+   }
+  ],
+  "pseudocode": "Algorithm BSGS(g, h, n)\n1. m ← ⌈√n⌉\n2. T ← empty hash table; for j = 0..m−1: T[gʲ] ← j    // Baby steps\n3. c ← g^{−m}, y ← h\n4. For i = 0..m−1:                                    // Giant steps\n     If y ∈ T: return i·m + T[y]\n     y ← y·c\n5. Return no solution",
+  "steps": [
+   {
+    "title": "Choose Step Size",
+    "body": "Set m = ⌈√n⌉."
+   },
+   {
+    "title": "Baby Steps",
+    "body": "Store g⁰, …, g^{m−1} in a hash table."
+   },
+   {
+    "title": "Giant Steps",
+    "body": "Starting from h, multiply repeatedly by g^{−m} and probe the table."
+   },
+   {
+    "title": "Recombine",
+    "body": "On a match, return x = i m + j."
+   }
+  ],
+  "example": {
+   "input": "Solve 2ˣ ≡ 13 (mod 101) where n = 100 and 2 is a generator.",
+   "walkthrough": [
+    "m = 10; baby-step table: 2⁰…2⁹ = 1, 2, 4, 8, 16, 32, 64, 27, 54, 7.",
+    "g^{−10} = (2¹⁰ mod 101)⁻¹ = 14⁻¹ = 65 (14·65 = 910 = 9·101 + 1).",
+    "Giant steps: y = 13, 37, 82, 78, 20, 88, 64 (multiplying by 65 mod 101).",
+    "At i = 6, y = 64 hits the table at j = 6."
+   ],
+   "result": "x = 6·10 + 6 = 66.",
+   "verification": "2⁶⁶ mod 101 = 13. Found in 10 baby steps and 7 giant steps instead of 66 trials."
+  },
+  "inputConditions": "Requires an upper bound n on the group order and O(√n) memory; switch to Pollard ρ or λ when memory is constrained.",
+  "security": "Sets the parameter floor: 128-bit security requires a prime subgroup order of at least ~2²⁵⁶.",
+  "attacks": [
+   "BSGS is itself a generic attack applicable to any cyclic group, including elliptic curves.",
+   "Combined with Pohlig–Hellman, groups with smooth order are broken almost immediately."
+  ],
+  "correctness": "The base-m representation is unique, and h·g^{−im} = gʲ directly implies h = g^{im+j}.",
+  "complexityNote": "O(√n) group operations and O(√n) memory.",
+  "pitfalls": [
+   "Use a hash table rather than sorting so lookup does not add a logarithmic factor."
+  ],
+  "relatedIds": [
+   "diffie-hellman",
+   "elliptic-curves",
+   "birthday"
+  ],
+  "sourceUrls": [
+   "https://www.shoup.net/papers/dlbounds1.pdf",
+   "https://cacr.uwaterloo.ca/hac/about/chap3.pdf"
+  ],
+  "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "birthday",
+  "title": "Birthday Collision",
+  "chapter": "frontier",
+  "needs": [
+   "analyze"
+  ],
+  "quantum": "n/a",
+  "lab": "birthday",
+  "code": [
+   "cryptolab/birthday.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "Drawing randomly from N possibilities produces a repeat after roughly √(πN/2) draws. A b-bit hash therefore yields collisions in ~2^{b/2} evaluations — explaining why SHA-256 gives 128-bit collision resistance, why 64-bit block ciphers leak plaintext in long sessions, and why random nonces cannot be too short.",
+  "math": [
+   {
+    "label": "Collision Probability",
+    "formula": "Pr[no collision in k draws] = ∏_{i<k}(1 − i/N) ≈ exp(−k²/2N)",
+    "explanation": "Reaches probability 1/2 near k ≈ 1.177√N; the expected count to first collision is ~√(πN/2)."
+   },
+   {
+    "label": "Memoryless Collisions",
+    "formula": "Iterate x ↦ H(x) and find a cycle via Floyd or distinguished points",
+    "explanation": "van Oorschot–Wiener parallel collision search achieves 2^{b/2} time with negligible memory and linear parallel speedup."
+   }
+  ],
+  "pseudocode": "Algorithm BirthdayCollision(H, b)\n1. T ← empty hash table\n2. For i = 0, 1, 2, …:\n     m ← candidate message i, t ← first b bits of H(m)\n     If t ∈ T: return (T[t], m)\n     T[t] ← m",
+  "steps": [
+   {
+    "title": "Generate Candidates",
+    "body": "Systematically produce distinct input messages."
+   },
+   {
+    "title": "Truncate Digest",
+    "body": "Keep the leading b bits as the \"birthday\"."
+   },
+   {
+    "title": "Probe Table",
+    "body": "The first repeated prefix is a collision."
+   }
+  ],
+  "example": {
+   "input": "Leading 16 bits of SHA-256 on messages msg-0, msg-1, ….",
+   "walkthrough": [
+    "N = 2¹⁶ = 65536, with expected draws √(π·65536/2) ≈ 321.",
+    "Message 172 (msg-171) matches msg-17 in its leading 16 bits.",
+    "SHA-256(msg-17) = 99d26929… and SHA-256(msg-171) = 99d24e70… share the 4-hex prefix 99d2."
+   ],
+   "result": "Found a 16-bit collision in 172 evaluations.",
+   "verification": "Increase bits from 16 to 32 in the Online Lab to observe draws roughly doubling every +2 bits."
+  },
+  "inputConditions": "Applies to any function mapping a large domain into N outputs.",
+  "security": "Collision resistance of a b-bit hash is at most b/2 bits; 64-bit block ciphers (3DES, Blowfish) in CBC leak plaintext XORs after ~2³² blocks (Sweet32, 2016).",
+  "attacks": [
+   "MD5 collisions (2004) and SHA-1 collisions (SHAttered 2017; chosen-prefix 2020) are structural cryptanalytic breaks far faster than the birthday bound.",
+   "Signature forgery: craft a colliding benign/malicious document pair and get the benign one signed."
+  ],
+  "correctness": "By the pigeonhole principle, a collision is guaranteed within N + 1 evaluations.",
+  "complexityNote": "O(√N) time and memory; parallel distinguished-point search eliminates the memory bottleneck.",
+  "pitfalls": [
+   "Size hashes for collision resistance: 128-bit collision security requires at least a 256-bit digest."
+  ],
+  "relatedIds": [
+   "sha-256",
+   "bsgs"
+  ],
+  "sourceUrls": [
+   "https://people.scs.carleton.ca/~paulv/papers/JoC97.pdf",
+   "https://sweet32.info/"
+  ],
+  "reviewedAt": "2026-12-02"
+ }
+]

@@ -1,0 +1,47 @@
+{
+ "schemaVersion": 1,
+ "needs": [
+  {
+   "id": "encrypt",
+   "default": "AES-256-GCM (with AES hardware instructions) or ChaCha20-Poly1305 (mobile or software-only CPUs)",
+   "pq": "Same; 256-bit keys still provide 128-bit security after Grover's algorithm",
+   "avoid": "ECB mode; unauthenticated CBC; 64-bit block ciphers (3DES, Blowfish); reusing a nonce under the same key"
+  },
+  {
+   "id": "hash",
+   "default": "SHA-256; SHA-3-256 or BLAKE3 are also solid choices",
+   "pq": "Same; quantum collision search offers no practical advantage over classical birthday search once memory cost is counted",
+   "avoid": "MD5 and SHA-1 (practical collisions exist); truncating digests too aggressively"
+  },
+  {
+   "id": "authenticate",
+   "default": "Built-in AEAD authentication tag; HMAC-SHA-256 when authenticating separately",
+   "pq": "Same",
+   "avoid": "Naive H(K ‖ m) (length-extension attack); comparing tags with == (timing leak)"
+  },
+  {
+   "id": "encrypt-pk",
+   "default": "Hybrid public-key encryption: derive a symmetric key via KEM (X25519 + ML-KEM-768), then encrypt data with AEAD",
+   "pq": "ML-KEM-768, deployed in hybrid mode with X25519",
+   "avoid": "Textbook RSA; RSA PKCS#1 v1.5 encryption (Bleichenbacher oracle); RSA keys under 2048 bits"
+  },
+  {
+   "id": "key-exchange",
+   "default": "Hybrid X25519 + ML-KEM-768 (TLS 1.3 X25519MLKEM768)",
+   "pq": "ML-KEM-768 or ML-KEM-1024",
+   "avoid": "Finite-field groups under 2048 bits; skipping subgroup/curve validation on peer public keys"
+  },
+  {
+   "id": "sign",
+   "default": "Ed25519 or ECDSA P-256 (with deterministic RFC 6979 nonces)",
+   "pq": "ML-DSA-65; SLH-DSA when relying solely on hash security",
+   "avoid": "Repeated or biased ECDSA nonces; RSA under 2048 bits; state rollback in stateful hash-based signatures"
+  },
+  {
+   "id": "analyze",
+   "default": "For 128-bit security: 128-bit symmetric key, 256-bit hash digest, ~2²⁵⁶ elliptic-curve group order, 3072-bit RSA / finite-field DH",
+   "pq": "Double symmetric/hash sizes where needed; migrate public-key primitives to lattices or hashes",
+   "avoid": "Estimating parameters by brute force — generic attacks (birthday, BSGS) cost only the square root"
+  }
+ ]
+}

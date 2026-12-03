@@ -1,0 +1,55 @@
+{
+ "schemaVersion": 1,
+ "title": "Cryptography Knowledge Map",
+ "chapters": [
+  {
+   "id": "foundations",
+   "title": "Foundations & Overview",
+   "question": "Which cryptosystems are deployed today, what mathematical problems and one-way function assumptions underpin them, and what infrastructure relies on integer factoring.",
+   "items": [
+    "public-key-landscape",
+    "one-way-functions",
+    "cryptography"
+   ]
+  },
+  {
+   "id": "symmetric",
+   "title": "Symmetric & Hashing",
+   "question": "How two parties with a shared key encrypt arbitrary-length data at high speed, compress messages into short digests, and authenticate integrity.",
+   "items": [
+    "aes",
+    "chacha20",
+    "sha-256",
+    "hmac"
+   ]
+  },
+  {
+   "id": "public-key",
+   "title": "Public-Key, Signatures & Post-Quantum",
+   "question": "How strangers establish shared secrets and verify digital signatures, and what hard problems replace factoring and discrete logarithms in the quantum era.",
+   "items": [
+    "rsa",
+    "diffie-hellman",
+    "elliptic-curves",
+    "ecdsa",
+    "lamport",
+    "lwe"
+   ]
+  },
+  {
+   "id": "frontier",
+   "title": "Cryptanalysis & 2026 Frontier",
+   "question": "Why generic square-root attacks set parameter floors, plus AI-assisted lattice algorithms, factoring records, quantum resource estimates, and post-quantum migration.",
+   "items": [
+    "bsgs",
+    "birthday",
+    "frontier",
+    "rsa-status-2026",
+    "lattice-paper-1",
+    "lattice-paper-2",
+    "lattice-paper-3",
+    "lattice-paper-4"
+   ]
+  }
+ ]
+}

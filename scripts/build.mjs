@@ -1,6 +1,6 @@
 // Build the site into dist/: the static files of web/, the source library under dist/code/, and one
-// data.json with the knowledge map, the algorithm pages, the needs table, the home page and the
-// topic articles rendered from Markdown (docs/book/*.md).
+// data.json containing the Chinese knowledge base at top level plus complete English content under
+// `data.en` (content/en/*.json and docs/book/en/*.md).
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -11,8 +11,8 @@ import {FIGURES} from '../web/book.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist');
 
-/** Render one chapter: heading ids and an outline, formulas $…$ and $$…$$, figures ```figure <id>```,
- *  links between chapters written as relative paths or #/read/<id>. */
+/** Render one article: heading ids and an outline, formulas $…$ and $$…$$, figures ```figure <id>```,
+ *  links between articles written as relative paths or #/read/<id>. */
 function render(chapter, text, byPath) {
   const toc = [], slugs = new Map();
   const md = new MarkdownIt({html: false, linkify: true, typographer: false, breaks: false});
@@ -61,9 +61,9 @@ function render(chapter, text, byPath) {
   return {html: md.render(text), toc};
 }
 
-export async function build() {
+async function buildLocale(prefix) {
   const read = async p => JSON.parse(await fs.readFile(path.join(root, p), 'utf8'));
-  const manifest = await read('content/manifest.json');
+  const manifest = await read(`${prefix}manifest.json`);
   const byPath = new Map(manifest.chapters.map(chapter => [chapter.path, chapter.id]));
   const articles = [];
   for (const chapter of manifest.chapters) {
@@ -74,18 +74,35 @@ export async function build() {
     const target = articles.find(item => item.id === match[1]), section = decodeURIComponent(match[2].replace(/&amp;.*/, ''));
     if (!target?.toc.some(item => item.id === section)) throw Error(`${article.path}: unknown heading ${match[1]} / ${section}`);
   }
-  const guides = await read('content/guides.json');
+  return {
+    handbook: await read(`${prefix}handbook.json`),
+    guides: await read(`${prefix}guides.json`),
+    needs: await read(`${prefix}needs.json`),
+    home: await read(`${prefix}home.json`),
+    articles,
+  };
+}
+
+export async function build() {
+  const read = async p => JSON.parse(await fs.readFile(path.join(root, p), 'utf8'));
+  const zh = await buildLocale('content/');
+  const en = await buildLocale('content/en/');
   // The source library: the Python teaching implementations, their tests, and the lab's core.
   const listing = async dir => (await fs.readdir(path.join(root, dir))).filter(name => /\.(py|js)$/.test(name) && name !== '__init__.py').sort().map(name => `${dir}/${name}`);
   const code = [...await listing('cryptolab'), ...await listing('tests'), 'web/lab-core.js'];
-  const codeUsers = Object.fromEntries(code.map(file => [file, guides.filter(guide => guide.code.includes(file)).map(guide => guide.id)]));
-  const data = {handbook: await read('content/handbook.json'), guides, needs: await read('content/needs.json'), home: await read('content/home.json'),
-    factoringRecords: await read('content/data/factoring-records.json'), articles, code, codeUsers};
+  const codeUsers = Object.fromEntries(code.map(file => [file, zh.guides.filter(guide => guide.code.includes(file)).map(guide => guide.id)]));
+  const data = {
+    ...zh,
+    en,
+    factoringRecords: await read('content/data/factoring-records.json'),
+    code,
+    codeUsers,
+  };
   await fs.rm(out, {recursive: true, force: true});
   await fs.cp(path.join(root, 'web'), out, {recursive: true});
   for (const file of code) { await fs.mkdir(path.dirname(path.join(out, 'code', file)), {recursive: true}); await fs.copyFile(path.join(root, file), path.join(out, 'code', file)); }
   await fs.writeFile(path.join(out, 'data.json'), JSON.stringify(data));
-  console.log(`Built ${guides.length} algorithm pages, ${articles.length} articles, ${code.length} source files.`);
+  console.log(`Built ${zh.guides.length} algorithm pages, ${zh.articles.length} articles (ZH + EN), ${code.length} source files.`);
   return {data};
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await build();

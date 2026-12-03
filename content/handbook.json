@@ -4,73 +4,45 @@
  "chapters": [
   {
    "id": "foundations",
-   "title": "全景与地基",
-   "question": "今天在用哪些体制，它们建立在什么数学问题上，全部安全性证明共同的前提是什么。",
+   "title": "全景与理论基础",
+   "question": "今天在用哪些体制，它们建立在什么数学问题与单向函数假设上，分解难题保护着哪些基础设施。",
    "items": [
     "public-key-landscape",
-    "one-way-functions"
+    "one-way-functions",
+    "cryptography"
    ]
   },
   {
    "id": "symmetric",
-   "title": "对称密码",
-   "question": "双方已有共同密钥时，怎样高速加密任意长的数据。",
+   "title": "对称密码与哈希",
+   "question": "已有共享密钥时怎样高速加密任意长数据，怎样压成短摘要并证明数据未被篡改。",
    "items": [
     "aes",
-    "chacha20"
-   ]
-  },
-  {
-   "id": "hash",
-   "title": "哈希与消息认证",
-   "question": "怎样把任意数据压成短摘要，怎样用密钥证明数据没有被改。",
-   "items": [
+    "chacha20",
     "sha-256",
     "hmac"
    ]
   },
   {
    "id": "public-key",
-   "title": "公钥加密与密钥交换",
-   "question": "素不相识的两方怎样商定秘密：RSA、离散对数与椭圆曲线。",
+   "title": "公钥、签名与后量子",
+   "question": "素不相识的两方怎样商定密钥与验证身份，以及量子计算机来了之后用什么问题代替分解与离散对数。",
    "items": [
     "rsa",
     "diffie-hellman",
     "elliptic-curves",
-    "cryptography"
-   ]
-  },
-  {
-   "id": "signature",
-   "title": "数字签名",
-   "question": "怎样让任何人都能验证、只有私钥持有者能生成。",
-   "items": [
     "ecdsa",
-    "lamport"
-   ]
-  },
-  {
-   "id": "post-quantum",
-   "title": "后量子密码",
-   "question": "量子计算机能解分解与离散对数，用什么问题代替它们。",
-   "items": [
+    "lamport",
     "lwe"
    ]
   },
   {
-   "id": "cryptanalysis",
-   "title": "密码分析",
-   "question": "通用攻击的代价从哪里来，参数为什么要选这么大。",
+   "id": "frontier",
+   "title": "密码分析与 2026 前沿",
+   "question": "通用攻击为什么决定了参数下限；AI 找到的格算法、分解纪录、量子资源估计与后量子迁移现状。",
    "items": [
     "bsgs",
-    "birthday"
-   ]
-  },
-  {
-   "id": "frontier",
-   "title": "前沿与迁移",
-   "question": "最近发生了什么：AI 找到的格攻击、量子计算机的资源估计、迁移的硬期限。",
-   "items": [
+    "birthday",
     "frontier",
     "rsa-status-2026",
     "lattice-paper-1",

@@ -167,7 +167,7 @@
  {
   "id": "sha-256",
   "title": "SHA-256",
-  "chapter": "hash",
+  "chapter": "symmetric",
   "needs": [
    "hash"
   ],
@@ -251,7 +251,7 @@
  {
   "id": "hmac",
   "title": "HMAC",
-  "chapter": "hash",
+  "chapter": "symmetric",
   "needs": [
    "authenticate"
   ],
@@ -592,7 +592,7 @@
  {
   "id": "ecdsa",
   "title": "ECDSA",
-  "chapter": "signature",
+  "chapter": "public-key",
   "needs": [
    "sign"
   ],
@@ -678,7 +678,7 @@
  {
   "id": "lamport",
   "title": "Lamport 一次签名",
-  "chapter": "signature",
+  "chapter": "public-key",
   "needs": [
    "sign"
   ],
@@ -761,7 +761,7 @@
  {
   "id": "lwe",
   "title": "LWE 与 ML-KEM",
-  "chapter": "post-quantum",
+  "chapter": "public-key",
   "needs": [
    "encrypt-pk",
    "key-exchange"
@@ -850,7 +850,7 @@
  {
   "id": "bsgs",
   "title": "小步大步法",
-  "chapter": "cryptanalysis",
+  "chapter": "frontier",
   "needs": [
    "analyze"
   ],
@@ -933,7 +933,7 @@
  {
   "id": "birthday",
   "title": "生日碰撞",
-  "chapter": "cryptanalysis",
+  "chapter": "frontier",
   "needs": [
    "analyze"
   ],
