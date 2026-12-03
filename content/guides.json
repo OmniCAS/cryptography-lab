@@ -772,7 +772,7 @@
    "cryptolab/lwe.py",
    "web/lab-core.js"
   ],
-  "intuition": "带误差学习（LWE）：给出许多 (a, ⟨a, s⟩ + e mod q)，其中 e 是小误差，求秘密向量 s。没有误差时这是解线性方程组；有了误差，已知最好的算法（格基约化）是指数时间，量子计算机也不例外。Regev 的加密把公钥取成这样一组样本；加密一个位时把随机一部分样本相加，再把位放在 q/2 处。ML-KEM（FIPS 203）是同一思路在多项式环 Z_q[x]/(x²⁵⁶ + 1) 上的版本。",
+  "intuition": "带误差学习（LWE）：给出许多 (a, ⟨a, s⟩ + e mod q)，其中 e 是小误差，求秘密向量 s。没有误差时这是解线性方程组；有了误差，已知最好的算法（格基约化）是指数时间；对非结构化的 LWE，量子计算机也没有实质加速。Regev 的加密把公钥取成这样一组样本；加密一个位时把随机一部分样本相加，再把位放在 q/2 处。ML-KEM（FIPS 203）是同一思路在多项式环 Z_q[x]/(x²⁵⁶ + 1) 上的版本。",
   "math": [
    {
     "label": "公钥",
@@ -825,13 +825,15 @@
   "attacks": [
    "原始攻击：把 LWE 化为格中的唯一最短向量问题，用 BKZ 约化；块大小 β 的代价约 2^{0.292β}。",
    "对偶攻击与混合攻击，在某些参数下略好。",
-   "实现层面：解密失败与 FO 变换中的计时泄露（如 KyberSlash 2024）。"
+   "实现层面：解密失败与 FO 变换中的计时泄露（如 KyberSlash 2024）。",
+   "结构化格的量子算法：2026 年 Anthropic 给出模 LWE 的拟多项式时间量子算法 n^{O(log n)}，加速随环的次数 n 增大才出现；ML-KEM 固定 n = 256，对它的实用参数远比格基约化慢（评审组估计远超 2¹⁰⁰⁰ 次量子运算）。"
   ],
   "correctness": "误差和的绝对值小于 q/4 时解密正确；参数让失败概率低于 2⁻¹³⁸（ML-KEM-768）。",
   "complexityNote": "用数论变换（NTT）做多项式乘法，ML-KEM 的封装与解封装都在几万个周期内，比 X25519 还快。",
   "pitfalls": [
    "教学版只加密一位，没有 CCA 安全性；实际用 ML-KEM 的完整 KEM。",
-   "部署时与 X25519 混合，两者都破才泄密。"
+   "部署时与 X25519 混合，两者都破才泄密。",
+   "评审组建议在能承受时选最高安全级别（ML-KEM-1024），并保持能替换算法的设计。"
   ],
   "relatedIds": [
    "diffie-hellman",
@@ -839,10 +841,11 @@
   ],
   "sourceUrls": [
    "https://csrc.nist.gov/pubs/fips/203/final",
-   "https://cims.nyu.edu/~regev/papers/qcrypto.pdf"
+   "https://cims.nyu.edu/~regev/papers/qcrypto.pdf",
+   "https://cirg.org/statements/1/"
   ],
   "article": "public-key-landscape",
-  "reviewedAt": "2026-12-02"
+  "reviewedAt": "2026-12-03"
  },
  {
   "id": "bsgs",
