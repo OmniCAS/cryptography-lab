@@ -65,6 +65,14 @@
       "summary": "两个经典归约把 GapSVP 在近似因子 n^{1+1/k+o(1)} 乃至 n(log n)^{3/2+δ} 内归约到维数 kn 的判定 LWE，经典情形首次好过量子归约的 Õ(n^{1.5})。",
       "reviewedAt": "2026-12-03",
       "short": "格论文四：经典的 GapSVP 归约"
+    },
+    {
+      "id": "rsa-status-2026",
+      "title": "RSA 被攻破了吗：2026 年的现状与研究方向",
+      "path": "docs/book/rsa-status-2026.md",
+      "summary": "11 月“AI 破解 RSA”传言的来历与实际公开的结果，RSA-260 与 RSA-896 两次纪录及对 RSA-1024 的代价外推，Cogentic 可证明复杂度与其他新算法的说法，量子分解的估计与演示，以及已经可行和尚无迹象的研究方向。",
+      "reviewedAt": "2026-12-03",
+      "short": "RSA 的现状"
     }
   ]
 }
