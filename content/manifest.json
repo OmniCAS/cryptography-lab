@@ -33,6 +33,38 @@
       "summary": "Anthropic 用 Claude 做出的密码分析（HAWK、削减轮数的 AES 等）与四篇格论文，模格上的拟多项式量子算法为什么不影响 ML-KEM 与 ML-DSA 的实用参数，指数时间假设的争议，破解 RSA-2048 的量子资源估计，美国行政令、NIST 与欧盟的迁移期限和部署现状，以及这对选算法意味着什么。",
       "reviewedAt": "2026-12-03",
       "short": "2026 年的前沿"
+    },
+    {
+      "id": "lattice-paper-1",
+      "title": "模格上的拟多项式量子算法",
+      "path": "docs/book/lattice-paper-1.md",
+      "summary": "整格对偶上的量子高斯采样器、类态与隐藏子群、模格的典范滤链，以及由此得到的 Module-LWE 拟多项式量子算法；定理的准确条件、证明步骤、对 ML-KEM 与 ML-DSA 的含义和论文自己列出的局限。",
+      "reviewedAt": "2026-12-03",
+      "short": "格论文一：模格量子算法"
+    },
+    {
+      "id": "lattice-paper-2",
+      "title": "搜索版最短向量归约到 SIS 与 LWE",
+      "path": "docs/book/lattice-paper-2.md",
+      "summary": "把 Ajtai 与 Regev 的最坏情形到平均情形归约推进到光滑参数以下，使搜索版 SVP 经典归约到 SIS、量子归约到 LWE；二阶矩矩阵、光滑滤链与拉伸论证。",
+      "reviewedAt": "2026-12-03",
+      "short": "格论文二：搜索 SVP 的归约"
+    },
+    {
+      "id": "lattice-paper-3",
+      "title": "对偶攻击的逆，以及 SIVP 与 LWE 的量子等价",
+      "path": "docs/book/lattice-paper-3.md",
+      "summary": "能区分模格高斯噪声的电路给出短对偶向量；SIVP 到 LWE 的近似因子降到 α^{-1/2}，并在对偶攻击的根 Hermite 因子处与 LWE 量子等价。",
+      "reviewedAt": "2026-12-03",
+      "short": "格论文三：对偶攻击的逆"
+    },
+    {
+      "id": "lattice-paper-4",
+      "title": "由近似 Õ(n) 的 GapSVP 经典地得到公钥加密",
+      "path": "docs/book/lattice-paper-4.md",
+      "summary": "两个经典归约把 GapSVP 在近似因子 n^{1+1/k+o(1)} 乃至 n(log n)^{3/2+δ} 内归约到维数 kn 的判定 LWE，经典情形首次好过量子归约的 Õ(n^{1.5})。",
+      "reviewedAt": "2026-12-03",
+      "short": "格论文四：经典的 GapSVP 归约"
     }
   ]
 }

@@ -71,7 +71,11 @@
    "title": "前沿与迁移",
    "question": "最近发生了什么：AI 找到的格攻击、量子计算机的资源估计、迁移的硬期限。",
    "items": [
-    "frontier"
+    "frontier",
+    "lattice-paper-1",
+    "lattice-paper-2",
+    "lattice-paper-3",
+    "lattice-paper-4"
    ]
   }
  ]
