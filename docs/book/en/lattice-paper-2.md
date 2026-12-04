@@ -62,7 +62,7 @@ In Part 3, the last column of the second-moment difference determines the offset
 
 ## Implications for Cryptography
 
-- **Strengthening only, no attacks.** This paper contains no algorithms, only reductions: it shows that solving SIS (or LWE) is at least as hard as approximating search SVP in the worst case. The direction of the reduction brings the theoretical grounding of SIS- and LWE-based schemes closer to the most natural lattice problem.
+- **Strengthening only, no attacks.** This paper gives reduction algorithms, rather than unconditional attacks that eliminate the hard oracle: it shows that solving SIS (or LWE) is at least as hard as approximating search SVP in the worst case. The direction of the reduction brings the theoretical grounding of SIS- and LWE-based schemes closer to the most natural lattice problem.
 - **Connection to Regev's cryptosystem.** Combined with the companion paper (the converse of the dual attack), the IND-CPA security of Regev's LWE encryption under Regev's parameters can be based on the worst-case quantum hardness of search CVP (approximated within $\tilde O(n^{3/2})$).
 - **No effect on concrete parameters.** The reductions run in high-degree polynomial time; parameter estimation for ML-KEM and ML-DSA continues to rely on the best known attacks (lattice basis reduction), not on these reductions.
 - **Module-LWE is not covered.** The paper explicitly notes that it obtains no results for Module-LWE, nor any **classical** reduction from search SVP to LWE or to decision problems.

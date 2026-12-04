@@ -16,6 +16,10 @@ OmniCAS 的密码学知识库与算法实验室。今天在用的密码体制按
 | 后量子密码 | LWE 与 ML-KEM |
 | 密码分析 | 小步大步法、生日碰撞 |
 
+## 2026-12-04：Anthropic原文精读与独立核验
+
+新增[数学与研究方法](docs/book/anthropic-research-methods.md)、[HAWK/AES/ECDSA发现机制](docs/book/ai-cryptanalysis-discovery.md)两篇双语专题，并按固定原文复核四篇格论文的既有说明。区分量子/经典归约、公开形式化程序、工程攻击与发现轨迹。标准库核验器 `python3 -m cryptolab.research_checks` 可复算AES局部不变量及14组公开曲线种子；它不是完整攻击或论文性能复现。
+
 ## 构建与测试
 
 ```sh

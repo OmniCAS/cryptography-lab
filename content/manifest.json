@@ -39,7 +39,7 @@
       "title": "模格上的拟多项式量子算法",
       "path": "docs/book/lattice-paper-1.md",
       "summary": "整格对偶上的量子高斯采样器、类态与隐藏子群、模格的典范滤链，以及由此得到的 Module-LWE 拟多项式量子算法；定理的准确条件、证明步骤、对 ML-KEM 与 ML-DSA 的含义和论文自己列出的局限。",
-      "reviewedAt": "2026-12-03",
+      "reviewedAt": "2026-12-04",
       "short": "格论文一：模格量子算法"
     },
     {
@@ -47,7 +47,7 @@
       "title": "搜索版最短向量归约到 SIS 与 LWE",
       "path": "docs/book/lattice-paper-2.md",
       "summary": "把 Ajtai 与 Regev 的最坏情形到平均情形归约推进到光滑参数以下，使搜索版 SVP 经典归约到 SIS、量子归约到 LWE；二阶矩矩阵、光滑滤链与拉伸论证。",
-      "reviewedAt": "2026-12-03",
+      "reviewedAt": "2026-12-04",
       "short": "格论文二：搜索 SVP 的归约"
     },
     {
@@ -55,7 +55,7 @@
       "title": "对偶攻击的逆，以及 SIVP 与 LWE 的量子等价",
       "path": "docs/book/lattice-paper-3.md",
       "summary": "能区分模格高斯噪声的电路给出短对偶向量；SIVP 到 LWE 的近似因子降到 α^{-1/2}，并在对偶攻击的根 Hermite 因子处与 LWE 量子等价。",
-      "reviewedAt": "2026-12-03",
+      "reviewedAt": "2026-12-04",
       "short": "格论文三：对偶攻击的逆"
     },
     {
@@ -63,7 +63,7 @@
       "title": "由近似 Õ(n) 的 GapSVP 经典地得到公钥加密",
       "path": "docs/book/lattice-paper-4.md",
       "summary": "两个经典归约把 GapSVP 在近似因子 n^{1+1/k+o(1)} 乃至 n(log n)^{3/2+δ} 内归约到维数 kn 的判定 LWE，经典情形首次好过量子归约的 Õ(n^{1.5})。",
-      "reviewedAt": "2026-12-03",
+      "reviewedAt": "2026-12-04",
       "short": "格论文四：经典的 GapSVP 归约"
     },
     {
@@ -73,6 +73,22 @@
       "summary": "11 月“AI 破解 RSA”传言的来历与实际公开的结果，RSA-260 与 RSA-896 两次纪录及对 RSA-1024 的代价外推，Cogentic 可证明复杂度与其他新算法的说法，量子分解的估计与演示，以及已经可行和尚无迹象的研究方向。",
       "reviewedAt": "2026-12-03",
       "short": "RSA 的现状"
+    },
+    {
+      "id": "anthropic-research-methods",
+      "title": "Anthropic怎样做密码学研究：从数学结构到可检查算法",
+      "short": "Anthropic：数学与研究方法",
+      "summary": "四篇格论文的数学链路、归约方向、高斯几何、公开程序与工程攻击的区别，以及对整数分解研究的启发。",
+      "path": "docs/book/anthropic-research-methods.md",
+      "reviewedAt": "2026-12-04"
+    },
+    {
+      "id": "ai-cryptanalysis-discovery",
+      "title": "HAWK、减轮AES与ECDSA来源：算法怎样被发现",
+      "short": "AI密码分析：机制与证据",
+      "summary": "格自同构、Möbius不变量指纹和截断生成器；独立小型验算、发现流程以及公开轨迹能支持什么结论。",
+      "path": "docs/book/ai-cryptanalysis-discovery.md",
+      "reviewedAt": "2026-12-04"
     }
   ]
 }
