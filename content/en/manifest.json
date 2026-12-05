@@ -89,6 +89,30 @@
    "summary": "Lattice automorphisms, Möbius-invariant fingerprints and truncated generators; independent small checks and the limits of the published discovery record.",
    "path": "docs/book/en/ai-cryptanalysis-discovery.md",
    "reviewedAt": "2026-12-04"
+  },
+  {
+   "id": "complexity-p",
+   "title": "P: Classical Polynomial Time",
+   "path": "docs/book/en/complexity-p.md",
+   "summary": "Determinism, input length, decision versus search, and relationships with BPP, NP and BQP.",
+   "reviewedAt": "2026-12-05",
+   "short": "P and Input Length"
+  },
+  {
+   "id": "complexity-bqp",
+   "title": "BQP: Bounded-Error Quantum Polynomial Time",
+   "path": "docs/book/en/complexity-bqp.md",
+   "summary": "Uniform quantum circuits, error amplification, class containments, simulation and factoring; open questions versus oracle separations.",
+   "reviewedAt": "2026-12-05",
+   "short": "BQP and Quantum Advantage"
+  },
+  {
+   "id": "openai-complexity-progress",
+   "title": "OpenAI Complexity Research and the P=BQP Claim",
+   "path": "docs/book/en/openai-complexity-progress.md",
+   "summary": "Checking the P=BQP claim, ETH and exact counting, VP/VNP, quantum simulation and public evidence.",
+   "reviewedAt": "2026-12-05",
+   "short": "OpenAI Complexity Research"
   }
  ]
 }

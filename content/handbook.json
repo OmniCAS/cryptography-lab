@@ -9,7 +9,9 @@
    "items": [
     "public-key-landscape",
     "one-way-functions",
-    "cryptography"
+    "cryptography",
+    "complexity-p",
+    "complexity-bqp"
    ]
   },
   {
@@ -50,7 +52,8 @@
     "lattice-paper-1",
     "lattice-paper-2",
     "lattice-paper-3",
-    "lattice-paper-4"
+    "lattice-paper-4",
+    "openai-complexity-progress"
    ]
   }
  ]

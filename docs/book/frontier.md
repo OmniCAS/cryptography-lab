@@ -79,7 +79,9 @@ CIRG 2026 年 11 月 30 日的初步评估建议：
 
 指数时间假设（ETH）说 3-SAT 没有 $2^{o(n)}$ 时间的算法，Impagliazzo 与 Paturi 1999 年提出，许多细粒度复杂性下界以它为前提。
 
-2026 年 10 月 26 日，OpenAI 公布了一篇预印本《指数时间假设不成立》及其 Lean 证明：一个确定性算法在 $(n+m)^{O_k(1)} · 2^{O_k(n \log\log n/\sqrt{\log n})}$ 时间内数出 $k$-SAT 的解，指数是 $o(n)$。Anthropic 随后也公开了同类结果与 Lean 证明。OpenAI 请 Impagliazzo、Paturi 与 Ryan Williams 牵头的小组核查，到 12 月初还没有公布结论；Dias 与 Lima 的预印本分析了这个界的常数与适用范围。算法比 $2^n$ 只快一个增长极慢的因子，不给出任何实用的 SAT 算法，也不涉及 P 与 NP。
+2026 年 10 月 26 日，OpenAI 公布《指数时间假设不成立》及相关 Lean 工程。按 12 月 5 日固定版本，论文对每个固定 k 给出确定性精确计数的亚指数时间界；[形式化范围说明](https://github.com/openai/math/blob/231fff3d84657fd4e36282e32c099d048bbe6b68/lean/docs/378.md)记录的指数含 n(log log n)²/√(log n)，论文主定理的指数为 n log log n/√(log n)，线性子句密度时进一步为 n/√(log n)。这些是不同精度的界，不能把最强论文界直接称为已形式化重放的结果。本项目未运行该 Lean 工程。
+
+作者安排了由 Impagliazzo、Paturi 与 Ryan Williams 牵头的外部理解和核查工作。亚指数上界会改变依赖 ETH 的复杂性论证，但不解决 P 与 NP，也不给出 P=BQP；具体运行时间还受巨大常数影响。包括亚指数计数怎样转为某些量子电路的经典模拟上界，以及最新公开状态，见 [OpenAI 近期研究核查](#/read/openai-complexity-progress)。
 
 它与密码的关系是间接的。CIRG 的评估提到，近来有人用这一结果给出了对结构化格略低于指数时间的**经典**攻击，并说明 Anthropic 的量子算法与之无关；评估没有给出具体文献。同一时期确有几篇预印本声称，对 Kyber、Dilithium 一类体制按比例放大的参数族，经典攻击可以做到 $2^{O(n/\ln\ln n)}$，作者自己说明这不降低现行参数的具体安全强度。这些结果都还没有经过同行评审。
 

@@ -16,6 +16,10 @@ OmniCAS 的密码学知识库与算法实验室。今天在用的密码体制按
 | 后量子密码 | LWE 与 ML-KEM |
 | 密码分析 | 小步大步法、生日碰撞 |
 
+## 2026-12-05：P、BQP 与 OpenAI 复杂性研究
+
+[P：经典多项式时间](docs/book/complexity-p.md)与[BQP：有界错误量子多项式时间](docs/book/complexity-bqp.md)分别解释计算模型、输入位长、已知包含和未知关系，以及判定到因子构造的区别。[OpenAI 近期研究核查](docs/book/openai-complexity-progress.md)记录原文与公开状态，区分亚指数计数、精确量子分解、代数复杂性与 P=BQP 消息；均有对应英文页。
+
 ## 2026-12-04：Anthropic原文精读与独立核验
 
 新增[数学与研究方法](docs/book/anthropic-research-methods.md)、[HAWK/AES/ECDSA发现机制](docs/book/ai-cryptanalysis-discovery.md)两篇双语专题，并按固定原文复核四篇格论文的既有说明。区分量子/经典归约、公开形式化程序、工程攻击与发现轨迹。标准库核验器 `python3 -m cryptolab.research_checks` 可复算AES局部不变量及14组公开曲线种子；它不是完整攻击或论文性能复现。
