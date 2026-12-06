@@ -36,14 +36,18 @@ export const quantumLabels = Object.fromEntries(Object.entries(QUANTUM_LABELS).m
 export function siteModel(data) {
   const domains = [], entries = [];
   for (const source of data.handbook.chapters) {
-    const domain = {id: source.id, title: source.title, question: source.question, intro: source.intro ?? '', href: `#/domain/${source.id}`, entries: []};
+    const domain = {id: source.id, title: source.title, question: source.question, intro: source.intro ?? '', href: `#/domain/${source.id}`, entries: [], groups: []};
+    const groupOf = new Map((source.groups ?? []).flatMap(group => group.items.map(ref => [ref, group.title])));
     for (const ref of source.items) {
       const article = data.articles.find(item => item.id === ref), guide = data.guides.find(item => item.id === ref);
       if (!article && !guide) continue;
       const entry = article
-        ? {kind: 'article', ref, title: article.title, short: article.short ?? article.title, summary: article.summary, href: `#/read/${ref}`, domain}
-        : {kind: 'guide', ref, title: guide.title, short: guide.title, summary: guide.intuition, href: `#/algorithm/${ref}`, domain};
+        ? {kind: 'article', ref, title: article.title, short: article.short ?? article.title, summary: article.summary, href: `#/read/${ref}`, domain, group: groupOf.get(ref) ?? ''}
+        : {kind: 'guide', ref, title: guide.title, short: guide.title, summary: guide.intuition, href: `#/algorithm/${ref}`, domain, group: groupOf.get(ref) ?? ''};
       domain.entries.push(entry); entries.push(entry);
+      // Consecutive pages of one group (handbook.json `groups`) form a run; a domain without groups is one untitled run.
+      const run = domain.groups.at(-1);
+      if (run && run.title === entry.group) run.entries.push(entry); else domain.groups.push({title: entry.group, entries: [entry]});
     }
     if (domain.entries.length) domains.push(domain);
   }
@@ -54,15 +58,20 @@ export function siteModel(data) {
   };
 }
 
-const kindMark = entry => `<span class="map-kind ${entry.kind}">${entry.kind === 'article' ? tr('专题', 'Topic') : tr('算法', 'Algo')}</span>`;
+const kindName = entry => entry.kind === 'article' ? tr('专题', 'Topic') : tr('算法', 'Algo');
+const kindMark = entry => `<span class="map-kind ${entry.kind}">${kindName(entry)}</span>`;
+// In the left column a small dot says the same thing; the legend under "Knowledge Map" explains it once.
+const kindDot = entry => `<i class="toc-dot ${entry.kind}" title="${e(kindName(entry))}" aria-hidden="true"></i>`;
+const groupLabel = (group, tag, cls) => group.title ? `<${tag} class="${cls}">${e(group.title)}</${tag}>` : '';
 
 /** The consolidated knowledge map in the left column. All four domains stay open by default for instant scanning. */
 export function tocHTML(model, current) {
   return `<nav class="book-toc" aria-label="${e(tr('知识地图', 'Knowledge Map'))}">
     <a class="book-toc-intro${current === 'map' ? ' current' : ''}" href="#/map">${e(tr('知识地图', 'Knowledge Map'))}</a>
+    <p class="toc-legend"><span><i class="toc-dot guide" aria-hidden="true"></i>${e(tr('算法页', 'Algorithm page'))}</span><span><i class="toc-dot article" aria-hidden="true"></i>${e(tr('专题', 'Topic article'))}</span></p>
     ${model.domains.map(domain => `<details class="book-part" open>
       <summary><a href="${e(domain.href)}"${current === domain ? ' class="current" aria-current="page"' : ''}>${e(domain.title)}</a><span class="book-part-count">${domain.entries.length}</span></summary>
-      <ol>${domain.entries.map(entry => `<li><a href="${e(entry.href)}"${entry === current ? ' class="current" aria-current="page"' : ''}><span class="toc-label">${e(entry.short)}</span>${kindMark(entry)}</a></li>`).join('')}</ol>
+      ${domain.groups.map(group => `${groupLabel(group, 'p', 'toc-group')}<ol>${group.entries.map(entry => `<li><a href="${e(entry.href)}"${entry === current ? ' class="current" aria-current="page"' : ''}>${kindDot(entry)}<span class="toc-label">${e(entry.short)}</span><span class="sr-only">（${e(kindName(entry))}）</span></a></li>`).join('')}</ol>`).join('')}
     </details>`).join('')}
   </nav>`;
 }
@@ -77,11 +86,11 @@ export function frame(model, current, body, {aside = '', wide = false, noToc = f
   </div>`;
 }
 
-export function entryHead(entry, {lead = '', badges = ''} = {}) {
+export function entryHead(entry, {lead = '', badges = '', actions = ''} = {}) {
   return `<header class="chapter-head">
     <div class="crumbs"><a href="#/map">${e(tr('知识地图', 'Knowledge Map'))}</a> › <a href="${e(entry.domain.href)}">${e(entry.domain.title)}</a></div>
     <h1>${e(entry.title)}</h1>
-    ${badges ? `<div class="badges">${badges}</div>` : ''}${lead ? `<p class="chapter-lead">${t(lead)}</p>` : ''}
+    ${badges ? `<div class="badges">${badges}</div>` : ''}${lead ? `<p class="chapter-lead">${t(lead)}</p>` : ''}${actions ? `<div class="chapter-actions">${actions}</div>` : ''}
   </header>`;
 }
 
@@ -128,11 +137,12 @@ export function mapHTML(model, data) {
     ? `${model.domains.length} consolidated domains, ${guides} algorithm guides, and ${articles} topic articles. Every algorithm page includes a diagram, pseudocode, interactive worked example, security bounds, known attacks, source code, and an in-browser lab.`
     : `${model.domains.length} 个核心领域，${guides} 个算法页与 ${articles} 篇专题。每个算法页有原理图、伪代码、可以一步步看的小例、适用条件与安全强度、已知攻击、源码与在线实验；专题讲一个领域的全貌。`;
   return `<header class="chapter-head"><h1>${e(tr('知识地图', 'Knowledge Map'))}</h1><p class="chapter-lead">${e(lead)}</p></header>
-  <div class="figure" data-figure="crypto-map"></div>
-  <div class="book-contents map-domain-grid">${model.domains.map(domain => `<section class="map-domain-card" id="domain-${e(domain.id)}">
+  <div class="figure map-figure" data-figure="crypto-map"></div>
+  <h2 class="map-section-title" id="pages">${e(tr('全部页面，按领域', 'Every page, by domain'))}</h2>
+  <div class="book-contents map-domain-grid">${model.domains.map(domain => `<section class="map-domain-card${domain.groups.length > 2 ? ' span' : ''}" id="domain-${e(domain.id)}">
     <div class="map-domain-head"><h2><a href="${e(domain.href)}">${e(domain.title)}</a></h2><span class="map-domain-count">${e(isEn() ? `${domain.entries.length} pages` : `${domain.entries.length} 页`)}</span></div>
     <p class="part-intro">${e(domain.question)}</p>
-    <ul class="map-entries">${domain.entries.map(entry => `<li><a href="${e(entry.href)}"><span class="map-entry-title">${e(entry.short)}</span>${kindMark(entry)}</a></li>`).join('')}</ul>
+    <div class="map-groups">${domain.groups.map(group => `<div class="map-group">${groupLabel(group, 'h3', 'map-group-title')}<ul class="map-entries">${group.entries.map(entry => `<li><a href="${e(entry.href)}"><span class="map-entry-title">${e(entry.short)}</span>${kindMark(entry)}</a></li>`).join('')}</ul></div>`).join('')}</div>
   </section>`).join('')}</div>`;
 }
 
@@ -141,7 +151,7 @@ export function domainHTML(model, data, domain) {
   const side = (item, cls, word) => item ? `<a class="${cls}" href="${e(item.href)}"><small>${e(word)}</small><span>${e(item.title)}</span></a>` : '';
   return `<header class="chapter-head"><div class="crumbs"><a href="#/map">${e(tr('知识地图', 'Knowledge Map'))}</a></div>
     <h1>${e(domain.title)}</h1><p class="chapter-lead">${e(domain.question)}</p>${domain.intro ? `<div class="prose">${domain.intro.split(/\n\n+/).map(p => `<p>${inlineHTML(p)}</p>`).join('')}</div>` : ''}</header>
-  <div class="guide-card-grid">${domain.entries.map(entry => `<a class="guide-card" href="${e(entry.href)}"><div class="tag-row">${kindMark(entry)}${entry.kind === 'guide' ? guideTags(data.guides.find(g => g.id === entry.ref)) : ''}</div><h3>${e(entry.title)}</h3><p>${t(entry.summary)}</p><div class="guide-card-foot"><span>${e(domain.title)}</span><span>${e(tr('阅读 →', 'Read →'))}</span></div></a>`).join('')}</div>
+  ${domain.groups.map(group => `${group.title ? `<h2 class="domain-group"><span>${e(group.title)}</span><small>${e(isEn() ? `${group.entries.length} page${group.entries.length === 1 ? '' : 's'}` : `${group.entries.length} 页`)}</small></h2>` : ''}<div class="guide-card-grid">${group.entries.map(entry => `<a class="guide-card" href="${e(entry.href)}"><div class="tag-row">${kindMark(entry)}${entry.kind === 'guide' ? guideTags(data.guides.find(g => g.id === entry.ref)) : ''}</div><h3>${e(entry.title)}</h3><p>${t(entry.summary)}</p><div class="guide-card-foot"><span>${e(group.title || domain.title)}</span><span>${e(tr('阅读 →', 'Read →'))}</span></div></a>`).join('')}</div>`).join('')}
   <nav class="book-pager" aria-label="${e(tr('上一领域与下一领域', 'Previous and next domain'))}">${side(previous, 'prev', tr('上一领域', 'Previous domain'))}${side(next, 'next', tr('下一领域', 'Next domain'))}</nav>`;
 }
 
@@ -357,7 +367,14 @@ export function guideHTML(model, data, id) {
   const stepCount = guide.example.walkthrough.length;
   const exampleBody = `<div class="ch-example" data-stepper><p class="given">${t(guide.example.input)}</p><div class="stepper-bar"><button type="button" class="button secondary stepper-btn" data-step-prev>← ${e(tr('上一步', 'Prev'))}</button><button type="button" class="button secondary stepper-btn" data-step-next>${e(tr('下一步', 'Next'))} →</button><button type="button" class="button secondary stepper-btn" data-step-play>▶ ${e(tr('自动演示', 'Auto-play'))}</button><button type="button" class="text-button" data-step-all>${e(tr('全部高亮', 'Show all'))}</button><span class="stepper-status" data-step-status>${e(isEn() ? `${stepCount} steps` : `共 ${stepCount} 步`)}</span></div><ol class="stepper-list">${guide.example.walkthrough.map((line, i) => `<li data-step-item="${i}">${t(line)}</li>`).join('')}</ol><p class="result">${t(guide.example.result)}</p><p class="check">${e(tr('核对：', 'Check: '))}${t(guide.example.verification)}</p></div>`;
   const article = guide.article ? model.entry('article', guide.article) : null;
-  const body = entryHead(entry, {lead: guide.intuition, badges: guideTags(guide)})
+  const jump = (key, label) => `<a class="chip-link" data-spy-jump href="${e(url(`/algorithm/${id}`, {section: key}))}">${e(label)}</a>`;
+  const actions = [
+    guide.lab ? `<a class="chip-link primary" href="${e(url('/lab', {method: guide.lab}))}">${e(tr('在线实验 →', 'Open in Lab →'))}</a>` : '',
+    jump('example', tr('步进小例 ↓', 'Worked example ↓')),
+    jump('attacks', tr('已知攻击 ↓', 'Known attacks ↓')),
+    code[0] ? `<a class="chip-link" href="${e(githubBlob(code[0]))}" target="_blank" rel="noopener noreferrer">${e(tr('源码（GitHub ↗）', 'Source (GitHub ↗)'))}</a>` : '',
+  ].join('');
+  const body = entryHead(entry, {lead: guide.intuition, badges: guideTags(guide), actions})
     + section('diagram', tr('原理图', 'Diagram'), algorithmDiagramSVG(guide))
     + section('math', tr('数学', 'Mathematics'), guide.math.map(item => `<div class="formula-card"><h3>${e(item.label)}</h3><p class="formula" tabindex="0">${mathHTML(item.formula)}</p><p>${t(item.explanation)}</p></div>`).join(''))
     + section('pseudocode', tr('伪代码', 'Pseudocode'), `<div class="pseudocode-card"><div class="pseudocode-head"><span>${e(tr('伪代码', 'Pseudocode'))}</span><button type="button" class="text-button" data-copy-pseudo>${e(tr('复制伪代码', 'Copy'))}</button></div><pre class="pseudocode-pre"><code>${e(guide.pseudocode)}</code></pre></div>`)
@@ -371,7 +388,7 @@ export function guideHTML(model, data, id) {
     + section('sources', tr('出处', 'References'), `<ol class="ch-sources">${guide.sourceUrls.map(href => `<li><a href="${e(href)}" target="_blank" rel="noopener noreferrer">${e(href)}</a></li>`).join('')}</ol>`)
     + pagerHTML(model, entry);
   const related = guide.relatedIds.map(ref => model.entry('guide', ref)).filter(Boolean);
-  const aside = outline(tr('本页', 'On this page'), sections.map(([key, title]) => `<li><a href="${e(url(`/algorithm/${id}`, {section: key}))}">${e(title)}</a></li>`))
+  const aside = outline(tr('本页', 'On this page'), sections.map(([key, title]) => `<li><a data-spy="${e(key)}" href="${e(url(`/algorithm/${id}`, {section: key}))}">${e(title)}</a></li>`))
     + outline(tr('相关算法', 'Related algorithms'), related.map(item => `<li><a href="${e(item.href)}">${e(item.title)}<small>${e(item.domain.title)}</small></a></li>`))
     + (article ? outline(tr('专题', 'Topic article'), [`<li><a href="${e(article.href)}">${e(article.short)}</a></li>`]) : '');
   return {html: body, aside, entry, title: guide.title};
@@ -386,7 +403,7 @@ export function articleHTML(model, data, id, params, decorate = html => html) {
   const head = entry ? entryHead(entry) : `<header class="chapter-head"><div class="crumbs"><a href="#/map">${e(tr('知识地图', 'Knowledge Map'))}</a></div><h1>${e(article.title)}</h1></header>`;
   const toc = article.toc.filter(item => item.level > 1 && item.level < 4);
   const guides = data.guides.filter(guide => guide.article === id).map(guide => model.entry('guide', guide.id)).filter(Boolean);
-  const aside = outline(tr('本篇', 'Contents'), toc.map(item => `<li class="level-${item.level}"><a href="${e(url(`/read/${id}`, {section: item.id}))}"${params.get('section') === item.id ? ' class="current"' : ''}>${e(item.title)}</a></li>`))
+  const aside = outline(tr('本篇', 'Contents'), toc.map(item => `<li class="level-${item.level}"><a data-spy="${e(item.id)}" href="${e(url(`/read/${id}`, {section: item.id}))}"${params.get('section') === item.id ? ' class="current"' : ''}>${e(item.title)}</a></li>`))
     + outline(tr('相关算法', 'Related algorithms'), guides.map(item => `<li><a href="${e(item.href)}">${e(item.title)}</a></li>`));
   return {html: `${head}<article class="prose" data-article="${e(id)}">${text}</article>${entry ? pagerHTML(model, entry) : ''}`, aside, entry, title: article.title};
 }
@@ -455,17 +472,41 @@ const mapEdges = ['tls>aes chacha sha hmac rsa ecdh ecdsa mlkem', 'pki>rsa ecdsa
   'fac>ant ent qc', 'fdl>ff ant ent qc', 'edl>ag ff qc', 'prp>ff prob cc', 'hash>cc prob', 'lat>geo ent prob cc', 'dec>codes ff cc']
   .flatMap(line => { const [from, to] = line.split('>'); return to.split(' ').map(target => ({from, to: target.replace('*', ''), planned: target.endsWith('*')})); });
 
-function cryptoMapFigure() {
-  const rows = isEn() ? mapRowsEn : mapRowsZh;
+// Names for the detail panel where the two lines of a box are one phrase, or the short English label needs spelling out.
+const mapNamesZh = {disk: '磁盘与文件加密', code: '软件更新与代码签名', card: '银行卡与电子身份证', ffdh: '有限域 DH、DSA', fdl: '有限域离散对数', edl: '椭圆曲线离散对数',
+  hash: '哈希的抗碰撞与抗原像', dec: '纠错码的译码'};
+const mapNamesEn = {pki: 'Certificates (PKI)', disk: 'Disk & File Encryption', code: 'Code Signing', card: 'Cards & e-ID', coin: 'Cryptocurrency', ffdh: 'Finite-Field DH, DSA',
+  fdl: 'Finite-Field Discrete Log', edl: 'Elliptic-Curve Discrete Log', hash: 'Collision & Preimage Resistance', dec: 'Decoding Error-Correcting Codes', ant: 'Analytic Number Theory',
+  ent: 'Algebraic Number Theory', qc: 'Quantum Computing', ag: 'Algebraic Geometry', prob: 'Probability & Fourier Analysis', cc: 'Complexity Theory', geo: 'Geometry of Numbers'};
+// Pages of this site behind each box: page ids, or "need:<id>" for a row of Choose by Need. A box without an entry has no page yet.
+const mapPages = {
+  tls: ['need:key-exchange', 'need:encrypt'], pki: ['need:sign'], im: ['need:key-exchange', 'need:encrypt'], ssh: ['need:key-exchange', 'need:sign'], vpn: ['need:key-exchange'],
+  disk: ['need:encrypt'], code: ['need:sign'], dns: ['need:sign'], card: ['need:sign', 'need:authenticate'], coin: ['need:sign', 'need:hash'],
+  rsa: ['rsa', 'rsa-status-2026'], ffdh: ['diffie-hellman'], ecdh: ['elliptic-curves'], ecdsa: ['ecdsa'], aes: ['aes'], chacha: ['chacha20'], sha: ['sha-256'], hmac: ['hmac'],
+  slh: ['lamport'], mlkem: ['lwe'], mldsa: ['lwe'],
+  fac: ['cryptography', 'rsa-status-2026'], fdl: ['bsgs', 'shor-dlog'], edl: ['elliptic-curves', 'bsgs', 'shor-dlog'], prp: ['grover'], hash: ['birthday', 'grover', 'one-way-functions'],
+  lat: ['lwe', 'lattice-paper-1', 'lattice-paper-2', 'lattice-paper-3', 'lattice-paper-4'],
+  ant: ['cryptography'], ent: ['lattice-paper-1'], qc: ['quantum-cryptanalysis', 'complexity-bqp', 'grover', 'shor-dlog'], ag: ['elliptic-curves'], ff: ['diffie-hellman', 'aes'],
+  prob: ['birthday', 'lwe'], cc: ['one-way-functions', 'complexity-p', 'complexity-bqp'], geo: ['lwe'],
+};
+const mapKindText = {
+  sym: ['量子计算机只给平方根级加速', 'At most a square-root quantum speedup'],
+  shor: ['Shor 算法可破', 'Broken by Shor’s algorithm'],
+  pq: ['后量子', 'Post-quantum'],
+};
+
+function cryptoMapFigure(data) {
+  const rows = isEn() ? mapRowsEn : mapRowsZh, full = isEn() ? mapNamesEn : mapNamesZh;
+  const layers = isEn() ? ['Use', 'Algorithm', 'Hard problem', 'Mathematics'] : ['用途', '算法', '难题', '数学'];
   const W = 900, side = 6, nodeH = 42, rowY = [26, 186, 346, 506], H = rowY.at(-1) + nodeH + 6, at = {};
   const nodes = rows.map(([label, rowKind, row], r) => {
     const slot = (W - 2 * side) / row.length, gap = row.length > 10 ? 7 : 10;
     const boxes = row.map(([id, first, second], i) => {
       const x = side + i * slot + gap / 2, w = slot - gap, y = rowY[r], kind = rowKind ?? mapKind[id];
-      at[id] = {cx: x + w / 2, top: y, bottom: y + nodeH, kind};
+      at[id] = {cx: x + w / 2, top: y, bottom: y + nodeH, kind, layer: layers[r], name: full[id] ?? first, sub: full[id] ? '' : second ?? ''};
       const text = second ? `<text x="${(x + w / 2).toFixed(1)}" y="${y + 18}" text-anchor="middle">${e(first)}</text><text class="sub" x="${(x + w / 2).toFixed(1)}" y="${y + 33}" text-anchor="middle">${e(second)}</text>`
         : `<text x="${(x + w / 2).toFixed(1)}" y="${y + 26}" text-anchor="middle">${e(first)}</text>`;
-      return `<g class="map-node k-${kind}" data-node="${id}"><title>${e([first, second].filter(Boolean).join(' '))}</title><rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${nodeH}" rx="6"/>${text}</g>`;
+      return `<g class="map-node k-${kind}" data-node="${id}" tabindex="0" role="button" aria-pressed="false" aria-label="${e(`${layers[r]}${tr('：', ': ')}${[first, second].filter(Boolean).join(' ')}`)}"><title>${e([first, second].filter(Boolean).join(' '))}</title><rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${nodeH}" rx="6"/>${text}</g>`;
     }).join('');
     return `<text class="map-layer" x="${side}" y="${rowY[r] - 8}">${e(label)}</text>${boxes}`;
   }).join('');
@@ -473,22 +514,58 @@ function cryptoMapFigure() {
     const a = at[from], b = at[to], mid = (a.bottom + b.top) / 2, kind = a.kind === 'use' ? b.kind : a.kind;
     return `<path class="map-edge k-${kind}${planned ? ' planned' : ''}" data-a="${from}" data-b="${to}" d="M${a.cx.toFixed(1)} ${a.bottom}C${a.cx.toFixed(1)} ${mid} ${b.cx.toFixed(1)} ${mid} ${b.cx.toFixed(1)} ${b.top}"/>`;
   }).join('');
+
+  // The panel beside the map: for the chosen box, what uses it, what it rests on, and the pages of this site about it.
+  const model = data ? siteModel(data) : null;
+  const chip = (id, planned) => `<button type="button" class="map-chip k-${at[id].kind}${planned ? ' planned' : ''}" data-node-go="${id}"${planned ? ` title="${e(tr('标准已定，部署刚开始', 'Standardized; deployment underway'))}"` : ''}>${e(at[id].name)}</button>`;
+  const pageLink = ref => {
+    if (ref.startsWith('need:')) return `<a class="map-page" href="${e(url('/choose', {need: ref.slice(5)}))}"><small>${e(tr('按需求', 'By need'))}</small>${e(needLabel(ref.slice(5)))}</a>`;
+    const entry = model?.entry('guide', ref) ?? model?.entry('article', ref);
+    return entry ? `<a class="map-page" href="${e(entry.href)}"><small>${e(kindName(entry))}</small>${e(entry.short)}</a>` : '';
+  };
+  const part = (title, body) => body ? `<div class="map-detail-part"><h4>${e(title)}</h4><div class="map-detail-list">${body}</div></div>` : '';
+  const details = Object.entries(at).map(([id, node]) => {
+    const usedBy = mapEdges.filter(edge => edge.to === id).map(edge => chip(edge.from, edge.planned)).join('');
+    const dependsOn = mapEdges.filter(edge => edge.from === id).map(edge => chip(edge.to, edge.planned)).join('');
+    const pages = (mapPages[id] ?? []).map(pageLink).join('');
+    const kindText = mapKindText[node.kind];
+    return `<section class="map-detail-item" data-detail="${id}" hidden>
+      <p class="map-detail-layer">${e(node.layer)}</p>
+      <h3>${e(node.name)}${node.sub ? `<small>${e(node.sub)}</small>` : ''}</h3>
+      ${kindText ? `<p class="map-detail-kind k-${node.kind}"><i></i>${e(tr(...kindText))}</p>` : ''}
+      ${part(tr('被用于', 'Used by'), usedBy)}${part(tr('依赖', 'Rests on'), dependsOn)}
+      ${pages ? part(tr('站内相关页面', 'Pages on this site'), pages) : `<p class="map-detail-none">${e(tr('站内还没有它的专页。', 'No page on this site yet.'))}</p>`}
+      <button type="button" class="text-button map-detail-clear" data-map-clear>${e(tr('取消选中', 'Clear selection'))}</button>
+    </section>`;
+  }).join('');
+  const guide = `<div class="map-detail-hint" data-map-hint>
+    <h3>${e(tr('怎么读这张图', 'How to read the map'))}</h3>
+    <ul>
+      <li>${e(tr('自上而下四层：用途用到算法，算法的安全性归结为难题，难题背后是数学。', 'Four layers, top to bottom: uses rely on algorithms, whose security reduces to hard problems, which rest on mathematics.'))}</li>
+      <li>${e(tr('连线表示“依赖”；颜色表示量子计算机的影响。', 'An edge means “depends on”; colour shows what a quantum computer changes.'))}</li>
+      <li>${e(tr('点一个方块：固定它的上下游，并在这里列出站内相关页面。', 'Select a box to pin the paths through it and list the related pages here.'))}</li>
+    </ul>
+  </div>`;
   return `<p class="figure-title">${e(tr('用途、算法、难题与数学：自上而下，连线表示“依赖”', 'Uses, Algorithms, Hard Problems & Mathematics: edges denote “depends on”'))}</p>
-  <div class="map-scroll"><svg class="crypto-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${e(tr('四层地图：十种用途连到十三种算法，算法连到七类难题，难题连到九个数学领域', 'Four-layer map: 10 applications linked to 13 algorithms, 7 hard problems, and 9 fields of mathematics'))}">${edges}${nodes}</svg></div>
+  <div class="map-layout">
+    <div class="map-scroll"><svg class="crypto-map" viewBox="0 0 ${W} ${H}" role="group" aria-label="${e(tr('四层地图：十种用途连到十三种算法，算法连到七类难题，难题连到九个数学领域', 'Four-layer map: 10 applications linked to 13 algorithms, 7 hard problems, and 9 fields of mathematics'))}">${edges}${nodes}</svg></div>
+    <aside class="map-detail" data-map-detail aria-live="polite">${guide}${details}</aside>
+  </div>
   <ul class="figure-legend">
     <li><i class="k-sym"></i>${e(tr('对称密码与哈希：量子计算机只给平方根级加速', 'Symmetric & hash: at most Grover square-root speedup'))}</li>
     <li><i class="k-shor"></i>${e(tr('Shor 算法能破的公钥体制与难题', 'Public-key schemes & problems broken by Shor'))}</li>
     <li><i class="k-pq"></i>${e(tr('后量子体制与难题', 'Post-quantum schemes & problems'))}</li>
     <li><i class="k-planned"></i>${e(tr('标准已定，部署刚开始', 'Standardized; deployment underway'))}</li>
   </ul>
-  <p class="figure-note">${e(tr('把指针移到或点按任一方块，只显示经过它的路径；再点一次或点空白处恢复。', 'Hover or click any box to highlight only paths passing through it; click again or on empty space to reset.'))}</p>`;
+  <p class="figure-note">${e(tr('把指针移到任一方块，只显示经过它的路径；点按（或用 Tab 选中后按回车）固定并列出详情；再点一次或点空白处恢复。', 'Hover a box to show only the paths through it; click it (or Tab to it and press Enter) to pin it and list the details; click again or on empty space to reset.'))}</p>`;
 }
 
-// Pointing at (or tapping) a node of the map shows only the paths through it.
+// Pointing at a node of the map shows only the paths through it; selecting one pins it and opens its details.
 function bindCryptoMap(root) {
   const svg = root.querySelector('svg.crypto-map');
   if (!svg) return;
-  const edges = [...svg.querySelectorAll('.map-edge')], up = new Map(), down = new Map();
+  const edges = [...svg.querySelectorAll('.map-edge')], nodes = [...svg.querySelectorAll('.map-node')], up = new Map(), down = new Map();
+  const detail = root.querySelector('[data-map-detail]'), hint = detail?.querySelector('[data-map-hint]'), items = [...(detail?.querySelectorAll('[data-detail]') ?? [])];
   const add = (map, key, value) => (map.get(key) ?? map.set(key, []).get(key)).push(value);
   for (const edge of edges) { add(down, edge.dataset.a, edge.dataset.b); add(up, edge.dataset.b, edge.dataset.a); }
   const reach = (start, next) => { const seen = new Set([start]), stack = [start]; while (stack.length) for (const id of next.get(stack.pop()) ?? []) if (!seen.has(id)) { seen.add(id); stack.push(id); } return seen; };
@@ -496,12 +573,31 @@ function bindCryptoMap(root) {
   const show = id => {
     const lit = id ? new Set([...reach(id, up), ...reach(id, down)]) : new Set();
     svg.classList.toggle('is-focused', Boolean(id));
-    for (const node of svg.querySelectorAll('.map-node')) node.classList.toggle('lit', lit.has(node.dataset.node));
+    for (const node of nodes) node.classList.toggle('lit', lit.has(node.dataset.node));
     for (const edge of edges) edge.classList.toggle('lit', lit.has(edge.dataset.a) && lit.has(edge.dataset.b));
   };
+  const pin = id => {
+    pinned = id; show(id);
+    for (const node of nodes) { node.classList.toggle('pinned', node.dataset.node === id); node.setAttribute('aria-pressed', String(node.dataset.node === id)); }
+    for (const item of items) item.hidden = item.dataset.detail !== id;
+    if (hint) hint.hidden = Boolean(id);
+  };
+  const toggle = node => pin(node && node.dataset.node !== pinned ? node.dataset.node : null);
   svg.addEventListener('pointerover', event => { const node = event.target.closest?.('.map-node'); if (node && !pinned) show(node.dataset.node); });
   svg.addEventListener('pointerleave', () => { if (!pinned) show(null); });
-  svg.addEventListener('click', event => { const node = event.target.closest?.('.map-node'); pinned = node && node.dataset.node !== pinned ? node.dataset.node : null; show(pinned); });
+  svg.addEventListener('focusin', event => { const node = event.target.closest?.('.map-node'); if (node && !pinned) show(node.dataset.node); });
+  svg.addEventListener('focusout', () => { if (!pinned) show(null); });
+  svg.addEventListener('click', event => toggle(event.target.closest?.('.map-node')));
+  svg.addEventListener('keydown', event => {
+    const node = event.target.closest?.('.map-node');
+    if (node && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(node); }
+    else if (event.key === 'Escape' && pinned) pin(null);
+  });
+  detail?.addEventListener('click', event => {
+    const go = event.target.closest?.('[data-node-go]');
+    if (go) pin(go.dataset.nodeGo);
+    else if (event.target.closest?.('[data-map-clear]')) pin(null);
+  });
 }
 
 function quantumSecurityFigure() {

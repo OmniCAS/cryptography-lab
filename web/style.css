@@ -1462,3 +1462,207 @@ button.button[type="submit"]:hover {
   #site-search-form { flex: 1 1 0; min-width: 0; }
   #site-search { width: 100%; min-width: 0; padding-inline: 6px; }
 }
+
+/* ---------- knowledge-map page, groups inside a domain, outline, shortcuts ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Left column: a dot says whether a page is an algorithm page or a topic article; groups get a quiet label. */
+.toc-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: -4px 0 6px; padding: 0 10px; color: var(--muted); font-size: 11.5px; }
+.toc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.toc-dot { flex: none; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.toc-dot.article { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent-2); }
+.book-toc li a { justify-content: flex-start; gap: 9px; }
+.book-toc li a .toc-dot { position: relative; top: -1px; }
+.toc-group { margin: 9px 0 2px; padding: 0 10px; color: var(--muted); font-size: 11.5px; letter-spacing: 0.02em; }
+.book-part > summary + .toc-group { margin-top: 2px; }
+
+/* Right column: a rail that follows the section being read. */
+.book-links a[data-spy] {
+  display: block;
+  padding: 3px 0 3px 11px;
+  border-left: 2px solid var(--line);
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s;
+}
+.book-links a[data-spy]:hover { color: var(--accent); }
+.book-links a[data-spy].current { border-left-color: var(--accent); }
+.book-links li:has(> a[data-spy]) + li { margin-top: 0; }
+.book-links li.level-3:has(> a[data-spy]) { padding-left: 0; }
+.book-links li.level-3 > a[data-spy] { padding-left: 23px; }
+
+/* A jump to a section stops below the sticky top bar (the id is on the section, not on its heading). */
+.ch-section,
+.map-domain-card { scroll-margin-top: 72px; }
+
+/* Quick links under the title of an algorithm page. */
+.chapter-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.chip-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.chip-link:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.chip-link.primary { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+.chip-link.primary:hover { background: color-mix(in srgb, var(--accent) 88%, #000); color: var(--surface); }
+
+/* The map page uses the full width: the four-layer figure with its detail panel, then every page by domain. */
+.page.book-layout.no-toc:has(.map-figure) { max-width: 1360px; }
+.map-section-title { margin: 28px 0 0; font-family: var(--serif); font-size: 20px; line-height: 1.35; scroll-margin-top: 72px; }
+.map-figure { margin-top: 12px; }
+.map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 276px; gap: 18px; align-items: stretch; }
+.map-detail {
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.map-detail h3 { margin: 0 0 6px; font-family: var(--serif); font-size: 18px; line-height: 1.3; }
+.map-detail h3 small { display: block; margin-top: 2px; color: var(--muted); font-family: var(--sans); font-size: 12.5px; font-weight: 400; }
+.map-detail-hint ul { margin: 0; padding-left: 1.2em; color: var(--muted); }
+.map-detail-hint li + li { margin-top: 6px; }
+.map-detail-layer { margin: 0 0 2px; color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; }
+.map-detail-kind { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 12.5px; }
+.map-detail-kind i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.map-detail-kind.k-sym i { background: var(--fig-3); }
+.map-detail-kind.k-shor i { background: var(--fig-2); }
+.map-detail-kind.k-pq i { background: var(--fig-1); }
+.map-detail-part { margin-top: 13px; }
+.map-detail-part h4 { margin: 0 0 6px; color: var(--muted); font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+.map-detail-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.map-chip {
+  padding: 2px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.map-chip:hover { background: var(--surface-2); }
+.map-chip.k-sym { border-color: var(--fig-3); }
+.map-chip.k-shor { border-color: var(--fig-2); }
+.map-chip.k-pq { border-color: var(--fig-1); }
+.map-chip.planned { border-style: dashed; }
+.map-page {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-decoration: none;
+}
+.map-page small { display: block; color: var(--muted); font-size: 11px; }
+.map-page:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.map-detail-none { margin: 13px 0 0; color: var(--muted); font-size: 12.5px; }
+.map-detail-clear { margin-top: 12px; padding: 0; font-size: 12.5px; cursor: pointer; }
+.crypto-map .map-node:focus { outline: none; }
+.crypto-map .map-node:hover rect { stroke-width: 2; }
+.crypto-map .map-node:focus-visible rect { stroke: var(--accent); stroke-width: 2.6; }
+.crypto-map .map-node.pinned rect { fill: var(--accent-soft); stroke-width: 2.6; }
+
+.map-domain-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
+.map-domain-grid section.map-domain-card.span { grid-column: 1 / -1; }
+.map-groups { display: grid; gap: 10px 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.map-group-title { margin: 0 0 2px; padding: 0 8px; color: var(--muted); font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 0.03em; }
+.map-groups .map-entries { padding-top: 0; border-top: 0; }
+.map-domain-card.span .map-groups { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 18px; }
+
+/* Domain page: one heading per group of pages. */
+.domain-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 30px 0 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--serif);
+  font-size: 19px;
+}
+.domain-group small { color: var(--muted); font-family: var(--sans); font-size: 12.5px; font-weight: 400; }
+.domain-group + .guide-card-grid { margin-top: 14px; }
+
+.home-about p + p { margin-top: 10px; color: var(--muted); font-size: 14.5px; }
+
+/* "/" focuses the search box. */
+#site-search-form { position: relative; display: flex; }
+.search-key {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font: 11px/1.6 var(--mono);
+  pointer-events: none;
+}
+#site-search-form:focus-within .search-key,
+#site-search:not(:placeholder-shown) ~ .search-key { display: none; }
+
+.to-top {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 15;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition: opacity 0.2s, transform 0.2s, visibility 0.2s, border-color 0.15s, color 0.15s;
+}
+.to-top.is-visible { opacity: 1; visibility: visible; transform: none; }
+.to-top:hover { border-color: var(--accent); color: var(--accent); }
+
+@media (max-width: 1100px) {
+  .map-layout { grid-template-columns: minmax(0, 1fr); }
+  .map-domain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .map-domain-card.span .map-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px), (hover: none) {
+  .search-key { display: none; }
+}
+@media (max-width: 700px) {
+  .map-domain-grid,
+  .map-domain-card.span .map-groups { grid-template-columns: minmax(0, 1fr); }
+  .to-top { right: 14px; bottom: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .to-top { transition: none; }
+}
+@media print {
+  .to-top,
+  .chapter-actions,
+  .search-key { display: none !important; }
+}
+@media (max-width: 480px) {
+  /* Room for the search box; the repository link stays on the home page and in the footer. */
+  .tools .github-link { display: none; }
+}

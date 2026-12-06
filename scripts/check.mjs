@@ -32,6 +32,11 @@ function checkLocale(locale, tag) {
   for (const domain of locale.handbook.chapters) {
     assert.ok(domain.id && domain.title && domain.question && domain.items.length >= 2, `[${tag}] map: domain ${domain.id} needs a title, a question and >= 2 pages`);
     for (const ref of domain.items) { const guide = locale.guides.find(item => item.id === ref); if (guide) assert.equal(guide.chapter, domain.id, `[${tag}] ${ref}: placed in ${domain.id} but says ${guide.chapter}`); }
+    // Optional groups split the pages of a domain into titled runs, in the same order.
+    if (domain.groups) {
+      assert.ok(domain.groups.every(group => group.title && group.items.length), `[${tag}] map: every group of ${domain.id} needs a title and pages`);
+      assert.deepEqual(domain.groups.flatMap(group => group.items), domain.items, `[${tag}] map: the groups of ${domain.id} must list its pages once, in order`);
+    }
   }
 
   // Algorithm pages: every section is there; the example has steps; code, lab and needs exist.
@@ -87,6 +92,7 @@ const enIds = checkLocale(data.en, 'en');
 assert.deepEqual(enIds.articleIds, zhIds.articleIds, 'EN and ZH article IDs must match');
 assert.deepEqual(enIds.guideIds, zhIds.guideIds, 'EN and ZH guide IDs must match');
 assert.deepEqual(data.en.handbook.chapters.map(c => [c.id, c.items]), data.handbook.chapters.map(c => [c.id, c.items]), 'EN and ZH domains/items must match');
+assert.deepEqual(data.en.handbook.chapters.map(c => (c.groups ?? []).map(g => g.items)), data.handbook.chapters.map(c => (c.groups ?? []).map(g => g.items)), 'EN and ZH groups must hold the same pages');
 
 // The output is the site and nothing else.
 assert.ok(!/\/Users\/|\/home\/|file:\/\//.test(JSON.stringify(data)), 'private filesystem path in the site data');

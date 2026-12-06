@@ -133,6 +133,55 @@ for (const targetLang of ['zh', 'en']) {
   }));
 }
 
+for (const targetLang of ['zh', 'en']) {
+  test(`[${targetLang}] 领域内分组：左栏、地图卡片与领域页按组列出每一页`, () => withLocale(targetLang, ({data, site, draw}) => {
+    const titles = data.handbook.chapters.flatMap(chapter => (chapter.groups ?? []).map(group => group.title));
+    assert.ok(titles.length >= 4);
+    for (const domain of site.domains) assert.deepEqual(domain.groups.flatMap(group => group.entries), domain.entries, domain.id);
+    const doc = draw('map', mapHTML(site, data));
+    assert.deepEqual([...doc.querySelectorAll('.book-left .toc-group')].map(node => node.textContent), titles);
+    assert.deepEqual([...doc.querySelectorAll('.book-contents .map-group-title')].map(node => node.textContent), titles);
+    assert.equal(doc.querySelectorAll('.book-left li .toc-dot').length, site.entries.length);
+    assert.equal(doc.querySelectorAll('.book-left .map-kind').length, 0, 'the left column marks page kinds with dots, not pills');
+    const frontier = site.domain('frontier'), page = draw(frontier, domainHTML(site, data, frontier));
+    assert.deepEqual([...page.querySelectorAll('.domain-group span')].map(node => node.textContent), frontier.groups.map(group => group.title));
+  }));
+
+  test(`[${targetLang}] 四层图：选中一个方块后列出上下游与站内页面`, () => withLocale(targetLang, ({data, site, draw, checkLinks}) => {
+    const doc = draw('map', mapHTML(site, data), {noToc: true}); renderFigures(doc, data);
+    assert.equal(doc.querySelector('.book-left'), null, 'the map page has no left column');
+    assert.equal(doc.querySelectorAll('[data-map-detail] [data-detail]').length, 39);
+    checkLinks(doc, 'map figure');
+    const svg = doc.querySelector('svg.crypto-map'), visible = () => [...doc.querySelectorAll('[data-detail]:not([hidden])')].map(node => node.dataset.detail);
+    const click = node => node.dispatchEvent(new doc.defaultView.MouseEvent('click', {bubbles: true}));
+    assert.deepEqual(visible(), []);
+    click(svg.querySelector('[data-node="rsa"]'));
+    assert.deepEqual(visible(), ['rsa']);
+    assert.ok(doc.querySelector('[data-map-hint]').hidden);
+    const rsa = doc.querySelector('[data-detail="rsa"]');
+    assert.ok(rsa.querySelector('a[href="#/algorithm/rsa"]') && rsa.querySelector('[data-node-go="fac"]') && rsa.querySelector('[data-node-go="tls"]'));
+    assert.equal(svg.querySelector('[data-node="rsa"]').getAttribute('aria-pressed'), 'true');
+    click(rsa.querySelector('[data-node-go="fac"]'));
+    assert.deepEqual(visible(), ['fac']);
+    assert.ok(svg.querySelector('[data-node="fac"]').classList.contains('pinned') && svg.querySelector('[data-node="qc"]').classList.contains('lit'));
+    svg.querySelector('[data-node="aes"]').dispatchEvent(new doc.defaultView.KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+    assert.deepEqual(visible(), ['aes']);
+    click(doc.querySelector('[data-detail="aes"] [data-map-clear]'));
+    assert.deepEqual(visible(), []);
+    assert.ok(!doc.querySelector('[data-map-hint]').hidden && !svg.classList.contains('is-focused'));
+  }));
+
+  test(`[${targetLang}] 算法页：标题下的快捷入口与可跟随的提纲`, () => withLocale(targetLang, ({data, site, draw}) => {
+    for (const guide of data.guides) {
+      const view = guideHTML(site, data, guide.id), doc = draw(view.entry, view.html, {aside: view.aside});
+      const hrefs = [...doc.querySelectorAll('.chapter-actions a')].map(a => a.getAttribute('href'));
+      assert.ok(hrefs.includes(`#/lab?method=${guide.lab}`) && hrefs.includes(`#/algorithm/${guide.id}?section=example`), `${guide.id}: ${hrefs.join(' ')}`);
+      const spied = [...doc.querySelectorAll('.book-right a[data-spy]')].map(a => a.dataset.spy);
+      assert.deepEqual(spied, [...doc.querySelectorAll('.ch-section')].map(node => node.id), guide.id);
+    }
+  }));
+}
+
 test('构建目录只含网站静态文件，不含源码目录页，含 GitHub 与双语切换按钮', async () => {
   const files = await fs.readdir('dist');
   assert.deepEqual(files.sort(), ['app.js', 'assets', 'book.js', 'components.css', 'data.json', 'i18n.js', 'index.html', 'lab-core.js', 'lab.js', 'lib.js', 'style.css']);

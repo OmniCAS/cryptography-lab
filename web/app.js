@@ -56,6 +56,10 @@ function applyChrome() {
   }
   const themeBtn = document.querySelector('#theme');
   if (themeBtn) themeBtn.title = tr('切换明暗', 'Toggle light / dark theme');
+  const searchKey = document.querySelector('.search-key');
+  if (searchKey) searchKey.title = tr('按 / 搜索', 'Press / to search');
+  const toTop = document.querySelector('#to-top');
+  if (toTop) { toTop.title = tr('回到顶部', 'Back to top'); toTop.setAttribute('aria-label', toTop.title); }
   const footerBrand = document.querySelector('#footer-brand');
   if (footerBrand) footerBrand.textContent = tr('OmniCAS · 密码学', 'OmniCAS · Cryptography');
   const footerSister = document.querySelector('#footer-sister');
@@ -89,7 +93,7 @@ const notFound = () => heading(tr('没有这一页', 'Page Not Found'), tr('地�
 function page(path, params) {
   const [, head, id] = path.split('/');
   if (path === '/' || path === '') return {html: homeHTML(site, data), title: '', home: true, nav: ''};
-  if (path === '/map') return {html: mapHTML(site, data), title: tr('知识地图', 'Knowledge Map'), current: 'map', nav: 'map'};
+  if (path === '/map') return {html: mapHTML(site, data), title: tr('知识地图', 'Knowledge Map'), current: 'map', noToc: true, nav: 'map'};
   if (head === 'domain') { const domain = site.domain(id); return domain && {html: domainHTML(site, data, domain), title: domain.title, current: domain, nav: 'map'}; }
   if (head === 'algorithm') { const view = guideHTML(site, data, id); return view && {...view, current: view.entry, nav: 'map'}; }
   if (head === 'read') { const view = articleHTML(site, data, id, params); return view && {...view, current: view.entry, nav: 'map'}; }
@@ -138,6 +142,25 @@ function bindAlgorithmPage() {
   });
 }
 
+/** The outline on the right follows the section being read; the back-to-top button appears on long pages. */
+let scrollFrame = 0;
+function followScroll() {
+  scrollFrame = 0;
+  document.querySelector('#to-top')?.classList.toggle('is-visible', window.scrollY > 900);
+  const links = [...main.querySelectorAll('.book-right a[data-spy]')].filter(link => document.getElementById(link.dataset.spy));
+  if (!links.length) return;
+  let current = null;
+  for (const link of links) if (document.getElementById(link.dataset.spy).getBoundingClientRect().top <= 110) current = link;
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = links.at(-1);
+  for (const link of links) link.classList.toggle('current', link === current);
+  const aside = main.querySelector('.book-right');
+  if (current && aside.scrollHeight > aside.clientHeight) {
+    const item = current.getBoundingClientRect(), box = aside.getBoundingClientRect();
+    if (item.top < box.top || item.bottom > box.bottom) aside.scrollTop += item.top - box.top - box.height / 2;
+  }
+}
+const onScroll = () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(followScroll); };
+
 function render({preserveScroll = false} = {}) {
   applyChrome();
   data = localizedData(rawData);
@@ -153,9 +176,10 @@ function render({preserveScroll = false} = {}) {
   bindFilters(); bindAlgorithmPage(); bindLab(main, params, navigate);
   main.querySelector('form[data-search]')?.addEventListener('submit', event => { event.preventDefault(); navigate('/search', {q: new FormData(event.currentTarget).get('q')}); });
   main.querySelector('.book-left .current')?.scrollIntoView({block: 'nearest'});
-  if (preserveScroll) return;
+  if (preserveScroll) { onScroll(); return; }
   if (params.get('section')) requestAnimationFrame(() => document.getElementById(params.get('section'))?.scrollIntoView({block: 'start'}));
   else if (!params.has('q')) window.scrollTo({top: 0, behavior: 'auto'});
+  onScroll();
 }
 function routeChange() { clearTimeout(filterTimer); if (lastHash === location.hash) return; lastHash = location.hash; if (rawData) render(); }
 
@@ -169,6 +193,26 @@ document.querySelector('#site-search-form')?.addEventListener('submit', event =>
 document.querySelector('#theme')?.addEventListener('click', () => {
   const root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === 'dark' : window.matchMedia?.('(prefers-color-scheme: dark)').matches;
   root.dataset.theme = dark ? 'light' : 'dark'; try { localStorage.setItem('site-theme', root.dataset.theme); } catch {}
+});
+window.addEventListener('scroll', onScroll, {passive: true});
+document.querySelector('#to-top')?.addEventListener('click', () => { window.scrollTo({top: 0, behavior: 'smooth'}); main.focus({preventScroll: true}); });
+// "/" puts the cursor in the search box; Escape leaves it, and closes the map drawer on small screens.
+document.addEventListener('keydown', event => {
+  const box = document.querySelector('#site-search');
+  const typing = event.target.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
+  if (event.key === '/' && box && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) { event.preventDefault(); box.focus(); box.select(); }
+  else if (event.key === 'Escape' && event.target === box) box.blur();
+  else if (event.key === 'Escape') { const open = main.querySelector('.book-layout.toc-open'); if (open) { open.classList.remove('toc-open'); open.querySelector('[data-book-toc]')?.setAttribute('aria-expanded', 'false'); } }
+});
+// Links to a section of the page being read scroll there; the page is not drawn again.
+main.addEventListener('click', event => {
+  const jump = event.target.closest('a[data-spy], a[data-spy-jump]');
+  if (!jump || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const target = document.getElementById(parseRoute(jump.getAttribute('href')).params.get('section') || '');
+  if (!target) return;
+  event.preventDefault();
+  history.replaceState(null, '', jump.getAttribute('href')); lastHash = location.hash;
+  target.scrollIntoView({block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 });
 main.addEventListener('click', event => {
   const layout = main.querySelector('.book-layout'); if (!layout) return;
