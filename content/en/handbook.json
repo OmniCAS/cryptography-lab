@@ -12,6 +12,23 @@
     "cryptography",
     "complexity-p",
     "complexity-bqp"
+   ],
+   "groups": [
+    {
+     "title": "Landscape & Assumptions",
+     "items": [
+      "public-key-landscape",
+      "one-way-functions",
+      "cryptography"
+     ]
+    },
+    {
+     "title": "Computational Complexity",
+     "items": [
+      "complexity-p",
+      "complexity-bqp"
+     ]
+    }
    ]
   },
   {
@@ -36,15 +53,36 @@
     "ecdsa",
     "lamport",
     "lwe"
+   ],
+   "groups": [
+    {
+     "title": "Public-Key Schemes in Use",
+     "items": [
+      "rsa",
+      "diffie-hellman",
+      "elliptic-curves",
+      "ecdsa"
+     ]
+    },
+    {
+     "title": "Post-Quantum Schemes",
+     "items": [
+      "lamport",
+      "lwe"
+     ]
+    }
    ]
   },
   {
    "id": "frontier",
    "title": "Cryptanalysis & 2026 Frontier",
-   "question": "Why generic square-root attacks set parameter floors, plus AI-assisted lattice algorithms, factoring records, quantum resource estimates, and post-quantum migration.",
+   "question": "Why classical and quantum generic attacks (birthday, BSGS, Grover, Shor hidden subgroups) set parameter floors, plus AI-assisted lattice algorithms, factoring records, quantum resource estimates, and post-quantum migration.",
    "items": [
     "bsgs",
     "birthday",
+    "grover",
+    "shor-dlog",
+    "quantum-cryptanalysis",
     "frontier",
     "rsa-status-2026",
     "anthropic-research-methods",
@@ -54,6 +92,42 @@
     "lattice-paper-3",
     "lattice-paper-4",
     "openai-complexity-progress"
+   ],
+   "groups": [
+    {
+     "title": "Generic Attacks & Parameter Floors",
+     "items": [
+      "bsgs",
+      "birthday",
+      "grover",
+      "shor-dlog",
+      "quantum-cryptanalysis"
+     ]
+    },
+    {
+     "title": "State of Play, 2026",
+     "items": [
+      "frontier",
+      "rsa-status-2026"
+     ]
+    },
+    {
+     "title": "Anthropic Lattice Papers",
+     "items": [
+      "anthropic-research-methods",
+      "ai-cryptanalysis-discovery",
+      "lattice-paper-1",
+      "lattice-paper-2",
+      "lattice-paper-3",
+      "lattice-paper-4"
+     ]
+    },
+    {
+     "title": "Complexity Claim Checks",
+     "items": [
+      "openai-complexity-progress"
+     ]
+    }
    ]
   }
  ]

@@ -107,7 +107,7 @@ for (const targetLang of ['zh', 'en']) {
     }
   }));
 
-  test(`[${targetLang}] 图：四层密码学地图与分解纪录图`, () => withLocale(targetLang, ({data, site, draw}) => {
+  test(`[${targetLang}] 图：四层密码学地图、分解纪录图与量子安全强度对照图`, () => withLocale(targetLang, ({data, site, draw}) => {
     const doc = draw('map', mapHTML(site, data)); renderFigures(doc, data);
     const svg = doc.querySelector('svg.crypto-map');
     assert.ok(svg && svg.querySelectorAll('.map-node').length === 39);
@@ -116,9 +116,11 @@ for (const targetLang of ['zh', 'en']) {
     assert.ok(lit.includes('lat') && lit.includes('tls') && !lit.includes('rsa'), lit.join(' '));
     const view = articleHTML(site, data, 'cryptography', new URLSearchParams()), records = draw(view.entry, view.html); renderFigures(records, data);
     assert.equal(records.querySelectorAll('.record-dot').length, data.factoringRecords.records.length);
+    const qview = articleHTML(site, data, 'quantum-cryptanalysis', new URLSearchParams()), qdoc = draw(qview.entry, qview.html); renderFigures(qdoc, data);
+    assert.ok(qdoc.querySelector('[data-figure="quantum-security-matrix"] svg'), 'quantum-security-matrix figure renders');
   }));
 
-  test(`[${targetLang}] 在线实验：全部 12 项默认输入无报错`, () => withLocale(targetLang, ({data}) => {
+  test(`[${targetLang}] 在线实验：全部 14 项默认输入无报错`, () => withLocale(targetLang, ({data}) => {
     for (const method of METHODS) {
       const doc = dom(labHTML(data, new URLSearchParams({method: method.id})));
       bindLab(doc, new URLSearchParams(), () => {});

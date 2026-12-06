@@ -113,6 +113,14 @@
       "summary": "核查 P=BQP 消息、ETH 与精确计数、VP/VNP、量子模拟及公开证据范围。",
       "reviewedAt": "2026-12-05",
       "short": "OpenAI 与复杂性进展"
+    },
+    {
+      "id": "quantum-cryptanalysis",
+      "title": "量子密码分析全景：从 Shor、Grover 到后量子抗性",
+      "path": "docs/book/quantum-cryptanalysis.md",
+      "summary": "系统梳理交换群隐藏子群（Shor / ECDLP / RSA）、Grover 振幅放大与 MAXDEPTH、BHT/CNS 碰撞、Q1/Q2 与 Simon、二面体 HSP 与 Kuperberg、QROM 及 QKD 与 PQC 的工程边界。",
+      "reviewedAt": "2026-12-06",
+      "short": "量子密码分析全景"
     }
   ]
 }

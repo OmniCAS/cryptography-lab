@@ -4,7 +4,7 @@ import hmac as std_hmac
 import random
 import unittest
 
-from cryptolab import aes, birthday, chacha20, dh, dlog, ecc, lamport, lwe, mac, rsa
+from cryptolab import aes, birthday, chacha20, dh, dlog, ecc, grover, lamport, lwe, mac, quantum_dlog, rsa
 from cryptolab.sha256 import sha256
 
 class Symmetric(unittest.TestCase):
@@ -122,6 +122,30 @@ class Others(unittest.TestCase):
         self.assertEqual(pow(2, x, 101), 13)
         for x in (0, 1, 57, 99):
             self.assertEqual(pow(3, dlog.bsgs(3, pow(3, x, 1019), 1019), 1019), pow(3, x, 1019))
+
+    def test_grover_exact_statevector(self):
+        out = grover.simulate(4, 11, steps=6)
+        self.assertEqual(out['size'], 16)
+        self.assertEqual(out['optimal_steps'], 3)
+        self.assertAlmostEqual(out['state_norm'], 1.0, places=12)
+        for row in out['history']:
+            self.assertAlmostEqual(row['target_prob'], row['analytic_prob'], places=12)
+        # Peak at k=3 (~96.13%) and over-rotation at k=4 (~58.17%).
+        self.assertGreater(out['history'][3]['target_prob'], 0.96)
+        self.assertLess(out['history'][4]['target_prob'], 0.60)
+
+    def test_shor_dlog_2d_qft(self):
+        # p=23, g=2 has subgroup order r=11, 2^7 mod 23 = 13.
+        out = quantum_dlog.shor_dlog_2d(2, 13, 23)
+        self.assertEqual(out['order'], 11)
+        self.assertAlmostEqual(out['state_norm'], 1.0, places=11)
+        self.assertEqual(len(out['peaks']), 11)
+        self.assertEqual(out['recovered_x'], 7)
+        self.assertTrue(out['verified'])
+        # Check every nonzero peak satisfies a*7 + b ≡ 0 (mod 11).
+        for pk in out['peaks']:
+            self.assertEqual((pk['a'] * 7 + pk['b']) % 11, 0)
+            self.assertAlmostEqual(pk['prob'], 1.0 / 11.0, places=10)
 
 if __name__ == '__main__':
     unittest.main()

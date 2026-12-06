@@ -138,6 +138,94 @@ export const METHODS = [
       if (!out) return `<p>${e(tr('在次数上限内没有找到。', 'No collision found within the iteration cap.'))}</p>`;
       return kv([[tr('碰撞', 'Collision'), isEn() ? `${out.a} & ${out.b}` : `${out.a} 与 ${out.b}`], [isEn() ? `Leading ${bits} bits` : `前 ${bits} 位`, out.value.toString(16)], [`SHA-256(${out.a})`, C.hex(C.sha256(out.a))], [`SHA-256(${out.b})`, C.hex(C.sha256(out.b))], [tr('尝试次数', 'Evaluations'), out.tries], [tr('期望 √(πN/2)', 'Expected √(πN/2)'), Math.round(expected)]]);
     }},
+  {id: 'grover', guide: 'grover',
+    title: () => tr('Grover 振幅放大', 'Grover Amplitude Amplification'),
+    note: () => tr('真实演化 N = 2ⁿ 维状态向量（教学小规模 n ≤ 12）：每步先翻转目标相位、再关于均值反射；超过最优步数 k* 后成功概率反而下降（过旋转）。', 'Exact statevector evolution on N = 2ⁿ states (toy n ≤ 12): phase oracle followed by inversion about the mean. Iterating past k* causes over-rotation.'),
+    fields: () => [['qubits', tr('量子比特数 n（2–10）', 'Qubits n (2–10)'), '4'], ['target', tr('标记目标索引 w', 'Marked target w'), '11'], ['steps', tr('模拟总步数（0–40）', 'Total steps (0–40)'), '7']],
+    run(v) {
+      const n = int(v.qubits, tr('量子比特数 n', 'Qubits n'), 2, 10);
+      const size = 1 << n;
+      const target = int(v.target, tr('目标索引 w', 'Target w'), 0, size - 1);
+      const steps = int(v.steps, tr('总步数', 'Steps'), 0, 40);
+      const out = C.groverSimulate(n, target, steps);
+      const W = 620, H = 180, L = 44, R = 16, T = 16, B = 32;
+      const count = out.history.length, stepW = (W - L - R) / Math.max(count, 1);
+      const barW = Math.max(6, Math.min(34, stepW * 0.68));
+      const bars = out.history.map((row, idx) => {
+        const cx = L + (idx + 0.5) * stepW, bh = Math.max(1, row.targetProb * (H - T - B)), y = H - B - bh;
+        const isOpt = row.step === out.optimalSteps;
+        const fill = isOpt ? 'var(--fig-2)' : 'var(--fig-1)';
+        return `<rect x="${(cx - barW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${fill}" opacity="${isOpt ? '0.96' : '0.82'}"><title>k=${row.step}: P=${(row.targetProb * 100).toFixed(2)}%</title></rect>`
+          + (count <= 16 || idx % Math.ceil(count / 12) === 0 || isOpt ? `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="var(--muted)">${row.step}${isOpt ? '*' : ''}</text>` : '');
+      }).join('');
+      const chart = `<div class="figure"><p class="figure-title">${e(isEn() ? `Target measurement probability P(k) = sin²((2k+1)θ) across k = 0..${steps} (* marks optimal k* = ${out.optimalSteps})` : `目标测量概率 P(k) = sin²((2k+1)θ) 随迭代步数 k 的变化（* 标注最优步数 k* = ${out.optimalSteps}）`)}</p>`
+        + `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${e(tr('Grover 成功概率柱状图', 'Grover success probability bar chart'))}">`
+        + `<line x1="${L}" y1="${T}" x2="${W - R}" y2="${T}" class="grid"/><line x1="${L}" y1="${(T + H - B) / 2}" x2="${W - R}" y2="${(T + H - B) / 2}" class="grid"/>`
+        + `<path class="axis" d="M${L} ${T}V${H - B}H${W - R}"/>`
+        + `<text x="${L - 6}" y="${T + 4}" text-anchor="end" font-size="11" fill="var(--muted)">1.0</text>`
+        + `<text x="${L - 6}" y="${(T + H - B) / 2 + 4}" text-anchor="end" font-size="11" fill="var(--muted)">0.5</text>`
+        + `<text x="${L - 6}" y="${H - B + 4}" text-anchor="end" font-size="11" fill="var(--muted)">0</text>`
+        + `${bars}</svg></div>`;
+      return kv([
+        [tr('搜索空间 N = 2ⁿ', 'Search space N = 2ⁿ'), size],
+        [tr('初始角度 θ = arcsin(1/√N)', 'Initial angle θ = arcsin(1/√N)'), `${out.thetaDeg.toFixed(2)}°`],
+        [tr('最优迭代步数 k* ≈ (π/4)√N', 'Optimal steps k* ≈ (π/4)√N'), `${out.optimalSteps} (${(out.optimalProb * 100).toFixed(2)}%)`],
+        [tr('经典随机期望查询次数', 'Classical avg queries (N/2)'), size / 2],
+        [tr('态向量归一化校验 ∑|αᵢ|²', 'Statevector norm ∑|αᵢ|²'), out.stateNorm.toFixed(12)],
+      ])
+        + verdict(Math.abs(out.stateNorm - 1) < 1e-9,
+          isEn() ? `Exact unitary evolution verified; peak probability ${(out.optimalProb * 100).toFixed(2)}% reached at k* = ${out.optimalSteps}` : `严格酉演化核验通过；在 k* = ${out.optimalSteps} 步达到峰值概率 ${(out.optimalProb * 100).toFixed(2)}%`,
+          tr('归一化异常', 'Normalization error'))
+        + chart
+        + table(
+          [tr('步数 k', 'Step k'), tr('目标振幅 α_w', 'Target amp α_w'), tr('非目标振幅 α_⊥', 'Other amp α_⊥'), tr('目标概率 P(k)', 'Target prob P(k)'), tr('平面角度 (2k+1)θ', 'Angle (2k+1)θ')],
+          out.history.slice(0, 18).map(row => [
+            row.step === out.optimalSteps ? `${row.step} ★` : row.step,
+            row.targetAmp.toFixed(5),
+            row.otherAmp.toFixed(5),
+            `${(row.targetProb * 100).toFixed(2)}%`,
+            `${row.angleDeg.toFixed(1)}°`,
+          ]),
+        );
+    }},
+  {id: 'shor-dlog', guide: 'shor-dlog',
+    title: () => tr('Shor 2D-QFT 离散对数', 'Shor 2D-QFT Discrete Log'),
+    note: () => tr('在素数阶子群中对 f(u, v) = gᵘ h⁻ᵛ mod p 直接计算二维复傅里叶振幅（不提前读取私钥 x），观察干涉峰全部落在正交直线 a·x + b ≡ 0 (mod r) 上。', 'Evaluates the exact 2D complex Fourier amplitudes of f(u, v) = gᵘ h⁻ᵛ mod p without reading x, showing all interference peaks concentrate on the orthogonal line a·x + b ≡ 0 (mod r).'),
+    fields: () => [['p', tr('素数 p（含小素阶子群）', 'Prime p (small prime subgroup)'), '23'], ['g', tr('生成元 g（阶 r 为小素数）', 'Generator g (prime order r)'), '2'], ['h', tr('目标 h = gˣ mod p', 'Target h = gˣ mod p'), '13']],
+    run(v) {
+      const p = big(v.p, 'p'), g = big(v.g, 'g'), h = big(v.h, 'h');
+      const out = C.shorDlog2D(g, h, p, 29);
+      const r = out.order;
+      const cell = Math.max(12, Math.min(26, Math.floor(240 / r)));
+      const padL = 36, padT = 22, gridW = r * cell, W = padL + gridW + 24, H = padT + gridW + 34;
+      let cells = '';
+      for (let a = 0; a < r; a++) {
+        for (let b = 0; b < r; b++) {
+          const prob = out.probs[a][b], peak = prob > 1 / (2 * r * r);
+          const x = padL + a * cell, y = padT + (r - 1 - b) * cell;
+          cells += `<rect x="${x}" y="${y}" width="${cell - 1.5}" height="${cell - 1.5}" rx="2" fill="${peak ? (a === 0 ? 'var(--fig-5)' : 'var(--fig-1)') : 'var(--surface-2)'}" opacity="${peak ? '0.92' : '0.55'}"><title>(a=${a}, b=${b}): P=${prob.toFixed(4)}</title></rect>`;
+        }
+      }
+      const gridSvg = `<div class="figure"><p class="figure-title">${e(isEn() ? `2D QFT output distribution P(a, b) on ℤ_${r} × ℤ_${r} — all ${r} nonzero peaks (P = 1/${r}) lie on a·x + b ≡ 0 (mod ${r})` : `ℤ_${r} × ℤ_${r} 上的二维 QFT 测量概率谱 P(a, b) —— 全部 ${r} 个干涉峰（各占 1/${r}）落在正交线 a·x + b ≡ 0 (mod ${r}) 上`)}</p>`
+        + `<svg viewBox="0 0 ${W} ${H}" style="max-width:340px" role="img" aria-label="${e(tr('二维 QFT 离散对数干涉频谱网格', '2D QFT discrete log interference grid'))}">`
+        + `${cells}<text x="${padL + gridW / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">a (0..${r - 1})</text>`
+        + `<text x="12" y="${padT + gridW / 2}" text-anchor="middle" font-size="11" fill="var(--muted)" transform="rotate(-90 12 ${padT + gridW / 2})">b (0..${r - 1})</text></svg></div>`;
+      return kv([
+        [tr('子群阶 r = ord_p(g)', 'Subgroup order r = ord_p(g)'), r],
+        [tr('等价类（纤维）个数', 'Distinct output fibers'), out.fiberCount],
+        [tr('总概率归一化 ∑P(a,b)', 'Probability norm ∑P(a,b)'), out.stateNorm.toFixed(12)],
+        [tr('单次测量有效率 (r−1)/r', 'Single-shot yield (r−1)/r'), `${r - 1}/${r} (${(((r - 1) / r) * 100).toFixed(1)}%)`],
+        [tr('由干涉峰解出 x', 'Recovered exponent x'), out.recoveredX ?? tr('未找到', 'None')],
+      ])
+        + verdict(out.verified,
+          isEn() ? `Verified: ${out.g}^${out.recoveredX} ≡ ${out.h} (mod ${out.p}); every non-zero peak gives x ≡ −b·a⁻¹ (mod ${r})` : `核对通过：${out.g}^${out.recoveredX} ≡ ${out.h} (mod ${out.p})；任意 a ≠ 0 的干涉峰均满足 x ≡ −b·a⁻¹ (mod ${r})`,
+          tr('未恢复离散对数', 'Failed to recover discrete log'))
+        + gridSvg
+        + table(
+          ['a', 'b', tr('概率 P(a, b)', 'Prob P(a, b)'), tr('推算 x = −b·a⁻¹ mod r', 'Candidate x = −b·a⁻¹ mod r')],
+          out.peaks.map(pk => [pk.a, pk.b, pk.prob.toFixed(4), pk.candidateX === null ? tr('退化峰 (a=0，重测)', 'Trivial (a=0, retry)') : pk.candidateX]),
+        );
+    }},
 ];
 
 export function labHTML(data, params) {

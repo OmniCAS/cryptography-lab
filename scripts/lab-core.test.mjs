@@ -42,3 +42,19 @@ test('RSA、离散对数、椭圆曲线、ECDSA、LWE 与生日碰撞', () => {
   const c = lab.birthday(16);
   assert.notEqual(c.a, c.b); assert.equal(lab.sha256Int(c.a) >> 240n, lab.sha256Int(c.b) >> 240n);
 });
+
+test('Grover 状态向量演化与 Shor 2D-QFT 离散对数', () => {
+  const g = lab.groverSimulate(4, 11, 6);
+  assert.equal(g.optimalSteps, 3);
+  assert.ok(Math.abs(g.stateNorm - 1) < 1e-12);
+  for (const row of g.history) assert.ok(Math.abs(row.targetProb - row.analyticProb) < 1e-12);
+  assert.ok(g.history[3].targetProb > 0.96 && g.history[4].targetProb < 0.60);
+
+  const d = lab.shorDlog2D(2n, 13n, 23n);
+  assert.equal(d.order, 11);
+  assert.equal(d.recoveredX, 7);
+  assert.equal(d.verified, true);
+  assert.equal(d.peaks.length, 11);
+  assert.ok(Math.abs(d.stateNorm - 1) < 1e-11);
+  for (const pk of d.peaks) assert.equal((pk.a * 7 + pk.b) % 11, 0);
+});

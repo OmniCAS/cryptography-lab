@@ -215,3 +215,124 @@ export function birthday(bits, prefix = 'msg-', limit = 1 << 22) {
   }
   return null;
 }
+
+/* ---------- Grover's search (exact real statevector, n <= 12) ---------- */
+export function groverOptimalSteps(size, markedCount = 1) {
+  if (!Number.isInteger(size) || size < 2) throw Error('搜索空间大小 N 至少为 2');
+  if (!Number.isInteger(markedCount) || markedCount < 1 || markedCount >= size) throw Error('目标个数 M 要满足 1 ≤ M < N');
+  const theta = Math.asin(Math.sqrt(markedCount / size));
+  return Math.max(1, Math.round(Math.PI / (4 * theta) - 0.5));
+}
+
+export function groverSimulate(nQubits, target, steps = null) {
+  if (!Number.isInteger(nQubits) || nQubits < 2 || nQubits > 12) throw Error('量子比特数 n 要在 2 到 12 之间');
+  const size = 1 << nQubits;
+  if (!Number.isInteger(target) || target < 0 || target >= size) throw Error(`目标索引要在 0 到 ${size - 1} 之间`);
+  const optimalSteps = groverOptimalSteps(size, 1);
+  const stepsRun = steps === null ? Math.min(48, Math.max(optimalSteps + 3, 6)) : steps;
+  if (!Number.isInteger(stepsRun) || stepsRun < 0 || stepsRun > 64) throw Error('迭代步数要在 0 到 64 之间');
+  const theta = Math.asin(1 / Math.sqrt(size));
+  const amp = new Float64Array(size).fill(1 / Math.sqrt(size));
+  const otherIdx = target === 0 ? 1 : 0;
+  const history = [];
+  const record = step => {
+    const targetAmp = amp[target], otherAmp = amp[otherIdx];
+    const targetProb = targetAmp * targetAmp;
+    const analyticProb = Math.sin((2 * step + 1) * theta) ** 2;
+    history.push({step, targetAmp, otherAmp, targetProb, analyticProb, angleDeg: ((2 * step + 1) * theta * 180) / Math.PI});
+  };
+  record(0);
+  for (let k = 1; k <= stepsRun; k++) {
+    amp[target] = -amp[target];
+    let sum = 0;
+    for (let i = 0; i < size; i++) sum += amp[i];
+    const twoMean = (2 * sum) / size;
+    for (let i = 0; i < size; i++) amp[i] = twoMean - amp[i];
+    record(k);
+  }
+  let stateNorm = 0;
+  for (let i = 0; i < size; i++) stateNorm += amp[i] * amp[i];
+  return {
+    nQubits, size, target, thetaRad: theta, thetaDeg: (theta * 180) / Math.PI,
+    optimalSteps, stepsRun, stateNorm,
+    finalProb: history.at(-1).targetProb,
+    optimalProb: Math.sin((2 * optimalSteps + 1) * theta) ** 2,
+    history,
+  };
+}
+
+/* ---------- Shor 2D QFT discrete logarithm (exact small prime subgroup order r <= 29) ---------- */
+export function subgroupOrder(g, p) {
+  const gp = mod(g, p);
+  if (p < 5n || !isProbablePrime(p)) throw Error('p 必须是 ≥ 5 的素数');
+  if (gp <= 1n) throw Error('底 g 要满足 1 < g < p');
+  let cur = gp;
+  for (let k = 1n; k < p; k++) {
+    if (cur === 1n) return Number(k);
+    cur = (cur * gp) % p;
+  }
+  throw Error('无法确定群阶');
+}
+
+export function shorDlog2D(g, h, p, maxOrder = 29) {
+  if (p < 5n || !isProbablePrime(p)) throw Error('p 必须是 ≥ 5 的素数');
+  const gp = mod(g, p), hp = mod(h, p);
+  if (gp <= 1n || hp === 0n) throw Error('要求 1 < g < p 且 h ≢ 0 (mod p)');
+  const r = subgroupOrder(gp, p);
+  if (r < 3 || r > maxOrder || !isProbablePrime(BigInt(r))) {
+    throw Error(`g 生成的子群阶 r = ${r} 须为 3 到 ${maxOrder} 之间的素数`);
+  }
+  if (powmod(hp, BigInt(r), p) !== 1n) throw Error(`h = ${hp} 不在 g 生成的 ${r} 阶子群中`);
+
+  const hInv = inverse(hp, p);
+  const gPow = Array.from({length: r}, (_, u) => powmod(gp, BigInt(u), p));
+  const hInvPow = Array.from({length: r}, (_, v) => powmod(hInv, BigInt(v), p));
+  const fibers = new Map();
+  for (let u = 0; u < r; u++) {
+    for (let v = 0; v < r; v++) {
+      const y = (gPow[u] * hInvPow[v]) % p;
+      const list = fibers.get(y);
+      if (list) list.push([u, v]); else fibers.set(y, [[u, v]]);
+    }
+  }
+
+  const omega = (2 * Math.PI) / r, invR4 = 1 / (r ** 4);
+  const probs = Array.from({length: r}, () => new Float64Array(r));
+  let stateNorm = 0;
+  for (let a = 0; a < r; a++) {
+    for (let b = 0; b < r; b++) {
+      let total = 0;
+      for (const pairs of fibers.values()) {
+        let re = 0, im = 0;
+        for (const [u, v] of pairs) {
+          const ang = omega * ((a * u + b * v) % r);
+          re += Math.cos(ang);
+          im += Math.sin(ang);
+        }
+        total += re * re + im * im;
+      }
+      const prob = total * invR4;
+      probs[a][b] = prob;
+      stateNorm += prob;
+    }
+  }
+
+  const peaks = [];
+  const rBig = BigInt(r);
+  for (let a = 0; a < r; a++) {
+    for (let b = 0; b < r; b++) {
+      if (probs[a][b] > 1 / (2 * r * r)) {
+        const candidateX = a === 0 ? null : Number(mod(-BigInt(b) * inverse(BigInt(a), rBig), rBig));
+        peaks.push({a, b, prob: probs[a][b], candidateX});
+      }
+    }
+  }
+  let recoveredX = null;
+  for (const peak of peaks) {
+    if (peak.candidateX !== null && powmod(gp, BigInt(peak.candidateX), p) === hp) {
+      recoveredX = peak.candidateX;
+      break;
+    }
+  }
+  return {p, g: gp, h: hp, order: r, fiberCount: fibers.size, stateNorm, probs, peaks, recoveredX, verified: recoveredX !== null && powmod(gp, BigInt(recoveredX), p) === hp};
+}

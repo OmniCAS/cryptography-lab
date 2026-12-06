@@ -113,6 +113,14 @@
    "summary": "Checking the P=BQP claim, ETH and exact counting, VP/VNP, quantum simulation and public evidence.",
    "reviewedAt": "2026-12-05",
    "short": "OpenAI Complexity Research"
+  },
+  {
+   "id": "quantum-cryptanalysis",
+   "title": "Quantum Cryptanalysis: From Shor and Grover to Post-Quantum Resistance",
+   "path": "docs/book/en/quantum-cryptanalysis.md",
+   "summary": "Abelian hidden subgroups (Shor, ECDLP, RSA), Grover amplitude amplification & MAXDEPTH, BHT/CNS collisions, Q1/Q2 & Simon, Dihedral HSP & Kuperberg, QROM, and QKD vs. PQC engineering boundaries.",
+   "reviewedAt": "2026-12-06",
+   "short": "Quantum Cryptanalysis"
   }
  ]
 }

@@ -281,6 +281,60 @@ const DIAGRAMS = {
     + svgText(340, 30, tr('23 个人里有两人同一天生日的概率超过一半', 'Among 23 people, a shared birthday occurs with probability > 50%'), 'dg-t'),
     tr('生日界：输出 b 位的函数，约 √(2ᵇ) 次取值就会出现碰撞',
        'Birthday bound: a b-bit output collides after roughly √(2ᵇ) evaluations')),
+  grover: () => {
+    // Exact 2D Hilbert-space plane spanned by |⊥⟩ (horizontal) and |w⟩ (vertical) for N = 16 (θ = 14.48°).
+    const ox = 152, oy = 186, rad = 112;
+    const pt = deg => [ox + rad * Math.cos(deg * Math.PI / 180), oy - rad * Math.sin(deg * Math.PI / 180)];
+    const [sx, sy] = pt(14.48), [ox1, oy1] = pt(-14.48), [g1x, g1y] = pt(43.43), [g2x, g2y] = pt(72.39);
+    return svgWrap(680, 232,
+      `<circle cx="${ox}" cy="${oy}" r="${rad}" fill="none" class="dg-ring" opacity="0.28"/>`
+      + `<line x1="28" y1="${oy}" x2="${ox + rad + 26}" y2="${oy}" class="dg-axis"/>`
+      + `<line x1="${ox}" y1="216" x2="${ox}" y2="${oy - rad - 24}" class="dg-axis"/>`
+      + svgText(ox + rad + 30, oy + 4, '|⊥⟩', 'dg-t', 'start')
+      + svgText(ox, oy - rad - 30, tr('|w⟩（标记目标）', '|w⟩ (marked target)'), 'dg-t')
+      + `<line x1="${ox}" y1="${oy}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" class="dg-arrow" marker-end="url(#dg-arr)"/>`
+      + `<line x1="${ox}" y1="${oy}" x2="${ox1.toFixed(1)}" y2="${oy1.toFixed(1)}" class="dg-dash"/>`
+      + `<line x1="${ox}" y1="${oy}" x2="${g1x.toFixed(1)}" y2="${g1y.toFixed(1)}" class="dg-arrow" marker-end="url(#dg-arr)"/>`
+      + `<line x1="${ox}" y1="${oy}" x2="${g2x.toFixed(1)}" y2="${g2y.toFixed(1)}" class="dg-hi-arc" stroke-width="2.2" marker-end="url(#dg-arr)"/>`
+      + `<path d="M${(ox + 48 * Math.cos(14.48 * Math.PI / 180)).toFixed(1)} ${(oy - 48 * Math.sin(14.48 * Math.PI / 180)).toFixed(1)} A48 48 0 0 0 ${(ox + 48 * Math.cos(43.43 * Math.PI / 180)).toFixed(1)} ${(oy - 48 * Math.sin(43.43 * Math.PI / 180)).toFixed(1)}" fill="none" class="dg-arc"/>`
+      + svgText(sx + 8, sy - 2, '|s⟩ (θ)', 'dg-lbl', 'start')
+      + svgText(ox1 + 8, oy1 + 8, 'O_f|s⟩ (−θ)', 'dg-s', 'start')
+      + svgText(g1x + 8, g1y - 2, 'G|s⟩ (3θ)', 'dg-lbl', 'start')
+      + svgText(g2x + 8, g2y - 4, 'G²|s⟩ (5θ)', 'dg-t', 'start')
+      + svgText(ox + 58, oy - 24, '+2θ', 'dg-lbl', 'start')
+      + svgBox(344, 24, 322, 54, tr('每次迭代 G = D · O_f = 两次反射', 'One iteration G = D · O_f = two reflections'), tr('先关于 |⊥⟩ 反射（翻目标相位），再关于 |s⟩ 反射', 'Reflect across |⊥⟩ (phase flip), then across |s⟩'), 'dg-accent')
+      + svgBox(344, 92, 322, 54, tr('净效果：向 |w⟩ 旋转 2θ，θ = arcsin(1/√N)', 'Net rotation: +2θ toward |w⟩, θ = arcsin(1/√N)'), tr('k* = ⌊(π/4)√N⌋ 步后 sin²((2k*+1)θ) ≈ 1', 'Reaches sin²((2k*+1)θ) ≈ 1 at k* = ⌊(π/4)√N⌋'), 'dg-ok')
+      + svgBox(344, 160, 322, 54, tr('超过 k* 会过旋转；并行 P 台仅加速 √P', 'Past k* over-rotates; P machines speed up by √P'), tr('BBBV 下界证明无结构搜索不可快于 Ω(√N)', 'BBBV lower bound: unstructured search needs Ω(√N)'), 'dg-warn'),
+      tr('Grover 的二维平面几何（以 N = 16、θ = 14.5° 为例）：每次迭代把量子态朝目标 |w⟩ 旋转 2θ',
+         '2D geometry of Grover’s algorithm (N = 16, θ = 14.5°): each iteration rotates the state by 2θ toward |w⟩'));
+  },
+  'shor-dlog': () => {
+    // Exact Z_7 x Z_7 domain subgroup (u - 3v ≡ 0 mod 7) -> 2D QFT orthogonal line (3a + b ≡ 0 mod 7).
+    const r = 7, cell = 20, lx = 34, rx = 382, ty = 34;
+    let leftGrid = '', rightGrid = '';
+    for (let i = 0; i < r; i++) {
+      for (let j = 0; j < r; j++) {
+        const y = ty + (r - 1 - j) * cell;
+        const inCoset = ((i - 3 * j) % r + r) % r === 0;
+        const inDual = ((3 * i + j) % r + r) % r === 0;
+        leftGrid += `<rect x="${lx + i * cell}" y="${y}" width="${cell - 2}" height="${cell - 2}" rx="3" class="${inCoset ? 'dg-box dg-accent' : ''}" fill="${inCoset ? 'var(--fig-1)' : 'var(--surface-2)'}" opacity="${inCoset ? '0.9' : '0.55'}"/>`;
+        rightGrid += `<rect x="${rx + i * cell}" y="${y}" width="${cell - 2}" height="${cell - 2}" rx="3" fill="${inDual ? (i === 0 ? 'var(--fig-5)' : 'var(--fig-2)') : 'var(--surface-2)'}" opacity="${inDual ? '0.92' : '0.55'}"/>`;
+      }
+    }
+    return svgWrap(680, 214,
+      svgText(lx + r * cell / 2, 20, tr('输入平面 (u, v) ∈ ℤ₇×ℤ₇', 'Input grid (u, v) ∈ ℤ₇×ℤ₇'), 'dg-t')
+      + leftGrid
+      + svgText(lx + r * cell / 2, ty + r * cell + 18, tr('同值纤维：u − x·v ≡ const (x = 3)', 'Equal-output fiber: u − x·v ≡ const (x = 3)'), 'dg-s')
+      + svgArrow(lx + r * cell + 18, ty + r * cell / 2, rx - 18, ty + r * cell / 2, 'QFT₇ ⊗ QFT₇')
+      + svgText((lx + r * cell + rx) / 2, ty + r * cell / 2 + 18, tr('相位干涉', 'interference'), 'dg-s')
+      + svgText(rx + r * cell / 2, 20, tr('频率平面 (a, b) ∈ ℤ₇×ℤ₇', 'Frequency grid (a, b) ∈ ℤ₇×ℤ₇'), 'dg-t')
+      + rightGrid
+      + svgText(rx + r * cell / 2, ty + r * cell + 18, tr('非零峰全在 a·x + b ≡ 0 (mod 7)', 'Peaks satisfy a·x + b ≡ 0 (mod 7)'), 'dg-s')
+      + svgBox(538, 46, 134, 114, tr('经典一步求解', '1 classical step'), tr('x ≡ −b·a⁻¹ mod r', 'x ≡ −b·a⁻¹ mod r'), 'dg-ok')
+      + svgArrow(rx + r * cell + 6, ty + r * cell / 2, 538, ty + r * cell / 2),
+      tr('Shor 二维 QFT 求离散对数（r = 7, x = 3）：隐藏子群 H = ⟨(x, 1)⟩ 经二维傅里叶变换变成正交直线 a·x + b ≡ 0 (mod r)',
+         'Shor’s 2D QFT for discrete log (r = 7, x = 3): hidden subgroup H = ⟨(x, 1)⟩ transforms into the orthogonal line a·x + b ≡ 0 (mod r)'));
+  },
 };
 
 export function algorithmDiagramSVG(guide) {
@@ -450,7 +504,54 @@ function bindCryptoMap(root) {
   svg.addEventListener('click', event => { const node = event.target.closest?.('.map-node'); pinned = node && node.dataset.node !== pinned ? node.dataset.node : null; show(pinned); });
 }
 
-const figures = {'rsa-records': recordsFigure, 'crypto-map': cryptoMapFigure};
+function quantumSecurityFigure() {
+  const rows = isEn() ? [
+    {name: 'AES-128 (key search)', classic: 128, quantum: 64, tag: 'Grover √N (depth-limited)', cls: 'sym'},
+    {name: 'AES-256 (key search)', classic: 256, quantum: 128, tag: 'Grover √N → 128-bit safe', cls: 'sym'},
+    {name: 'SHA-256 (collision)', classic: 128, quantum: 102, tag: 'CNS 2^(2n/5) w/ memory', cls: 'sym'},
+    {name: 'RSA-2048 (factoring)', classic: 112, quantum: 12, tag: 'Shor: poly-time (broken)', cls: 'shor'},
+    {name: 'P-256 / X25519 (ECDLP)', classic: 128, quantum: 10, tag: 'Shor 2D-QFT: ~2,330 log. qubits', cls: 'shor'},
+    {name: 'ML-KEM-768 (Mod-LWE)', classic: 182, quantum: 164, tag: 'Core-SVP 0.292β → 0.265β', cls: 'pq'},
+    {name: 'SLH-DSA-128 (hash sig)', classic: 128, quantum: 64, tag: 'Grover on 128-bit target', cls: 'pq'},
+  ] : [
+    {name: 'AES-128（密钥搜索）', classic: 128, quantum: 64, tag: 'Grover √N（受 MAXDEPTH 限制）', cls: 'sym'},
+    {name: 'AES-256（密钥搜索）', classic: 256, quantum: 128, tag: 'Grover √N → 仍具 128 位安全', cls: 'sym'},
+    {name: 'SHA-256（找碰撞）', classic: 128, quantum: 102, tag: 'CNS 2^(2n/5)（含经典存储）', cls: 'sym'},
+    {name: 'RSA-2048（大数分解）', classic: 112, quantum: 12, tag: 'Shor：多项式时间攻破', cls: 'shor'},
+    {name: 'P-256 / X25519（ECDLP）', classic: 128, quantum: 10, tag: 'Shor 2D-QFT：约 2,330 逻辑比特', cls: 'shor'},
+    {name: 'ML-KEM-768（模格 LWE）', classic: 182, quantum: 164, tag: '核心 SVP 0.292β → 0.265β', cls: 'pq'},
+    {name: 'SLH-DSA-128（哈希签名）', classic: 128, quantum: 64, tag: '仅受 Grover 平方根压缩', cls: 'pq'},
+  ];
+  const W = 720, L = 178, R = 216, top = 20, rowH = 38, H = top + rows.length * rowH + 34, maxBits = 256;
+  const barEnd = W - R - 38;
+  const scale = b => (b / maxBits) * (barEnd - L);
+  const grid = [0, 64, 128, 192, 256].map(b => `<path class="grid" d="M${(L + scale(b)).toFixed(1)} ${top - 6}V${H - 28}"/><text x="${(L + scale(b)).toFixed(1)}" y="${H - 12}" text-anchor="middle">${b}</text>`).join('');
+  const bars = rows.map((row, i) => {
+    const y = top + i * rowH;
+    const cw = scale(row.classic), qw = scale(row.quantum);
+    const qCol = row.cls === 'shor' ? 'var(--fig-2)' : row.cls === 'pq' ? 'var(--fig-1)' : 'var(--fig-3)';
+    const qLabel = row.cls === 'shor' ? tr('多项式破', 'poly-time') : `${row.quantum}`;
+    return `<text x="${L - 10}" y="${y + 18}" text-anchor="end" class="dg-t">${e(row.name)}</text>`
+      + `<rect x="${L}" y="${y + 3}" width="${cw.toFixed(1)}" height="11" rx="3" fill="var(--fig-5)" opacity="0.55"/>`
+      + `<text x="${(L + cw + 5).toFixed(1)}" y="${y + 12}" font-size="10.5" fill="var(--muted)">${row.classic}</text>`
+      + `<rect x="${L}" y="${y + 17}" width="${qw.toFixed(1)}" height="11" rx="3" fill="${qCol}" opacity="0.92"/>`
+      + `<text x="${(L + qw + 5).toFixed(1)}" y="${y + 26}" font-size="10.5" fill="${qCol}" font-weight="600">${e(qLabel)}</text>`
+      + `<text x="${W - R}" y="${y + 20}" class="dg-s">${e(row.tag)}</text>`;
+  }).join('');
+  return `<p class="figure-title">${e(tr('经典安全强度 vs. 量子攻击下的有效比特强度（以 log₂ 操作量级对比）', 'Classical vs. Quantum Security Margin (approximate log₂ operations)'))}</p>
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${e(tr('柱状图对比七种密码体制在经典与量子模型下的安全位强度：RSA 与 ECC 被 Shor 多项式击穿，AES/SHA-2 仅受平方根或 2/5 次幂影响，ML-KEM 保持高安全余量', 'Bar chart comparing classical and quantum bit security across seven primitives'))}">
+    ${grid}<path class="axis" d="M${L} ${top - 6}V${H - 28}H${barEnd}"/>${bars}
+  </svg>
+  <ul class="figure-legend">
+    <li><i style="background:var(--fig-5)"></i>${e(tr('上条：经典最优已知攻击（bit）', 'Top bar: best known classical attack (bits)'))}</li>
+    <li><i style="background:var(--fig-3)"></i>${e(tr('下条（蓝）：对称/哈希量子查询下界', 'Bottom (blue): symmetric/hash quantum scaling'))}</li>
+    <li><i style="background:var(--fig-2)"></i>${e(tr('下条（橙）：Shor 多项式时间攻破（条长仅示意低次多项式门量）', 'Bottom (orange): broken in polynomial time by Shor'))}</li>
+    <li><i style="background:var(--fig-1)"></i>${e(tr('下条（绿）：后量子格/哈希体制的量子估计', 'Bottom (green): post-quantum estimate'))}</li>
+  </ul>
+  <p class="figure-note">${e(tr('口径说明：AES/SLH-DSA 的量子列给出不含 MAXDEPTH 深度惩罚的查询阶（计入门深与并行约束后有效安全高于简单减半）；SHA-256 碰撞按 CNS 2^(2n/5) 渐近指数示意（不含大存储成本）；ML-KEM-768 按 FIPS 203 核心 SVP 0.292β / 0.265β 估计；RSA/ECC 在容错 Shor 下落入多项式时间。', 'Notes: AES/SLH-DSA show query-level √N scaling before MAXDEPTH penalties; SHA-256 collision reflects CNS 2^(2n/5) ignoring large classical memory overhead; ML-KEM-768 uses FIPS 203 core-SVP 0.292β / 0.265β estimates; RSA and ECC collapse to polynomial time under fault-tolerant Shor.'))}</p>`;
+}
+
+const figures = {'rsa-records': recordsFigure, 'crypto-map': cryptoMapFigure, 'quantum-security-matrix': quantumSecurityFigure};
 const figureBehaviour = {'crypto-map': bindCryptoMap};
 export const FIGURES = Object.keys(figures);
 

@@ -1001,5 +1001,185 @@
    "https://sweet32.info/"
   ],
   "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "grover",
+  "title": "Grover’s Search & Amplitude Amplification",
+  "chapter": "frontier",
+  "needs": [
+   "analyze"
+  ],
+  "quantum": "n/a",
+  "lab": "grover",
+  "code": [
+   "cryptolab/grover.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "To find a single marked target w satisfying f(w) = 1 inside an unstructured space of N = 2ⁿ candidates, classical search averages N/2 queries. Grover’s algorithm prepares a uniform superposition |s⟩ and repeats two reflections — flipping the phase of |w⟩, then reflecting every amplitude about the mean — rotating the state by 2θ toward |w⟩ per iteration so that measurement succeeds with probability near 1 after roughly (π/4)√N steps.",
+  "math": [
+   {
+    "label": "2D Invariant Subspace and Rotation Angle",
+    "formula": "|s⟩ = cos θ |⊥⟩ + sin θ |w⟩, sin θ = 1/√N; G = (2|s⟩⟨s| − I)·(I − 2|w⟩⟨w|)",
+    "explanation": "Here |w⟩ is the marked basis state and |⊥⟩ is the uniform superposition over the N−1 unmarked states. Composing two reflections produces an exact rotation by 2θ toward |w⟩."
+   },
+   {
+    "label": "Success Probability and Optimal Step Count",
+    "formula": "Gᵏ|s⟩ = cos((2k+1)θ)|⊥⟩ + sin((2k+1)θ)|w⟩; P(k) = sin²((2k+1)θ), k* = ⌊(π/4)√N⌋",
+    "explanation": "Because sin² oscillates, iterating past k* over-rotates the state vector past |w⟩ and reduces the success probability."
+   },
+   {
+    "label": "BBBV Lower Bound and Parallel Scaling",
+    "formula": "Any black-box quantum search needs Ω(√N) queries; P parallel machines only cut time to O(√(N/P))",
+    "explanation": "Grover is asymptotically optimal for unstructured search, and parallelizing across P machines improves wall-clock time only by √P rather than P — softening its real impact under MAXDEPTH limits."
+   }
+  ],
+  "pseudocode": "Algorithm Grover(f, n, k*)\nInput: reversible phase oracle O_f marking unique w ∈ {0,1}ⁿ; iteration count k* = ⌊(π/4)·2^{n/2}⌋\nOutput: n-bit string equal to w with high probability\n\n1. |ψ⟩ ← H^{⊗n}|0⟩^{⊗n} = (1/√N) ∑_{x=0}^{N−1} |x⟩    // uniform superposition\n2. Repeat k* times:\n     a. Phase oracle O_f: |x⟩ ↦ (−1)^{f(x)}|x⟩         // flip target sign\n     b. Diffusion D = 2|s⟩⟨s| − I: a_x ← 2μ − a_x       // inversion about mean μ\n3. Measure |ψ⟩ to obtain candidate w̃; verify classically that f(w̃) = 1",
+  "steps": [
+   {
+    "title": "Prepare Uniform Superposition",
+    "body": "Apply Hadamard gates to n zero qubits so every basis state starts with amplitude 1/√N at angle θ = arcsin(1/√N) from |⊥⟩."
+   },
+   {
+    "title": "Phase Oracle Reflection",
+    "body": "Negate the amplitude of the marked state |w⟩ (reflecting across |⊥⟩) while leaving all other amplitudes unchanged."
+   },
+   {
+    "title": "Diffusion (Inversion About Mean)",
+    "body": "Apply H^{⊗n}(2|0⟩⟨0| − I)H^{⊗n}, mapping each amplitude a_x to 2μ − a_x and boosting the flipped target amplitude."
+   },
+   {
+    "title": "Stop at k* and Measure",
+    "body": "Measure once (2k+1)θ is closest to π/2 and verify classically; extra iterations cause over-rotation."
+   }
+  ],
+  "example": {
+   "input": "n = 4 qubits (N = 16 states), unique marked target w = 11, initial angle θ = arcsin(1/4) ≈ 14.48°, optimal step count k* = 3.",
+   "walkthrough": [
+    "k = 0 (uniform state): every amplitude is 1/4 = 0.25, giving P(0) = 1/16 = 6.25%.",
+    "k = 1: oracle flips target to −0.25, mean becomes μ = (15·0.25 − 0.25)/16 = 0.21875; reflection raises target amplitude to 2μ − (−0.25) = 0.6875, P(1) = 47.27%.",
+    "k = 2: next iteration boosts target amplitude to 0.953125 while unmarked amplitudes shrink to 0.078125, P(2) = 90.84%.",
+    "k = 3 (optimal): target amplitude reaches 0.980469 (unmarked −0.050781), yielding P(3) = 96.13%.",
+    "k = 4 (over-rotation): pushing past 90° to 130.3° drops target amplitude to 0.762695 and P(4) to 58.17%."
+   ],
+   "result": "Reaches 96.13% success probability in 3 oracle calls (versus 8 queries on average classically).",
+   "verification": "Every amplitude matches sin((2k+1)θ) with unit norm ∑|a_x|² = 1; adjust n and step count in the Online Lab to observe full over-rotation waves."
+  },
+  "inputConditions": "Requires compiling the predicate f (e.g. trial encryption against a known plaintext–ciphertext pair) into a clean reversible circuit with uncomputed ancillas; unknown solution counts M require exponential schedule search or quantum counting.",
+  "security": "Reduces brute-force key search and hash preimage queries from O(N) to O(√N), but depth and parallel penalties are steep: under MAXDEPTH bounds AES-128 costs well above 2⁶⁴ classical work, while AES-256 and SHA-256 retain ≥ 128-bit post-quantum margins.",
+  "attacks": [
+   "AES key search: reversible 10/14-round AES Grover oracles (Jaques et al. 2020) require thousands of logical qubits and extreme serial T-depth.",
+   "Hash preimages & lattice sieving subroutines: gives a 2^{128} preimage bound on SHA-256 and trims BKZ core-SVP exponents from 0.292β to ~0.265β.",
+   "No exponential speedup: the BBBV theorem rules out polynomial-time breaks of ideal symmetric ciphers or NP-hard search via unstructured queries."
+  ],
+  "correctness": "Both O_f and D are orthogonal reflections in span{|⊥⟩, |w⟩}; their product is an exact rotation by 2θ, placing the state at angle (2k+1)θ after k steps.",
+  "complexityNote": "Query complexity Θ(√(N/M)) with n index qubits plus oracle workspace. Our in-browser simulator evolves an explicit 2ⁿ classical array for teaching sizes n ≤ 12 only.",
+  "pitfalls": [
+   "Failing to uncompute oracle ancilla qubits entangles garbage with |x⟩ and destroys constructive interference.",
+   "Treating √N as a simple 'half the classical security bits' ignores error-correction latency, oracle T-depth, and the √P parallelization penalty.",
+   "Iterating beyond k* causes over-rotation and actively lowers hit probability."
+  ],
+  "relatedIds": [
+   "aes",
+   "sha-256",
+   "birthday",
+   "shor-dlog"
+  ],
+  "sourceUrls": [
+   "https://arxiv.org/abs/quant-ph/9605043",
+   "https://arxiv.org/abs/quant-ph/9701001",
+   "https://eprint.iacr.org/2019/1497"
+  ],
+  "article": "quantum-cryptanalysis",
+  "reviewedAt": "2026-12-06"
+ },
+ {
+  "id": "shor-dlog",
+  "title": "Shor’s Discrete Log & Hidden Subgroup",
+  "chapter": "frontier",
+  "needs": [
+   "analyze"
+  ],
+  "quantum": "n/a",
+  "lab": "shor-dlog",
+  "code": [
+   "cryptolab/quantum_dlog.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "Given a generator g of order r and a public key h = gˣ in a cyclic group (multiplicative finite field or elliptic curve), define f(u, v) = gᵘ·h⁻ᵛ = g^{u − x·v}. On the 2D grid ℤ_r × ℤ_r this function is constant along lines shifted by (x, 1) — the hidden subgroup H = ⟨(x, 1)⟩. Applying a 2D Quantum Fourier Transform concentrates all constructive interference onto the orthogonal dual line a·x + b ≡ 0 (mod r), so one non-degenerate measurement (a, b) reveals x via a single modular inverse.",
+  "math": [
+   {
+    "label": "2D Periodic Map and Hidden Subgroup",
+    "formula": "f(u, v) = gᵘ·h⁻ᵛ = g^{u − x·v}; f(u + k·x, v + k) = f(u, v), hidden subgroup H = ⟨(x, 1)⟩ ≤ ℤ_r × ℤ_r",
+    "explanation": "Casts discrete logarithm as an Abelian Hidden Subgroup Problem over ℤ_r × ℤ_r; for elliptic curves simply replace gᵘ h⁻ᵛ by scalar point combination uG − vQ."
+   },
+   {
+    "label": "2D QFT Orthogonal Interference Condition",
+    "formula": "∑_{k=0}^{r−1} exp(2πi·k(a·x + b)/r) = r if a·x + b ≡ 0 (mod r), else 0",
+    "explanation": "Only the r frequency pairs (a, b) satisfying a·x + b ≡ 0 (mod r) interfere constructively (probability 1/r each); all other r² − r grid points cancel identically to zero."
+   },
+   {
+    "label": "Classical Extraction and ECC Qubit Advantage",
+    "formula": "Whenever gcd(a, r) = 1, x ≡ −b·a⁻¹ (mod r); 256-bit prime ECDLP needs ≤ 9n + 2⌈log₂ n⌉ + 10 ≈ 2,330 logical qubits",
+    "explanation": "For prime r a single shot succeeds with probability (r−1)/r. Because 256-bit curve coordinates are far narrower than 2048-bit RSA moduli, ECC requires fewer logical qubits than RSA-2048 (Roetteler et al. 2017)."
+   }
+  ],
+  "pseudocode": "Algorithm Shor_DLog(g, h, r)    // g generates cyclic group of order r; find x with gˣ = h\n1. Prepare uniform 2D superposition: (1/r) ∑_{u,v ∈ ℤ_r} |u⟩|v⟩|1⟩\n2. Compute group action reversibly: |u⟩|v⟩|1⟩ ↦ |u⟩|v⟩|gᵘ·h⁻ᵛ⟩\n   // On elliptic curves compute |uG − vQ⟩\n3. Discard (or measure) register 3; apply QFT_r to both register 1 and register 2\n4. Measure frequency pair (a, b) ∈ ℤ_r × ℤ_r\n5. If gcd(a, r) = 1:\n     x ← −b·a⁻¹ mod r\n     if gˣ = h return x\n6. Otherwise retry (failure rate only 1/r for prime r)",
+  "steps": [
+   {
+    "title": "Prepare 2D Uniform Superposition",
+    "body": "Initialize two registers u, v in equal superposition over ℤ_r × ℤ_r."
+   },
+   {
+    "title": "Entangle Group Operation",
+    "body": "Reversibly compute f(u, v) = gᵘ h⁻ᵛ (or uG − vQ on elliptic curves), grouping collinear inputs satisfying u − x·v ≡ c into fibers."
+   },
+   {
+    "title": "Apply 2D QFT",
+    "body": "Fourier-transform both control registers; collinear periodicity interferes constructively strictly along the orthogonal line a·x + b ≡ 0 (mod r)."
+   },
+   {
+    "title": "Recover x by Modular Inverse",
+    "body": "For any measured (a, b) with gcd(a, r) = 1, compute x = −b·a⁻¹ mod r and verify gˣ = h."
+   }
+  ],
+  "example": {
+   "input": "Multiplicative group mod p = 23 with generator g = 2 of prime order r = 11 and public value h = 13 (secret x satisfies 2ˣ ≡ 13 mod 23).",
+   "walkthrough": [
+    "Evaluating f(u, v) = 2ᵘ·13⁻ᵛ mod 23 over all 11 × 11 = 121 pairs partitions the grid into 11 fibers of 11 collinear points each.",
+    "After applying QFT₁₁ ⊗ QFT₁₁, 110 of the 121 frequency bins cancel to probability 0, leaving 11 peaks of probability 1/11 ≈ 9.09%.",
+    "The 11 peaks are (0,0), (1,4), (2,8), (3,1), (4,5), (5,9), (6,2), (7,6), (8,10), (9,3), (10,7).",
+    "Measuring a non-degenerate peak such as (a, b) = (4, 5): 4⁻¹ ≡ 3 (mod 11), so x ≡ −5 · 3 = −15 ≡ 7 (mod 11)."
+   ],
+   "result": "Recovered secret exponent x = 7 (single-shot yield 10/11 = 90.9%).",
+   "verification": "2⁷ = 128 ≡ 13 (mod 23), and every peak satisfies 7a + b ≡ 0 (mod 11)."
+  },
+  "inputConditions": "Works in any finite cyclic Abelian group with efficient reversible group arithmetic (finite-field multiplicative groups, prime and binary elliptic curves); practical circuits use power-of-two QFT approximation plus continued fractions or Ekerå–Håstad short-exponent variants.",
+  "security": "Breaks Diffie–Hellman, DSA, ECDH (X25519), ECDSA, and Ed25519 in polynomial time O((log r)³) gates — driving NIST IR 8547 to deprecate classical public-key algorithms after 2030 and disallow them after 2035.",
+  "attacks": [
+   "Elliptic-curve ECDLP (P-256, secp256k1, X25519): Roetteler et al. (2017) estimate ~2,330 logical qubits; Häner et al. (2020) further optimize Toffoli depth and space.",
+   "Finite-field FFDLP (2048–3072-bit DH): Ekerå–Håstad (2017) trims control-register qubits when exponents are short.",
+   "Ineffective against lattices and hash signatures: ML-KEM and SLH-DSA have no Abelian hidden subgroup structure."
+  ],
+  "correctness": "Within any fiber of constant f(u, v) = y, points take the form (u₀ + k·x, v₀ + k), producing the geometric character sum ∑_k exp(2πi·k(a·x+b)/r), which is nonzero iff r | (a·x + b).",
+  "complexityNote": "Needs O(log r) logical qubits and polynomial reversible group operations; see the sister site int-fac.lookeng.cn for 1D order-finding factoring. Our browser lab evaluates the exact 2D complex DFT classically for small prime orders r ≤ 29 only.",
+  "pitfalls": [
+   "Real quantum circuits do not implement an exact prime-modulus QFT_r; they approximate with 2ᵗ bins, introducing small spectral leakage analogous to 1D Shor.",
+   "A single quantum run returns one random peak (a, b), not the entire line — yet one non-zero peak suffices to solve for x.",
+   "Reversible modular inversion (Kaliski’s algorithm) dominates elliptic-curve circuit depth; classical non-reversible extended Euclid cannot be dropped in directly."
+  ],
+  "relatedIds": [
+   "diffie-hellman",
+   "elliptic-curves",
+   "ecdsa",
+   "bsgs",
+   "grover"
+  ],
+  "sourceUrls": [
+   "https://arxiv.org/abs/quant-ph/9508027",
+   "https://eprint.iacr.org/2017/598",
+   "https://eprint.iacr.org/2020/077"
+  ],
+  "article": "quantum-cryptanalysis",
+  "reviewedAt": "2026-12-06"
  }
 ]

@@ -12,6 +12,23 @@
     "cryptography",
     "complexity-p",
     "complexity-bqp"
+   ],
+   "groups": [
+    {
+     "title": "体制全景与假设",
+     "items": [
+      "public-key-landscape",
+      "one-way-functions",
+      "cryptography"
+     ]
+    },
+    {
+     "title": "计算复杂性",
+     "items": [
+      "complexity-p",
+      "complexity-bqp"
+     ]
+    }
    ]
   },
   {
@@ -36,15 +53,36 @@
     "ecdsa",
     "lamport",
     "lwe"
+   ],
+   "groups": [
+    {
+     "title": "今天在用的公钥体制",
+     "items": [
+      "rsa",
+      "diffie-hellman",
+      "elliptic-curves",
+      "ecdsa"
+     ]
+    },
+    {
+     "title": "后量子体制",
+     "items": [
+      "lamport",
+      "lwe"
+     ]
+    }
    ]
   },
   {
    "id": "frontier",
    "title": "密码分析与 2026 前沿",
-   "question": "通用攻击为什么决定了参数下限；AI 找到的格算法、分解纪录、量子资源估计与后量子迁移现状。",
+   "question": "经典与量子通用攻击（生日、小步大步、Grover、Shor 隐藏子群）为什么决定了参数下限；以及 AI 格算法、分解纪录、量子资源估计与后量子迁移现状。",
    "items": [
     "bsgs",
     "birthday",
+    "grover",
+    "shor-dlog",
+    "quantum-cryptanalysis",
     "frontier",
     "rsa-status-2026",
     "anthropic-research-methods",
@@ -54,6 +92,42 @@
     "lattice-paper-3",
     "lattice-paper-4",
     "openai-complexity-progress"
+   ],
+   "groups": [
+    {
+     "title": "通用攻击与参数下限",
+     "items": [
+      "bsgs",
+      "birthday",
+      "grover",
+      "shor-dlog",
+      "quantum-cryptanalysis"
+     ]
+    },
+    {
+     "title": "2026 年的现状",
+     "items": [
+      "frontier",
+      "rsa-status-2026"
+     ]
+    },
+    {
+     "title": "Anthropic 格论文精读",
+     "items": [
+      "anthropic-research-methods",
+      "ai-cryptanalysis-discovery",
+      "lattice-paper-1",
+      "lattice-paper-2",
+      "lattice-paper-3",
+      "lattice-paper-4"
+     ]
+    },
+    {
+     "title": "复杂性消息核查",
+     "items": [
+      "openai-complexity-progress"
+     ]
+    }
    ]
   }
  ]
