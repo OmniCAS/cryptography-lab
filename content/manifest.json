@@ -19,6 +19,14 @@
       "short": "单向函数"
     },
     {
+      "id": "security-definitions",
+      "title": "安全定义与证明模型",
+      "path": "docs/book/security-definitions.md",
+      "summary": "对手、游戏与优势；加密的 IND-CPA 与 IND-CCA、认证加密的密文完整性、签名与消息认证码的 EUF-CMA、哈希的抗原像与抗碰撞，各附伪代码与一张对照表；归约证明了什么、没有证明什么；标准模型、随机预言机模型与量子随机预言机模型；具体安全与渐近安全。",
+      "reviewedAt": "2026-12-07",
+      "short": "安全定义"
+    },
+    {
       "id": "rsa-and-factoring",
       "title": "RSA 与分解：它保护什么，现在有多安全",
       "path": "docs/book/rsa-and-factoring.md",

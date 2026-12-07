@@ -165,6 +165,103 @@
   "reviewedAt": "2026-12-02"
  },
  {
+  "id": "aes-gcm",
+  "title": "Authenticated Encryption: AES-GCM & ChaCha20-Poly1305",
+  "chapter": "symmetric",
+  "needs": [
+   "encrypt",
+   "authenticate"
+  ],
+  "quantum": "grover",
+  "lab": "aes-gcm",
+  "code": [
+   "cryptolab/aead.py",
+   "web/lab-core.js"
+  ],
+  "article": "security-definitions",
+  "intuition": "Authenticated encryption (AEAD) does two things at once: it encrypts in counter mode, and a one-time polynomial MAC computes a 128-bit tag over the associated data and the ciphertext; decryption checks the tag first and rejects the whole message, releasing no plaintext, if it is wrong. AES-GCM's MAC, GHASH, evaluates a polynomial at H = AES_K(0^{128}) in the finite field GF(2^{128}); ChaCha20-Poly1305's Poly1305 evaluates one modulo the prime 2^{130} − 5, with a one-time key taken from the ChaCha20 block at counter 0. TLS 1.3, QUIC, SSH and WireGuard all use one of the two.",
+  "math": [
+   {
+    "label": "GHASH and the Tag",
+    "formula": "GHASH_H(A, C) = X_1·H^m ⊕ X_2·H^{m−1} ⊕ … ⊕ X_m·H,  T = E_K(J_0) ⊕ GHASH_H(A, C)",
+    "explanation": "X_1, …, X_m are the blocks of the associated data A and of the ciphertext C, each zero-padded to 16 bytes, followed by one block holding their bit lengths; H = E_K(0^{128}) and J_0 = IV ‖ 0^{31}1. Multiplication is in GF(2^{128}) = GF(2)[x]/(x^{128} + x^{7} + x^{2} + x + 1), where the leftmost bit of a block is the coefficient of x^{0}."
+   },
+   {
+    "label": "Poly1305",
+    "formula": "T = ((c_1·r^q + c_2·r^{q−1} + … + c_q·r) mod (2^{130} − 5) + s) mod 2^{128}",
+    "explanation": "c_i is the i-th 16-byte block of the message with one 1 byte appended, read as a little-endian integer; r is a 128-bit number with 22 bits cleared and s a 128-bit mask. (r, s) come from the ChaCha20 block at counter 0, one pair per nonce, so the key is used only once."
+   },
+   {
+    "label": "Forgery Probability",
+    "formula": "Pr[forgery] ≤ (ℓ + 1)/2^{128} (GHASH, ℓ blocks)",
+    "explanation": "The polynomials of the altered and the original input differ by a polynomial of degree at most ℓ + 1, which vanishes at H for at most that many values. Poly1305's r has only 106 free bits, and its bound is 2^{−106} times the number of 16-byte blocks times a small constant. These are per-attempt probabilities: q attempts multiply them by q, and a tag truncated to t bits gives at least 2^{−t}."
+   }
+  ],
+  "pseudocode": "Algorithm AES-GCM-Encrypt(K, IV, P, A)        // IV of 96 bits recommended\n1. H ← AES_K(0¹²⁸)\n2. J₀ ← IV ‖ 00000001\n3. For i = 1, 2, …: Cᵢ ← Pᵢ ⊕ AES_K(J₀ + i)    // increment the last 32 bits only\n4. Y ← 0\n   For each zero-padded 16-byte block X of A and of C, and finally X = [bit length of A]₆₄ ‖ [bit length of C]₆₄:\n       Y ← (Y ⊕ X) · H                       // multiplication in GF(2¹²⁸)\n5. T ← AES_K(J₀) ⊕ Y\n6. Return (C, T)\n\nDecryption: recompute T′ first and compare in constant time; if T′ ≠ T, reject and release no plaintext\n\nAlgorithm ChaCha20-Poly1305-Encrypt(K, N, P, A)\n1. (r, s) ← first 32 bytes of ChaCha20(K, counter 0, N); clear 22 bits of r\n2. C ← P ⊕ ChaCha20 key stream (counter from 1)\n3. m ← A zero-padded ‖ C zero-padded ‖ [byte length of A]₆₄ ‖ [byte length of C]₆₄    // little-endian\n4. acc ← 0; for each 16-byte block c of m: acc ← (acc + (c ‖ 01)) · r mod (2¹³⁰ − 5)\n5. T ← (acc + s) mod 2¹²⁸\n6. Return (C, T)",
+  "steps": [
+   {
+    "title": "Derive the MAC Key",
+    "body": "GCM's H = AES_K(0^{128}) depends on the key only; Poly1305's (r, s) is taken from the ChaCha20 block at counter 0 and changes with the nonce."
+   },
+   {
+    "title": "Counter-Mode Encryption",
+    "body": "Generate key stream from J_0 + 1 (or counter 1) on and XOR it with the plaintext to get the ciphertext."
+   },
+   {
+    "title": "Polynomial Authentication",
+    "body": "Take the associated data, the ciphertext and the length block as the coefficients of a polynomial and evaluate it at H (or r)."
+   },
+   {
+    "title": "Mask and Output",
+    "body": "Add the one-time mask AES_K(J_0) (or s) to get the 128-bit tag; the receiver checks the tag before decrypting."
+   }
+  ],
+  "example": {
+   "input": "Test Case 2 of the GCM specification: key K and 96-bit IV all zero, plaintext of 16 zero bytes, no associated data.",
+   "walkthrough": [
+    "H = AES_K(0^{128}) = 66e94bd4 ef8a2c3b 884cfa59 ca342b2e.",
+    "J_0 = 0…01; key stream AES_K(J_0 + 1) = 0388dace 60b6a392 f328c2b9 71b2fe78, which is the ciphertext because the plaintext is zero.",
+    "GHASH: Y_1 = C·H, Y_2 = (Y_1 ⊕ length block)·H = f38cbb1a d69223dc c3457ae5 b6b0f885, where the length block is 0^{64} ‖ 128.",
+    "Mask AES_K(J_0) = 58e2fcce fa7e3061 367f1d57 a4e7455a; XOR with GHASH gives the tag.",
+    "Change one bit of the ciphertext and the recomputed tag is entirely different, so decryption rejects it."
+   ],
+   "result": "Ciphertext 0388dace 60b6a392 f328c2b9 71b2fe78, tag ab6e47d4 2cec13bd f53a67b2 1257bddf.",
+   "verification": "Matches Test Case 2 of the GCM specification; the repository tests check Test Cases 1–6 (including 64-bit and 480-bit IVs) and RFC 8439 Sections 2.5.2, 2.6.2 and 2.8.2, verify that altered ciphertexts, tags and associated data are rejected, and show that a repeated nonce lets two tags give H and a forged tag for a new ciphertext."
+  },
+  "inputConditions": "AES-GCM: 128-, 192- or 256-bit key (the code on this site implements AES-128 only), 96-bit IV recommended, never repeated under one key; at most 2^{39} − 256 bits (about 64 GB) per message; with random IVs, at most 2^{32} messages per key. ChaCha20-Poly1305: 256-bit key, 96-bit nonce, at most about 256 GB per message. Associated data is authenticated, not encrypted.",
+  "security": "The key can only be searched for: about 2^{128} for AES-128 and 2^{256} for AES-256 and ChaCha20; Grover halves the exponent, so data that must stay secret for long uses 256-bit keys. Provided nonces never repeat, both meet IND-CCA and ciphertext integrity (INT-CTXT). Per forgery attempt the success probability is about (ℓ + 1)/2^{128} for GHASH and about 2^{−106} times the number of blocks for Poly1305.",
+  "attacks": [
+   "Nonce reuse: if two messages under one key share an IV, the XOR of the ciphertexts is the XOR of the plaintexts; the difference of the two tags is a polynomial with H as a root, and once H is solved, a tag can be forged for any ciphertext. A 2016 scan found HTTPS servers on the Internet that repeated nonces.",
+   "Truncated tags: with GCM tags cut to 32 or 64 bits, forgery chances grow with the message length, and successful forgeries leak information about H; short tags are therefore used only under the conditions of SP 800-38D Appendix C.",
+   "Weak keys: if H happens to lie in a small multiplicative subgroup of GF(2^{128}) (H^{d} = 1 for a small d), GHASH coefficients can be swapped with period d without changing the tag; a random key hits this with negligible probability.",
+   "A repeated nonce in ChaCha20-Poly1305 also leaks the XOR of the plaintexts and uses the one-time Poly1305 key (r, s) twice; two tags then give r and allow forgeries."
+  ],
+  "correctness": "The receiver recomputes the tag with the same key and nonce; if it equals the received tag, XORing the same key stream recovers the plaintext. Encryption and decryption differ by one XOR, and the tag depends only on the public associated data, the ciphertext and the key.",
+  "complexityNote": "GCM costs one AES call and one GF(2^{128}) multiplication per 16 bytes, about 1 cycle per byte on processors with AES and carry-less multiplication instructions. ChaCha20-Poly1305 costs one ChaCha20 block plus four multiplications modulo 2^{130} − 5 per 64 bytes and is faster without such hardware. The Python code on this site multiplies bit by bit, for reading only.",
+  "pitfalls": [
+   "Generate nonces from a counter (TLS 1.3 XORs a fixed IV with the record sequence number); with random 96-bit nonces, encrypt no more than 2^{32} messages per key; if that cannot be guaranteed, use the nonce-misuse-resistant AES-GCM-SIV (RFC 8452).",
+   "Release no plaintext before verification succeeds, and do not stream unverified plaintext to the layer above.",
+   "Compare tags in constant time and use the full 128-bit tag.",
+   "Put data that need not be secret but must not be altered, such as headers, version numbers and sequence numbers, into the associated data."
+  ],
+  "relatedIds": [
+   "aes",
+   "chacha20",
+   "hmac"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/sp/800/38/d/final",
+   "https://www.rfc-editor.org/rfc/rfc8439",
+   "https://www.rfc-editor.org/rfc/rfc5116",
+   "https://www.rfc-editor.org/rfc/rfc8452",
+   "https://www.rfc-editor.org/rfc/rfc8446",
+   "https://cr.yp.to/mac/poly1305-20050329.pdf",
+   "https://eprint.iacr.org/2012/438",
+   "https://eprint.iacr.org/2016/475"
+  ],
+  "reviewedAt": "2026-12-07"
+ },
+ {
   "id": "sha-256",
   "title": "SHA-256",
   "chapter": "symmetric",
@@ -325,6 +422,104 @@
    "https://eprint.iacr.org/2006/043"
   ],
   "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "hkdf",
+  "title": "Key Derivation & Password Hashing: HKDF, PBKDF2 and Memory-Hard Functions",
+  "chapter": "symmetric",
+  "needs": [
+   "key-exchange",
+   "hash"
+  ],
+  "quantum": "grover",
+  "lab": "hkdf",
+  "code": [
+   "cryptolab/kdf.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "The shared secret from a key exchange is hard to guess but is not a uniform bit string: it is a group element and carries the group's structure, while one connection needs several unrelated keys. HKDF works in two steps: HMAC keyed with a salt extracts the secret into a uniform 32-byte pseudorandom key PRK, and PRK is then expanded by a label info into as many keys as needed, with different info giving independent keys. Passwords are different: their entropy is so low that they can be guessed one by one, so password hashing deliberately makes each guess expensive: PBKDF2 iterates HMAC many times, and scrypt and Argon2 also make every guess occupy a large block of memory.",
+  "math": [
+   {
+    "label": "Extract and Expand",
+    "formula": "PRK = HMAC(salt, IKM); T(i) = HMAC(PRK, T(i−1) ‖ info ‖ i), T(0) empty; OKM = first L bytes of T(1) ‖ T(2) ‖ …",
+    "explanation": "i takes one byte, so L ≤ 255 × 32 = 8160 bytes; without a salt, 32 zero bytes are used. With a random salt the extract step acts as a randomness extractor; the expand step only needs HMAC to be a pseudorandom function."
+   },
+   {
+    "label": "PBKDF2",
+    "formula": "T_i = U_1 ⊕ U_2 ⊕ … ⊕ U_c,  U_1 = HMAC(P, S ‖ INT(i)), U_j = HMAC(P, U_{j−1})",
+    "explanation": "P is the password, S the salt, c the iteration count, and INT(i) the block number as 4 big-endian bytes. Each password guess costs c HMACs, as slow for the attacker as for the legitimate user, but uses no memory."
+   },
+   {
+    "label": "Memory Hardness",
+    "formula": "ROMix: V_i = BlockMix^i(B) (0 ≤ i < N), then N times X ← BlockMix(X ⊕ V_j), j = Integerify(X) mod N",
+    "explanation": "This is the core of scrypt. In the second loop the position read from the table depends on the data and is not known in advance; storing the whole table takes 128·r·N bytes. Keeping only 1/k of it costs on average about k/2 extra steps per read, so the product of time and memory stays roughly the same, and special hardware cannot make guesses cheaper by saving memory."
+   }
+  ],
+  "pseudocode": "Algorithm HKDF(IKM, salt, info, L)\n1. If salt is empty: salt ← 32 zero bytes\n2. PRK ← HMAC-SHA-256(salt, IKM)                 // extract\n3. T ← empty; OKM ← empty\n4. For i = 1, 2, …, ⌈L/32⌉:                      // expand, i takes one byte\n       T ← HMAC-SHA-256(PRK, T ‖ info ‖ i)\n       OKM ← OKM ‖ T\n5. Return the first L bytes of OKM\n\nAlgorithm PBKDF2(P, S, c, L)\nFor the output's 32-byte block number i = 1, 2, …:\n    U ← HMAC(P, S ‖ i as 4 big-endian bytes); T ← U\n    Repeat c − 1 times: U ← HMAC(P, U); T ← T ⊕ U\nReturn the first L bytes of the blocks T concatenated\n\nAlgorithm scrypt(P, S, N, r, p, L)                // N a power of two\nB₀ ‖ … ‖ Bₚ₋₁ ← PBKDF2(P, S, 1, p·128·r)\nFor each Bₖ:                                    // ROMix\n    X ← Bₖ\n    For i = 0 … N−1: V[i] ← X; X ← BlockMix(X)     // fill a table of N entries\n    For i = 0 … N−1:\n        j ← little-endian value of the last 64 bytes of X mod N\n        X ← BlockMix(X ⊕ V[j])                     // read at data-dependent positions\n    Bₖ ← X\nReturn PBKDF2(P, B₀ ‖ … ‖ Bₚ₋₁, 1, L)",
+  "steps": [
+   {
+    "title": "Extract",
+    "body": "Compress the input secret with HMAC keyed by the salt into a 32-byte PRK; the salt need not be secret and is best random."
+   },
+   {
+    "title": "Expand",
+    "body": "HMAC T(i−1) ‖ info ‖ i under PRK, chain the blocks and take the first L bytes."
+   },
+   {
+    "title": "Separate by Purpose",
+    "body": "Use a different info for every key (say \"client write key\", \"server write key\"), so that one leaked key does not affect the others."
+   },
+   {
+    "title": "Treat Passwords Apart",
+    "body": "Add a random salt to the password and pass it to PBKDF2, scrypt or Argon2, with parameters set as high as the server can afford."
+   }
+  ],
+  "example": {
+   "input": "Test Case 1 of RFC 5869: IKM is 22 bytes of 0x0b, salt = 000102…0c (13 bytes), info = f0f1…f9 (10 bytes), L = 42.",
+   "walkthrough": [
+    "Extract: PRK = HMAC(salt, IKM) = 07770936 2c2e32df 0ddc3f0d c47bba63 90b6c73b b50f9c31 22ec844a d7c2b3e5.",
+    "Expand block 1: T(1) = HMAC(PRK, info ‖ 01) = 3cb25f25 faacd57a 90434f64 d0362f2a 2d2d0a90 cf1a5a4c 5db02d56 ecc4c5bf.",
+    "Expand block 2: T(2) = HMAC(PRK, T(1) ‖ info ‖ 02), of which only the first 10 bytes 34007208 d5b88718 5865 are kept.",
+    "Change one bit of the last byte of info and about half the bits of the new OKM agree with the old one, as for two independent random keys."
+   ],
+   "result": "OKM = 3cb25f25 faacd57a 90434f64 d0362f2a 2d2d0a90 cf1a5a4c 5db02d56 ecc4c5bf 34007208 d5b88718 5865.",
+   "verification": "Matches RFC 5869 Appendix A.1; the repository tests check A.1–A.3, PBKDF2 against RFC 7914 Section 11 and Python's hashlib.pbkdf2_hmac, and scrypt against the Salsa20/8 vector of RFC 7914 Section 8 and the vector of Section 12."
+  },
+  "inputConditions": "HKDF needs input with enough entropy, such as a Diffie–Hellman result or a random master key; the salt may be public, and info names the purpose, the protocol and the two parties; output is at most 8160 bytes. Password hashing needs a salt of at least 128 random bits (SP 800-132), one per password.",
+  "security": "HKDF output is no stronger than the smaller of the input secret's entropy and 256 bits; when HMAC is a pseudorandom function, keys for different info are independent. A password is as strong as the password itself, and an attack costs the price of one guess times the number of guesses. PBKDF2 makes each guess cost c HMACs, but GPUs and special chips compute many guesses at once; scrypt and Argon2 make each guess occupy a large block of memory, which shrinks that hardware advantage considerably. Grover's algorithm gives quantum computers only a square-root speedup on password guessing.",
+  "attacks": [
+   "Using a Diffie–Hellman result directly as a key: it is not a uniform bit string (an element mod p leaks its quadratic residuosity, and the coordinates of an elliptic-curve point satisfy the curve equation), and it is a single value that several keys would have to share.",
+   "Offline dictionary attacks: with a database of password hashes, try common passwords one by one; without salts, one precomputed table serves for all users at once.",
+   "PBKDF2 parallelized on GPUs and ASICs: each guess uses only a few hundred bytes of memory, so hardware can run many guesses at once, which is exactly the advantage memory-hard functions remove.",
+   "Data-independent memory-hard functions (such as Argon2i) admit better time–memory trade-off attacks than expected; RFC 9106 recommends Argon2id, which combines both kinds of memory access."
+  ],
+  "correctness": "HKDF, PBKDF2 and scrypt are deterministic: the same input gives the same key on both sides. To check a password, recompute with the stored salt and parameters and compare in constant time.",
+  "complexityNote": "HKDF costs one HMAC per 32 output bytes plus one for extraction. PBKDF2 costs c HMACs per 32 output bytes. scrypt performs about 2N BlockMix calls (2r Salsa20/8 cores each) and occupies 128·r·N bytes of memory; Argon2id's parameters m, t and p are memory (KiB), passes and parallelism.",
+  "pitfalls": [
+   "Name the purpose and context in info; never share one derived key between purposes.",
+   "Do not hash passwords with a single SHA-256 or HKDF call: the extract step of HKDF adds no entropy. Use Argon2id (RFC 9106 recommends m = 2 GiB, t = 1, or m = 64 MiB, t = 3 with less memory) or scrypt; if PBKDF2-HMAC-SHA-256 is required, OWASP recommends at least 600,000 iterations.",
+   "Use one random salt per password and store it with the hash; the salt need not be secret.",
+   "Store the parameters (algorithm, salt, iterations or memory) with the hash so they can be raised later without disruption."
+  ],
+  "relatedIds": [
+   "hmac",
+   "sha-256",
+   "diffie-hellman"
+  ],
+  "sourceUrls": [
+   "https://www.rfc-editor.org/rfc/rfc5869",
+   "https://eprint.iacr.org/2010/264",
+   "https://www.rfc-editor.org/rfc/rfc8018",
+   "https://www.rfc-editor.org/rfc/rfc7914",
+   "https://www.rfc-editor.org/rfc/rfc9106",
+   "https://csrc.nist.gov/pubs/sp/800/132/final",
+   "https://csrc.nist.gov/pubs/sp/800/56/c/r2/final",
+   "https://www.tarsnap.com/scrypt/scrypt.pdf",
+   "https://eprint.iacr.org/2016/989",
+   "https://eprint.iacr.org/2016/115",
+   "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+  ],
+  "reviewedAt": "2026-12-07"
  },
  {
   "id": "rsa",

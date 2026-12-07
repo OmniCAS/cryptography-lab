@@ -165,6 +165,103 @@
   "reviewedAt": "2026-12-02"
  },
  {
+  "id": "aes-gcm",
+  "title": "认证加密：AES-GCM 与 ChaCha20-Poly1305",
+  "chapter": "symmetric",
+  "needs": [
+   "encrypt",
+   "authenticate"
+  ],
+  "quantum": "grover",
+  "lab": "aes-gcm",
+  "code": [
+   "cryptolab/aead.py",
+   "web/lab-core.js"
+  ],
+  "article": "security-definitions",
+  "intuition": "认证加密（AEAD）一次做两件事：用计数器模式加密，再用一个一次性的多项式认证码，为关联数据与密文算出 128 位的标签；解密时先验标签，不对就整条拒绝，不输出任何明文。AES-GCM 的认证码 GHASH 在有限域 GF(2^{128}) 里对 H = AES_K(0^{128}) 求多项式的值；ChaCha20-Poly1305 的 Poly1305 在模素数 2^{130} − 5 的整数里求值，一次性密钥取自 ChaCha20 计数器为 0 的那一块。TLS 1.3、QUIC、SSH 与 WireGuard 用的都是这两种之一。",
+  "math": [
+   {
+    "label": "GHASH 与标签",
+    "formula": "GHASH_H(A, C) = X_1·H^m ⊕ X_2·H^{m−1} ⊕ … ⊕ X_m·H，  T = E_K(J_0) ⊕ GHASH_H(A, C)",
+    "explanation": "X_1, …, X_m 依次是关联数据 A、密文 C 补零到 16 字节后的块，最后一块是两者的位长；H = E_K(0^{128})，J_0 = IV ‖ 0^{31}1。乘法在 GF(2^{128}) = GF(2)[x]/(x^{128} + x^{7} + x^{2} + x + 1) 里做，块的最左一位是 x^{0} 的系数。"
+   },
+   {
+    "label": "Poly1305",
+    "formula": "T = ((c_1·r^q + c_2·r^{q−1} + … + c_q·r) mod (2^{130} − 5) + s) mod 2^{128}",
+    "explanation": "c_i 是消息的第 i 个 16 字节块末尾补一个 1 字节后读成的小端整数；r 是清掉 22 位的 128 位数，s 是 128 位的掩码。(r, s) 取自 ChaCha20 在计数器 0 处的块，每个 nonce 一把，所以是一次性的。"
+   },
+   {
+    "label": "伪造的概率",
+    "formula": "Pr[伪造] ≤ (ℓ + 1)/2^{128}（GHASH，ℓ 块）",
+    "explanation": "改动后的输入与原输入给出的多项式之差次数不超过 ℓ + 1，在 H 处为零的点至多这么多。Poly1305 的 r 只有 106 个自由位，界是 2^{−106} 乘以 16 字节块数再乘一个小常数。这是每次尝试的概率：尝试 q 次就乘以 q；标签截到 t 位时至少是 2^{−t}。"
+   }
+  ],
+  "pseudocode": "算法 AES-GCM-加密(K, IV, P, A)        // IV 推荐 96 位\n1. H ← AES_K(0¹²⁸)\n2. J₀ ← IV ‖ 00000001\n3. 对 i = 1, 2, …：Cᵢ ← Pᵢ ⊕ AES_K(J₀ + i)    // 只加最后 32 位\n4. Y ← 0\n   对 A、C 补零后的每个 16 字节块 X，最后是 X = [A 的位长]₆₄ ‖ [C 的位长]₆₄：\n       Y ← (Y ⊕ X) · H                       // GF(2¹²⁸) 里的乘法\n5. T ← AES_K(J₀) ⊕ Y\n6. 返回 (C, T)\n\n解密：先重算 T′ 并用常数时间比较；T′ ≠ T 就拒绝，不输出任何明文\n\n算法 ChaCha20-Poly1305-加密(K, N, P, A)\n1. (r, s) ← ChaCha20(K, 计数器 0, N) 的前 32 字节；r 清掉 22 位\n2. C ← P ⊕ ChaCha20 的密钥流（计数器从 1 开始）\n3. m ← A 补零 ‖ C 补零 ‖ [A 的字节数]₆₄ ‖ [C 的字节数]₆₄    // 小端\n4. acc ← 0；对 m 的每个 16 字节块 c：acc ← (acc + (c ‖ 01)) · r mod (2¹³⁰ − 5)\n5. T ← (acc + s) mod 2¹²⁸\n6. 返回 (C, T)",
+  "steps": [
+   {
+    "title": "导出认证密钥",
+    "body": "GCM 的 H = AES_K(0^{128}) 由密钥决定；Poly1305 的 (r, s) 取 ChaCha20 计数器 0 的块，随 nonce 变。"
+   },
+   {
+    "title": "计数器模式加密",
+    "body": "从 J_0 + 1（或计数器 1）起生成密钥流，与明文异或得到密文。"
+   },
+   {
+    "title": "多项式认证",
+    "body": "关联数据、密文和长度块依次作为多项式的系数，在 H（或 r）处求值。"
+   },
+   {
+    "title": "遮住并输出",
+    "body": "加上一次性的掩码 AES_K(J_0)（或 s）得到 128 位标签；解密方先验标签再解密。"
+   }
+  ],
+  "example": {
+   "input": "GCM 规范的测试用例 2：密钥 K 与 96 位 IV 全为 0，明文是 16 个零字节，没有关联数据。",
+   "walkthrough": [
+    "H = AES_K(0^{128}) = 66e94bd4 ef8a2c3b 884cfa59 ca342b2e。",
+    "J_0 = 0…01；密钥流 AES_K(J_0 + 1) = 0388dace 60b6a392 f328c2b9 71b2fe78，明文全零，所以这就是密文。",
+    "GHASH：Y_1 = C·H，Y_2 = (Y_1 ⊕ 长度块)·H = f38cbb1a d69223dc c3457ae5 b6b0f885，长度块是 0^{64} ‖ 128。",
+    "掩码 AES_K(J_0) = 58e2fcce fa7e3061 367f1d57 a4e7455a，与 GHASH 异或得到标签。",
+    "把密文改动一位，重算的标签完全不同，解密拒绝。"
+   ],
+   "result": "密文 0388dace 60b6a392 f328c2b9 71b2fe78，标签 ab6e47d4 2cec13bd f53a67b2 1257bddf。",
+   "verification": "与 GCM 规范的测试用例 2 一致；仓库测试核对了用例 1–6（含 64 位与 480 位的 IV）、RFC 8439 第 2.5.2、2.6.2、2.8.2 节，检查改动的密文、标签与关联数据都被拒绝，并演示 nonce 重复时由两个标签解出 H、为新密文伪造标签。"
+  },
+  "inputConditions": "AES-GCM：128、192 或 256 位密钥（本站代码只实现 AES-128），IV 推荐 96 位，同一密钥下 IV 绝不重复；一条消息至多 2^{39} − 256 位（约 64 GB）；随机生成 IV 时，一把密钥至多加密 2^{32} 条消息。ChaCha20-Poly1305：256 位密钥，96 位 nonce，一条消息至多约 256 GB。关联数据不加密，只认证。",
+  "security": "密钥只能穷举：AES-128 约 2^{128}，AES-256 与 ChaCha20 约 2^{256}；Grover 把指数减半，所以要长期保密的数据用 256 位密钥。在 nonce 不重复的前提下，两者都满足 IND-CCA 与密文完整性（INT-CTXT）。每次伪造尝试成功的概率：GHASH 约 (ℓ + 1)/2^{128}，Poly1305 约为 2^{−106} 乘以块数。",
+  "attacks": [
+   "nonce 重复：同一密钥下两条消息用了同一个 IV，两份密文的异或就是两份明文的异或；两个标签之差是以 H 为根的多项式，解出 H 后可以为任意密文伪造标签。2016 年的扫描在互联网上找到了重复使用 nonce 的 HTTPS 服务器。",
+   "截短的标签：GCM 的标签截到 32 或 64 位时，伪造的机会随消息长度增加，成功的伪造还会泄露 H 的信息；所以短标签只在 SP 800-38D 附录 C 限定的条件下使用。",
+   "弱密钥：H 恰好落在 GF(2^{128}) 的一个小乘法子群里时（H^{d} = 1，d 很小），GHASH 的系数可以按周期 d 交换而不改变标签；随机密钥碰上的概率可以忽略。",
+   "ChaCha20-Poly1305 的 nonce 重复同样泄露明文的异或，并让一次性的 Poly1305 密钥 (r, s) 用了两次，从两个标签可以解出 r 并伪造。"
+  ],
+  "correctness": "解密方用同一把密钥、同一个 nonce 重算标签；与收到的标签相同，就用同一串密钥流异或回明文。加密与解密只差一次异或，标签只依赖公开的关联数据、密文和密钥。",
+  "complexityNote": "GCM 每 16 字节一次 AES 加一次 GF(2^{128}) 乘法；有 AES 与无进位乘法指令的处理器上约每字节 1 个周期。ChaCha20-Poly1305 每 64 字节一个 ChaCha20 块加四次模 2^{130} − 5 的乘法，没有这些硬件指令时更快。本站的 Python 实现逐位相乘，只为读懂。",
+  "pitfalls": [
+   "nonce 用计数器产生（TLS 1.3 用固定 IV 与记录序号异或）；随机生成 96 位 nonce 时，一把密钥不要加密超过 2^{32} 条消息；做不到时用抗 nonce 误用的 AES-GCM-SIV（RFC 8452）。",
+   "验证通过之前不输出任何明文，也不要把未验证的明文分段交给上层。",
+   "标签用常数时间比较，用完整的 128 位标签。",
+   "报文头、版本号、序号这类不需要保密但不能被改的数据放进关联数据。"
+  ],
+  "relatedIds": [
+   "aes",
+   "chacha20",
+   "hmac"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/sp/800/38/d/final",
+   "https://www.rfc-editor.org/rfc/rfc8439",
+   "https://www.rfc-editor.org/rfc/rfc5116",
+   "https://www.rfc-editor.org/rfc/rfc8452",
+   "https://www.rfc-editor.org/rfc/rfc8446",
+   "https://cr.yp.to/mac/poly1305-20050329.pdf",
+   "https://eprint.iacr.org/2012/438",
+   "https://eprint.iacr.org/2016/475"
+  ],
+  "reviewedAt": "2026-12-07"
+ },
+ {
   "id": "sha-256",
   "title": "SHA-256",
   "chapter": "symmetric",
@@ -325,6 +422,104 @@
    "https://eprint.iacr.org/2006/043"
   ],
   "reviewedAt": "2026-12-02"
+ },
+ {
+  "id": "hkdf",
+  "title": "密钥派生与口令哈希：HKDF、PBKDF2 与内存困难函数",
+  "chapter": "symmetric",
+  "needs": [
+   "key-exchange",
+   "hash"
+  ],
+  "quantum": "grover",
+  "lab": "hkdf",
+  "code": [
+   "cryptolab/kdf.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "密钥交换给出的共享秘密很难猜，但不是均匀的比特串：它是群里的一个元素，带着群的结构；而一条连接需要好几把互不相关的密钥。HKDF 分两步：先以盐为密钥用 HMAC 把秘密提取成 32 字节均匀的伪随机密钥 PRK，再用 PRK 按标签 info 扩展出任意多把密钥，不同的 info 给出互相独立的密钥。口令不同：熵太低，可以逐个去猜，所以口令哈希要故意让每次猜测变贵：PBKDF2 把 HMAC 迭代许多次，scrypt 与 Argon2 还要求每次猜测占用一大块内存。",
+  "math": [
+   {
+    "label": "提取与扩展",
+    "formula": "PRK = HMAC(salt, IKM)；T(i) = HMAC(PRK, T(i−1) ‖ info ‖ i)，T(0) 为空串；OKM = T(1) ‖ T(2) ‖ … 的前 L 字节",
+    "explanation": "i 占一个字节，所以 L ≤ 255 × 32 = 8160 字节；没有盐时用 32 个零字节。盐随机时，提取一步起随机性提取器的作用；扩展一步只要求 HMAC 是伪随机函数。"
+   },
+   {
+    "label": "PBKDF2",
+    "formula": "T_i = U_1 ⊕ U_2 ⊕ … ⊕ U_c，  U_1 = HMAC(P, S ‖ INT(i))，U_j = HMAC(P, U_{j−1})",
+    "explanation": "P 是口令，S 是盐，c 是迭代次数，INT(i) 是 4 字节大端的块号。每猜一个口令要做 c 次 HMAC，对攻击者与对合法用户一样慢，但不占内存。"
+   },
+   {
+    "label": "内存困难",
+    "formula": "ROMix：V_i = BlockMix^i(B)（0 ≤ i < N），再做 N 次 X ← BlockMix(X ⊕ V_j)，j = Integerify(X) mod N",
+    "explanation": "这是 scrypt 的核心。第二轮读表的位置由数据决定，事先不知道；存下整张表要 128·r·N 字节。只存其中 1/k，每次读表平均要多算约 k/2 步，时间与内存的乘积大致不变，所以专用硬件无法靠省内存把每次猜测变便宜。"
+   }
+  ],
+  "pseudocode": "算法 HKDF(IKM, salt, info, L)\n1. 若 salt 为空：salt ← 32 个零字节\n2. PRK ← HMAC-SHA-256(salt, IKM)                 // 提取\n3. T ← 空串；OKM ← 空串\n4. 对 i = 1, 2, …, ⌈L/32⌉：                     // 扩展，i 占一个字节\n       T ← HMAC-SHA-256(PRK, T ‖ info ‖ i)\n       OKM ← OKM ‖ T\n5. 返回 OKM 的前 L 字节\n\n算法 PBKDF2(P, S, c, L)\n对输出的第 i = 1, 2, … 个 32 字节块：\n    U ← HMAC(P, S ‖ i 的 4 字节大端)；T ← U\n    重复 c − 1 次：U ← HMAC(P, U)；T ← T ⊕ U\n返回各块 T 依次连接后的前 L 字节\n\n算法 scrypt(P, S, N, r, p, L)                     // N 是 2 的幂\nB₀ ‖ … ‖ Bₚ₋₁ ← PBKDF2(P, S, 1, p·128·r)\n对每个 Bₖ：                                     // ROMix\n    X ← Bₖ\n    对 i = 0 … N−1：V[i] ← X；X ← BlockMix(X)      // 写满一张 N 项的表\n    对 i = 0 … N−1：\n        j ← X 最后 64 字节的小端值 mod N\n        X ← BlockMix(X ⊕ V[j])                     // 按数据决定的位置读表\n    Bₖ ← X\n返回 PBKDF2(P, B₀ ‖ … ‖ Bₚ₋₁, 1, L)",
+  "steps": [
+   {
+    "title": "提取",
+    "body": "以盐为 HMAC 的密钥压缩输入的秘密，得到 32 字节的 PRK；盐不必保密，最好随机。"
+   },
+   {
+    "title": "扩展",
+    "body": "用 PRK 对 T(i−1) ‖ info ‖ i 做 HMAC，逐块串起来，取前 L 字节。"
+   },
+   {
+    "title": "按用途分开",
+    "body": "每一把密钥用不同的 info（例如“客户端写密钥”“服务器写密钥”），一把泄露不影响其余几把。"
+   },
+   {
+    "title": "口令另算",
+    "body": "口令加上随机的盐，交给 PBKDF2、scrypt 或 Argon2，参数调到服务器能承受的上限。"
+   }
+  ],
+  "example": {
+   "input": "RFC 5869 的测试用例 1：IKM 是 22 个 0x0b 字节，salt = 000102…0c（13 字节），info = f0f1…f9（10 字节），L = 42。",
+   "walkthrough": [
+    "提取：PRK = HMAC(salt, IKM) = 07770936 2c2e32df 0ddc3f0d c47bba63 90b6c73b b50f9c31 22ec844a d7c2b3e5。",
+    "扩展第 1 块：T(1) = HMAC(PRK, info ‖ 01) = 3cb25f25 faacd57a 90434f64 d0362f2a 2d2d0a90 cf1a5a4c 5db02d56 ecc4c5bf。",
+    "扩展第 2 块：T(2) = HMAC(PRK, T(1) ‖ info ‖ 02)，只取前 10 字节 34007208 d5b88718 5865。",
+    "把 info 的最后一个字节改动一位，新的 OKM 与原来相同的位约占一半，与两把独立的随机密钥一样。"
+   ],
+   "result": "OKM = 3cb25f25 faacd57a 90434f64 d0362f2a 2d2d0a90 cf1a5a4c 5db02d56 ecc4c5bf 34007208 d5b88718 5865。",
+   "verification": "与 RFC 5869 附录 A.1 一致；仓库测试核对了 A.1–A.3，PBKDF2 对照 RFC 7914 第 11 节与 Python 标准库的 hashlib.pbkdf2_hmac，scrypt 对照 RFC 7914 第 8 节的 Salsa20/8 与第 12 节的向量。"
+  },
+  "inputConditions": "HKDF 的输入要有足够的熵，例如 Diffie–Hellman 的结果或随机的主密钥；盐可以公开，info 写明用途、协议与双方身份；输出至多 8160 字节。口令哈希的盐至少 128 位、随机生成（SP 800-132），每个口令各用一个。",
+  "security": "HKDF 输出的强度不超过输入秘密的熵与 256 位中较小的一个；HMAC 是伪随机函数时，不同 info 给出的密钥互相独立。口令的强度由口令本身决定，攻击的代价是每次猜测的代价乘以要猜的次数。PBKDF2 让每次猜测做 c 次 HMAC，但 GPU 与专用芯片可以同时算大量猜测；scrypt 与 Argon2 要求每次猜测占用大块内存，硬件的这种优势就小得多。量子计算机上的 Grover 对猜口令只有平方根加速。",
+  "attacks": [
+   "把 Diffie–Hellman 的结果直接当密钥：它不是均匀的比特串（模 p 的元素会泄露二次剩余性，椭圆曲线点的坐标满足曲线方程），而且只有一个值，几把密钥只能共用。",
+   "离线字典攻击：拿到口令哈希库后逐个试常见口令；没有盐时，预先算好的一张表可以同时用于所有用户。",
+   "PBKDF2 在 GPU 与 ASIC 上并行：每次猜测只占几百字节内存，硬件可以同时算大量猜测，这正是内存困难函数要消除的优势。",
+   "数据无关的内存困难函数（如 Argon2i）有比预期更好的时间–内存权衡攻击；RFC 9106 推荐的是兼顾两种访问方式的 Argon2id。"
+  ],
+  "correctness": "HKDF、PBKDF2 与 scrypt 都是确定性的：同样的输入在两边得到同样的密钥。校验口令时用存下的盐与参数重算一遍，再用常数时间比较。",
+  "complexityNote": "HKDF 每 32 字节输出一次 HMAC，再加提取的一次。PBKDF2 每 32 字节输出 c 次 HMAC。scrypt 做约 2N 次 BlockMix（每次 2r 个 Salsa20/8），占用 128·r·N 字节内存；Argon2id 的参数 m、t、p 分别是内存（KiB）、遍数与并行度。",
+  "pitfalls": [
+   "info 里写清用途与上下文；不同用途不共用一把派生出的密钥。",
+   "口令不要只做一次 SHA-256 或 HKDF：HKDF 的提取一步不会增加熵。用 Argon2id（RFC 9106 推荐 m = 2 GiB、t = 1；内存不够时 m = 64 MiB、t = 3），或 scrypt；必须用 PBKDF2-HMAC-SHA-256 时，OWASP 建议至少 60 万次迭代。",
+   "每个口令一个随机的盐，与哈希值存在一起；盐不必保密。",
+   "参数（算法、盐、迭代次数或内存）与哈希值一起保存，以后可以平滑地调高。"
+  ],
+  "relatedIds": [
+   "hmac",
+   "sha-256",
+   "diffie-hellman"
+  ],
+  "sourceUrls": [
+   "https://www.rfc-editor.org/rfc/rfc5869",
+   "https://eprint.iacr.org/2010/264",
+   "https://www.rfc-editor.org/rfc/rfc8018",
+   "https://www.rfc-editor.org/rfc/rfc7914",
+   "https://www.rfc-editor.org/rfc/rfc9106",
+   "https://csrc.nist.gov/pubs/sp/800/132/final",
+   "https://csrc.nist.gov/pubs/sp/800/56/c/r2/final",
+   "https://www.tarsnap.com/scrypt/scrypt.pdf",
+   "https://eprint.iacr.org/2016/989",
+   "https://eprint.iacr.org/2016/115",
+   "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+  ],
+  "reviewedAt": "2026-12-07"
  },
  {
   "id": "rsa",

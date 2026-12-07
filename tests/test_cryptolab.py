@@ -4,7 +4,7 @@ import hmac as std_hmac
 import random
 import unittest
 
-from cryptolab import aes, birthday, chacha20, dh, dlog, ecc, grover, lamport, lwe, mac, quantum_dlog, rsa
+from cryptolab import aead, aes, birthday, chacha20, dh, dlog, ecc, grover, kdf, lamport, lwe, mac, quantum_dlog, rsa
 from cryptolab.sha256 import sha256
 
 class Symmetric(unittest.TestCase):
@@ -33,6 +33,147 @@ class Symmetric(unittest.TestCase):
         ct = chacha20.encrypt(key, 1, bytes.fromhex('000000000000004a00000000'), text)
         self.assertEqual(ct[:16].hex(), '6e2e359a2568f98041ba0728dd0d6981')
         self.assertEqual(chacha20.encrypt(key, 1, bytes.fromhex('000000000000004a00000000'), ct), text)
+
+class AuthenticatedEncryption(unittest.TestCase):
+    """AES-GCM against the test cases of the GCM specification (McGrew–Viega, the vectors behind
+    SP 800-38D) and ChaCha20-Poly1305 against RFC 8439."""
+    K = bytes.fromhex('feffe9928665731c6d6a8f9467308308')
+    P = bytes.fromhex('d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72'
+                      '1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b391aafd255')
+    A = bytes.fromhex('feedfacedeadbeeffeedfacedeadbeefabaddad2')
+    GCM = [  # (key, IV, plaintext, AAD, ciphertext, tag): test cases 1-6 (AES-128)
+        (bytes(16), bytes(12), b'', b'', '', '58e2fccefa7e3061367f1d57a4e7455a'),
+        (bytes(16), bytes(12), bytes(16), b'', '0388dace60b6a392f328c2b971b2fe78', 'ab6e47d42cec13bdf53a67b21257bddf'),
+        (K, bytes.fromhex('cafebabefacedbaddecaf888'), P, b'',
+         '42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091473f5985',
+         '4d5c2af327cd64a62cf35abd2ba6fab4'),
+        (K, bytes.fromhex('cafebabefacedbaddecaf888'), P[:60], A,
+         '42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091',
+         '5bc94fbc3221a5db94fae95ae7121a47'),
+        (K, bytes.fromhex('cafebabefacedbad'), P[:60], A,      # 64-bit IV: J0 comes from GHASH
+         '61353b4c2806934a777ff51fa22a4755699b2a714fcdc6f83766e5f97b6c742373806900e49f24b22b097544d4896b424989b5e1ebac0f07c23f4598',
+         '3612d2e79e3b0785561be14aaca2fccb'),
+        (K, bytes.fromhex('9313225df88406e555909c5aff5269aa6a7a9538534f7da1e4c303d2a318a728'
+                          'c3c0c95156809539fcf0e2429a6b525416aedbf5a0de6a57a637b39b'), P[:60], A,   # 480-bit IV
+         '8ce24998625615b603a033aca13fb894be9112a5c3a211a8ba262a3cca7e2ca701e4a9a4fba43c90ccdcb281d48c7c6fd62875d2aca417034c34aee5',
+         '619cc5aefffe0bfa462af43c1699d050'),
+    ]
+    RFC8439_TEXT = b"Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it."
+
+    def test_gf128_field(self):
+        x = aead.hash_key(self.K)
+        self.assertEqual(hex(x), '0xb83b533708bf535d0aa6e52980d53b78')         # H of test cases 3-6
+        self.assertEqual(aead.gf_mul(x, aead.ONE), x)
+        self.assertEqual(aead.gf_mul(x, aead.gf_inverse(x)), aead.ONE)
+        self.assertEqual(aead.gf_mul(aead.gf_sqrt(x), aead.gf_sqrt(x)), x)
+        y = aead.hash_key(bytes(16))
+        self.assertEqual(aead.gf_mul(x, y), aead.gf_mul(y, x))
+        # GHASH of test case 2: the tag is E_K(J0) xor GHASH, and E_K(J0) is the tag of test case 1.
+        self.assertEqual(hex(aead.ghash(y, b'', bytes.fromhex('0388dace60b6a392f328c2b971b2fe78'))), '0xf38cbb1ad69223dcc3457ae5b6b0f885')
+
+    def test_gcm_specification_vectors(self):
+        for i, (key, iv, p, a, c, t) in enumerate(self.GCM, 1):
+            with self.subTest(case=i):
+                ciphertext, tag = aead.gcm_encrypt(key, iv, p, a)
+                self.assertEqual((ciphertext.hex(), tag.hex()), (c, t))
+                self.assertEqual(aead.gcm_decrypt(key, iv, ciphertext, tag, a), p)
+                self.assertEqual(aead.gcm_decrypt(key, iv, ciphertext, tag[:12], a), p)
+
+    def test_gcm_rejects_forgeries(self):
+        key, iv, p, a, _, _ = self.GCM[3]
+        c, t = aead.gcm_encrypt(key, iv, p, a)
+        flip = lambda data, i: data[:i] + bytes([data[i] ^ 1]) + data[i + 1:]
+        for bad in [(flip(c, 0), t, a), (c, flip(t, 15), a), (c, t, flip(a, 0)), (c[:-1], t, a), (c, t[:8], a)]:
+            with self.assertRaises(ValueError):
+                aead.gcm_decrypt(key, iv, bad[0], bad[1], bad[2])
+        with self.assertRaises(ValueError):
+            aead.gcm_decrypt(key, bytes.fromhex('cafebabefacedbaddecaf889'), c, t, a)
+
+    def test_gcm_nonce_reuse(self):
+        key, iv = bytes(range(16)), bytes.fromhex('000102030405060708090a0b')
+        m1, m2 = b'PAY 0100 TO BOB.', b'PAY 0500 TO EVE.'
+        c1, t1 = aead.gcm_encrypt(key, iv, m1)
+        c2, t2 = aead.gcm_encrypt(key, iv, m2)
+        # The key stream cancels: the XOR of the ciphertexts is the XOR of the plaintexts.
+        self.assertEqual(bytes(x ^ y for x, y in zip(c1, c2)), bytes(x ^ y for x, y in zip(m1, m2)))
+        # The two tags give the hash key H; then any ciphertext under this IV gets a valid tag.
+        h, mask = aead.gcm_nonce_reuse(c1, t1, c2, t2)
+        self.assertEqual(h, aead.hash_key(key))
+        forged = bytes(x ^ y ^ z for x, y, z in zip(c1, m1, b'PAY 9999 TO EVE.'))
+        self.assertEqual(aead.gcm_decrypt(key, iv, forged, aead.gcm_forge(h, mask, forged)), b'PAY 9999 TO EVE.')
+        self.assertEqual(aead.gcm_decrypt(key, iv, b'x', aead.gcm_forge(h, mask, b'x', b'header'), b'header'), bytes([ord('x') ^ c1[0] ^ m1[0]]))
+
+    def test_poly1305_rfc8439(self):
+        key = bytes.fromhex('85d6be7857556d337f4452fe42d506a80103808afb0db2fd4abff6af4149f51b')    # 2.5.2
+        self.assertEqual(aead.poly1305(key, b'Cryptographic Forum Research Group').hex(), 'a8061dc1305136c6c22b8baf0c0127a9')
+        self.assertEqual(aead.poly1305_key(bytes(range(0x80, 0xA0)), bytes.fromhex('000000000001020304050607')).hex(),   # 2.6.2
+                         '8ad5a08b905f81cc815040274ab29471a833b637e3fd0da508dbb8e2fdd1a646')
+
+    def test_chacha20_poly1305_rfc8439(self):
+        key, nonce = bytes(range(0x80, 0xA0)), bytes.fromhex('070000004041424344454647')               # 2.8.2
+        aad = bytes.fromhex('50515253c0c1c2c3c4c5c6c7')
+        c, t = aead.chacha20_poly1305_encrypt(key, nonce, self.RFC8439_TEXT, aad)
+        self.assertEqual(c.hex(), 'd31a8d34648e60db7b86afbc53ef7ec2a4aded51296e08fea9e2b5a736ee62d63dbea45e8ca9671282fafb69da92728b'
+                                  '1a71de0a9e060b2905d6a5b67ecd3b3692ddbd7f2d778b8c9803aee328091b58fab324e4fad675945585808b4831d7bc'
+                                  '3ff4def08e4b7a9de576d26586cec64b6116')
+        self.assertEqual(t.hex(), '1ae10b594f09e26a7e902ecbd0600691')
+        self.assertEqual(aead.chacha20_poly1305_decrypt(key, nonce, c, t, aad), self.RFC8439_TEXT)
+        for bad in [(c[:5] + bytes([c[5] ^ 0x80]) + c[6:], t, aad), (c, t[:-1] + bytes([t[-1] ^ 1]), aad), (c, t, aad[:-1])]:
+            with self.assertRaises(ValueError):
+                aead.chacha20_poly1305_decrypt(key, nonce, *bad)
+        # A repeated nonce repeats the key stream and the one-time Poly1305 key.
+        other = b'x' * len(self.RFC8439_TEXT)
+        c2, _ = aead.chacha20_poly1305_encrypt(key, nonce, other, aad)
+        self.assertEqual(bytes(a ^ b for a, b in zip(c, c2)), bytes(a ^ b for a, b in zip(self.RFC8439_TEXT, other)))
+
+
+class KeyDerivation(unittest.TestCase):
+    def test_hkdf_rfc5869(self):
+        span = lambda a, b: bytes(range(a, b))
+        cases = [  # (IKM, salt, info, L, PRK, OKM): RFC 5869 appendix A.1-A.3
+            (b'\x0b' * 22, span(0, 13), span(0xF0, 0xFA), 42,
+             '077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5',
+             '3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865'),
+            (span(0, 0x50), span(0x60, 0xB0), span(0xB0, 0x100), 82,
+             '06a6b88c5853361a06104c9ceb35b45cef760014904671014a193f40c15fc244',
+             'b11e398dc80327a1c8e7f78c596a49344f012eda2d4efad8a050cc4c19afa97c59045a99cac7827271cb41c65e590e09'
+             'da3275600c2f09b8367793a9aca3db71cc30c58179ec3e87c14c01d5c1f3434f1d87'),
+            (b'\x0b' * 22, b'', b'', 42,
+             '19ef24a32c717b167f33a91d6f648bdf96596776afdb6377ac434c1c293ccb04',
+             '8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8'),
+        ]
+        for i, (ikm, salt, info, length, prk, okm) in enumerate(cases, 1):
+            with self.subTest(case=i):
+                self.assertEqual(kdf.hkdf_extract(salt, ikm).hex(), prk)
+                self.assertEqual(kdf.hkdf_expand(bytes.fromhex(prk), info, length).hex(), okm)
+                self.assertEqual(kdf.hkdf(ikm, salt, info, length).hex(), okm)
+        # Domain separation: the same secret, two labels, unrelated keys; and a prefix property of Expand.
+        prk = kdf.hkdf_extract(b'salt', b'shared secret')
+        self.assertNotEqual(kdf.hkdf_expand(prk, b'client key', 32), kdf.hkdf_expand(prk, b'server key', 32))
+        self.assertEqual(kdf.hkdf_expand(prk, b'k', 80)[:40], kdf.hkdf_expand(prk, b'k', 40))
+        with self.assertRaises(ValueError):
+            kdf.hkdf_expand(prk, b'', 255 * 32 + 1)
+
+    def test_pbkdf2_against_hashlib_and_rfc7914(self):
+        self.assertEqual(kdf.pbkdf2_hmac_sha256(b'passwd', b'salt', 1, 64).hex(),       # RFC 7914 section 11
+                         '55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc'
+                         '49ca9cccf179b645991664b39d77ef317c71b845b1e30bd509112041d3a19783')
+        for password, salt, c, length in [(b'password', b'salt', 2, 32), (b'pw', bytes(16), 50, 40), (bytes(100), b'NaCl', 7, 64)]:
+            with self.subTest(c=c):
+                self.assertEqual(kdf.pbkdf2_hmac_sha256(password, salt, c, length), hashlib.pbkdf2_hmac('sha256', password, salt, c, length))
+
+    def test_scrypt_rfc7914(self):
+        self.assertEqual(kdf.salsa20_8(bytes.fromhex(           # RFC 7914 section 8
+            '7e879a214f3ec9867ca940e641718f26baee555b8c61c1b50df846116dcd3b1d'
+            'ee24f319df9b3d8514121e4b5ac5aa3276021d2909c74829edebc68db8b8c25e')).hex(),
+            'a41f859c6608cc993b81cacb020cef05044b2181a2fd337dfd7b1c6396682f29'
+            'b4393168e3c9e6bcfe6bc5b7a06d96bae424cc102c91745c24ad673dc7618f81')
+        self.assertEqual(kdf.scrypt(b'', b'', 16, 1, 1, 64).hex(),                       # RFC 7914 section 12
+                         '77d6576238657b203b19ca42c18a0497f16b4844e3074ae8dfdffa3fede21442'
+                         'fcd0069ded0948f8326a753a0fc81f17e8d3e0fb2e0d3628cf35e20c38d18906')
+        if hasattr(hashlib, 'scrypt'):        # present when Python is linked against OpenSSL 1.1 or later
+            self.assertEqual(kdf.scrypt(b'password', b'NaCl', 64, 2, 2, 32), hashlib.scrypt(b'password', salt=b'NaCl', n=64, r=2, p=2, dklen=32))
+
 
 class Hashes(unittest.TestCase):
     def test_sha256_against_hashlib(self):

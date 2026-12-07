@@ -33,6 +33,8 @@ Its security only requires the compression function to be a pseudorandom functio
 - **HKDF**: first uses HMAC to extract a non-uniform secret (such as the result of Diffie–Hellman) into a uniform key, then expands it into as many subkeys as needed. All keys in TLS 1.3 are derived this way.
 - **Password hashing**: passwords have low entropy, so the computation is deliberately made slow and memory-hungry to raise the cost of trying passwords one by one. Use Argon2 or scrypt, not a bare hash.
 
+Pseudocode for both, the RFC test vectors and how to choose the parameters are in [Key Derivation & Password Hashing](#/algorithm/hkdf).
+
 ## Other uses
 
 - **Hash then sign**: signature algorithms only handle fixed-length input, so what is signed is the digest of the message; a hash collision is directly a signature forgery.

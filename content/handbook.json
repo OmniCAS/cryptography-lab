@@ -5,10 +5,11 @@
   {
    "id": "foundations",
    "title": "全景与理论基础",
-   "question": "今天在用哪些体制，它们建立在什么数学问题与单向函数假设上，分解难题保护着哪些基础设施，RSA 今天有多安全。",
+   "question": "今天在用哪些体制，“安全”怎样定义与证明，它们建立在什么数学问题与单向函数假设上，分解难题保护着哪些基础设施，RSA 今天有多安全。",
    "items": [
     "public-key-landscape",
     "one-way-functions",
+    "security-definitions",
     "rsa-and-factoring",
     "complexity-p",
     "complexity-bqp"
@@ -19,6 +20,7 @@
      "items": [
       "public-key-landscape",
       "one-way-functions",
+      "security-definitions",
       "rsa-and-factoring"
      ]
     },
@@ -34,12 +36,32 @@
   {
    "id": "symmetric",
    "title": "对称密码与哈希",
-   "question": "已有共享密钥时怎样高速加密任意长数据，怎样压成短摘要并证明数据未被篡改。",
+   "question": "已有共享密钥时怎样高速加密任意长数据并同时防篡改，怎样压成短摘要并证明数据未被篡改，怎样由一个秘密派生出多把密钥、怎样保存口令。",
    "items": [
     "aes",
     "chacha20",
+    "aes-gcm",
     "sha-256",
-    "hmac"
+    "hmac",
+    "hkdf"
+   ],
+   "groups": [
+    {
+     "title": "加密与认证加密",
+     "items": [
+      "aes",
+      "chacha20",
+      "aes-gcm"
+     ]
+    },
+    {
+     "title": "哈希、消息认证与密钥派生",
+     "items": [
+      "sha-256",
+      "hmac",
+      "hkdf"
+     ]
+    }
    ]
   },
   {

@@ -132,6 +132,71 @@ export function chachaBlock(key, counter, nonce) {
   return {state, block: out};
 }
 
+/* ---------- AES-GCM: counter mode plus GHASH over GF(2^128) ---------- */
+// A block is a polynomial over GF(2) whose leftmost bit is the coefficient of x^0; read as a big-endian
+// integer, multiplying by x is a right shift, reduced with R = 11100001 || 0^120 (SP 800-38D, Algorithm 1).
+const GCM_R = 0xe1n << 120n;
+const int128 = bytes => BigInt(`0x${hex(bytes) || '0'}`);
+export const hex128 = n => n.toString(16).padStart(32, '0');
+const pad16 = bytes => concat(bytes, new Uint8Array((16 - bytes.length % 16) % 16));
+export function gfMul(x, y) {
+  let z = 0n, v = y;
+  for (let i = 127n; i >= 0n; i--) { if ((x >> i) & 1n) z ^= v; v = v & 1n ? (v >> 1n) ^ GCM_R : v >> 1n; }
+  return z;
+}
+/** GHASH_H(A, C) by Horner's rule over the padded blocks of A, of C and the block of their bit lengths. */
+export function ghash(h, aad, ciphertext, trace = null) {
+  const lengths = new Uint8Array(16), view = new DataView(lengths.buffer);
+  view.setBigUint64(0, BigInt(aad.length) * 8n); view.setBigUint64(8, BigInt(ciphertext.length) * 8n);
+  const data = concat(pad16(aad), pad16(ciphertext), lengths);
+  let y = 0n;
+  for (let i = 0; i < data.length; i += 16) { y = gfMul(y ^ int128(data.slice(i, i + 16)), h); trace?.push(y); }
+  return y;
+}
+const inc32 = block => { const out = Uint8Array.from(block), view = new DataView(out.buffer); view.setUint32(12, (view.getUint32(12) + 1) >>> 0); return out; };
+function gcmParts(key, iv) {
+  const E = block => aesEncrypt(key, block).ciphertext, h = int128(E(new Uint8Array(16)));
+  const j0 = iv.length === 12 ? concat(iv, Uint8Array.of(0, 0, 0, 1)) : fromHex(hex128(ghash(h, new Uint8Array(0), iv)));
+  return {E, h, j0};
+}
+const gctr = (E, counter, data) => {
+  const out = new Uint8Array(data.length);
+  for (let i = 0; i < data.length; i += 16, counter = inc32(counter)) { const stream = E(counter); for (let j = i; j < Math.min(i + 16, data.length); j++) out[j] = data[j] ^ stream[j - i]; }
+  return out;
+};
+/** AES-128-GCM encryption with the values the lab shows: H, J0, every GHASH step, the mask and the tag. */
+export function aesGcm(key, iv, plaintext, aad = new Uint8Array(0)) {
+  const {E, h, j0} = gcmParts(key, iv), ciphertext = gctr(E, inc32(j0), plaintext), trace = [], s = ghash(h, aad, ciphertext, trace), mask = int128(E(j0));
+  return {h, j0, ciphertext, trace, ghash: s, mask, tag: fromHex(hex128(mask ^ s))};
+}
+/** Decryption: recompute the tag first; no plaintext unless it matches. */
+export function aesGcmOpen(key, iv, ciphertext, tag, aad = new Uint8Array(0)) {
+  const {E, h, j0} = gcmParts(key, iv), expected = fromHex(hex128(int128(E(j0)) ^ ghash(h, aad, ciphertext)));
+  const ok = tag.length === 16 && expected.every((b, i) => b === tag[i]);
+  return {ok, expected, plaintext: ok ? gctr(E, inc32(j0), ciphertext) : null};
+}
+
+/* ---------- HKDF and PBKDF2 over HMAC-SHA-256 ---------- */
+const bytesOf = value => value instanceof Uint8Array ? value : utf8(String(value));
+/** HKDF (RFC 5869): PRK = HMAC(salt, IKM); T(i) = HMAC(PRK, T(i−1) ‖ info ‖ i); OKM = first L bytes. */
+export function hkdf(ikm, salt, info, length) {
+  if (!Number.isInteger(length) || length < 1 || length > 255 * 32) throw Error('1 ≤ L ≤ 8160');
+  const prk = hmacSha256(salt.length ? salt : new Uint8Array(32), bytesOf(ikm)), blocks = [];
+  for (let i = 1, t = new Uint8Array(0); 32 * blocks.length < length; i++) { t = hmacSha256(prk, concat(t, bytesOf(info), Uint8Array.of(i))); blocks.push(t); }
+  return {prk, blocks, okm: concat(...blocks).slice(0, length)};
+}
+/** PBKDF2-HMAC-SHA-256 (RFC 8018): each 32-byte block is the XOR of c chained HMACs. */
+export function pbkdf2(password, salt, iterations, length = 32) {
+  const out = [];
+  for (let i = 1; 32 * out.length < length; i++) {
+    const index = new Uint8Array(4); new DataView(index.buffer).setUint32(0, i);
+    let u = hmacSha256(bytesOf(password), concat(bytesOf(salt), index)); const t = Uint8Array.from(u);
+    for (let j = 1; j < iterations; j++) { u = hmacSha256(bytesOf(password), u); for (let k = 0; k < 32; k++) t[k] ^= u[k]; }
+    out.push(t);
+  }
+  return concat(...out).slice(0, length);
+}
+
 /* ---------- RSA ---------- */
 export function rsaKey(p, q, e) {
   if (!isProbablePrime(p) || !isProbablePrime(q)) throw Error('p 和 q 都必须是素数');

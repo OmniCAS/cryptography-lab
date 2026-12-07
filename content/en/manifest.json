@@ -19,6 +19,14 @@
    "short": "One-Way Functions"
   },
   {
+   "id": "security-definitions",
+   "title": "Security Definitions and Proof Models",
+   "path": "docs/book/en/security-definitions.md",
+   "summary": "Adversaries, games and advantage; IND-CPA and IND-CCA for encryption, ciphertext integrity for authenticated encryption, EUF-CMA for signatures and MACs, preimage and collision resistance for hashes, each with pseudocode and one comparison table; what a reduction proves and what it does not; the standard, random-oracle and quantum random-oracle models; concrete versus asymptotic security.",
+   "reviewedAt": "2026-12-07",
+   "short": "Security Definitions"
+  },
+  {
    "id": "rsa-and-factoring",
    "title": "RSA and Factoring: What It Protects and How Safe It Is Now",
    "path": "docs/book/en/rsa-and-factoring.md",

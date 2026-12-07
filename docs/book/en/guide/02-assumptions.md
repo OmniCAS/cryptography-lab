@@ -25,7 +25,7 @@ The existence of one-way functions implies P ≠ NP; the converse is unknown. Cr
 | Hash functions, block ciphers | SHA-2, SHA-3, AES, ChaCha20 | Do not reduce to any mathematical problem; the evidence is years of public analysis that found no attack |
 | Decoding random linear codes | HQC, Classic McEliece | The general decoding problem is NP-hard; the systems use the average case |
 
-Read the direction of a reduction carefully: "if one can break the system, one can solve the problem" is the evidence for security. Knowing only that "solving the problem breaks the system" shows that the system is no more secure than the problem.
+Read the direction of a reduction carefully: "if one can break the system, one can solve the problem" is the evidence for security. Knowing only that "solving the problem breaks the system" shows that the system is no more secure than the problem. The general form of a reduction, its loss and tightness, and what it cannot prove are in [Security Definitions and Proof Models](#/read/security-definitions).
 
 ## Where these problems sit among complexity classes
 

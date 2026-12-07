@@ -8,9 +8,9 @@ No single primitive can provide a secure channel on its own. A protocol specifie
 ```
 
 1. **Key exchange.** The client and the server each send an ephemeral public key and each compute the same shared secret. Traditionally this uses X25519; most connections now use a hybrid of X25519 and ML-KEM-768. See [Diffie–Hellman](#/algorithm/diffie-hellman).
-2. **Key derivation.** HKDF takes the shared secret together with the digest of all handshake messages so far and derives the handshake keys, and then the application data keys. See [HMAC](#/algorithm/hmac).
+2. **Key derivation.** HKDF takes the shared secret together with the digest of all handshake messages so far and derives the handshake keys, and then the application data keys. The extract and expand steps of HKDF are in [Key Derivation](#/algorithm/hkdf); it is built from [HMAC](#/algorithm/hmac).
 3. **Authentication.** The server sends its certificate chain and signs the digest of the handshake transcript with the private key matching the certificate (see [ECDSA](#/algorithm/ecdsa)); finally each side sends a Finished message, which is an HMAC of the handshake transcript. The first step is unauthenticated, so anyone can exchange keys with anyone; only this step confirms that the other side is the name on the certificate.
-4. **Record layer.** From here on, data is protected by authenticated encryption: [AES](#/algorithm/aes)-GCM or [ChaCha20](#/algorithm/chacha20)-Poly1305, with the sequence number entering the nonce to prevent replay and reordering.
+4. **Record layer.** From here on, data is protected by [authenticated encryption](#/algorithm/aes-gcm): [AES](#/algorithm/aes)-GCM or [ChaCha20](#/algorithm/chacha20)-Poly1305, with the sequence number entering the nonce to prevent replay and reordering.
 
 ## Properties guaranteed at the protocol level
 

@@ -7,7 +7,9 @@ import * as C from './lab-core.js';
 const big = (value, name) => { try { return BigInt(String(value).trim()); } catch { throw Error(isEn() ? `${name} must be an integer` : `${name} 要是整数`); } };
 const int = (value, name, lo, hi) => { const n = Number(value); if (!Number.isInteger(n) || n < lo || n > hi) throw Error(isEn() ? `${name} must be an integer between ${lo} and ${hi}` : `${name} 要是 ${lo} 到 ${hi} 之间的整数`); return n; };
 const hexIn = (value, bytes, name) => { const clean = String(value).replace(/\s+/g, ''); if (!/^[0-9a-fA-F]*$/.test(clean) || clean.length !== 2 * bytes) throw Error(isEn() ? `${name} must be ${bytes} bytes (${2 * bytes} hex chars)` : `${name} 要是 ${bytes} 字节（${2 * bytes} 个十六进制位）`); return C.fromHex(clean); };
-const kv = rows => `<dl class="lab-facts">${rows.map(([k, v]) => `<div><dt>${e(k)}</dt><dd><code>${e(v)}</code></dd></div>`).join('')}</dl>`;
+const hexAny = (value, name, lo, hi) => { const clean = String(value).replace(/\s+/g, ''); if (!/^[0-9a-fA-F]*$/.test(clean) || clean.length % 2 || clean.length < 2 * lo || clean.length > 2 * hi) throw Error(isEn() ? `${name} must be ${lo}–${hi} bytes of hex` : `${name} 要是 ${lo} 到 ${hi} 字节的十六进制`); return C.fromHex(clean); };
+const flip = (bytes, i = 0) => { const out = Uint8Array.from(bytes); out[i] ^= 1; return out; };
+const kv = rows =>`<dl class="lab-facts">${rows.map(([k, v]) => `<div><dt>${e(k)}</dt><dd><code>${e(v)}</code></dd></div>`).join('')}</dl>`;
 const table = (head, rows) => `<div class="table-scroll" tabindex="0"><table class="lab-table"><thead><tr>${head.map(h => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(cell => `<td><code>${e(cell)}</code></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const verdict = (ok, yes, no) => `<p class="lab-verdict ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'} ${e(ok ? yes : no)}</p>`;
 const grid = state => `<div class="aes-state">${[0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => `<span>${state.slice(2 * (4 * c + r), 2 * (4 * c + r) + 2)}</span>`).join('')).join('')}</div>`;
@@ -42,6 +44,38 @@ export const METHODS = [
     note: () => tr('默认输入是 RFC 4231 的测试用例 2。', 'Default input is RFC 4231 Test Case 2.'),
     fields: () => [['key', tr('密钥', 'Key'), 'Jefe'], ['message', tr('消息', 'Message'), 'what do ya want for nothing?']],
     run(v) { return kv([['HMAC-SHA-256', C.hex(C.hmacSha256(v.key, v.message))], [tr('对照：SHA-256(密钥 ‖ 消息)', 'Compare: SHA-256(key ‖ msg)'), C.hex(C.sha256(v.key + v.message))]]) + `<p class="quiet">${e(tr('两者不同：HMAC 的外层哈希把内层结果封住。', 'They differ: HMAC seals the inner digest with an outer keyed hash.'))}</p>`; }},
+  {id: 'aes-gcm', guide: 'aes-gcm',
+    title: () => 'AES-GCM',
+    note: () => tr('默认输入是 GCM 规范的测试用例 4（AES-128，96 位 IV，带关联数据）。列出 H、计数器初值 J₀、GHASH 的每一步与标签；再改动一位，看验证怎样失败。', 'Default input is Test Case 4 of the GCM specification (AES-128, 96-bit IV, with associated data). Shows H, the initial counter J₀, every GHASH step and the tag, then changes one bit to show verification failing.'),
+    fields: () => [['key', tr('密钥（16 字节十六进制）', 'Key (16 bytes hex)'), 'feffe9928665731c6d6a8f9467308308'], ['iv', tr('IV（十六进制，推荐 12 字节）', 'IV (hex, 12 bytes recommended)'), 'cafebabefacedbaddecaf888'],
+      ['plaintext', tr('明文（十六进制）', 'Plaintext (hex)'), 'd9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39'], ['aad', tr('关联数据（十六进制，可空）', 'Associated data (hex, may be empty)'), 'feedfacedeadbeeffeedfacedeadbeefabaddad2']],
+    run(v) {
+      const key = hexIn(v.key, 16, tr('密钥', 'Key')), iv = hexAny(v.iv, 'IV', 1, 64), p = hexAny(v.plaintext, tr('明文', 'Plaintext'), 0, 512), a = hexAny(v.aad, tr('关联数据', 'Associated data'), 0, 512);
+      const out = C.aesGcm(key, iv, p, a), ok = C.aesGcmOpen(key, iv, out.ciphertext, out.tag, a).ok;
+      const [where, c2, a2] = p.length ? [tr('密文第 1 字节', 'ciphertext byte 1'), flip(out.ciphertext), a] : a.length ? [tr('关联数据第 1 字节', 'associated data byte 1'), out.ciphertext, flip(a)] : [null, out.ciphertext, a];
+      const tampered = where ? C.aesGcmOpen(key, iv, c2, out.tag, a2) : null;
+      const blocks = Math.ceil(a.length / 16), labels = out.trace.map((_, i) => i < blocks ? `A${i + 1}` : i < out.trace.length - 1 ? `C${i - blocks + 1}` : tr('长度块', 'lengths'));
+      return kv([['H = Eₖ(0¹²⁸)', C.hex128(out.h)], [iv.length === 12 ? 'J₀ = IV ‖ 00000001' : 'J₀ = GHASHₕ(IV)', C.hex(out.j0)], [tr('密文 C', 'Ciphertext C'), C.hex(out.ciphertext) || tr('（空）', '(empty)')]])
+        + `<p>${e(tr('GHASH：Y ← (Y ⊕ X)·H，在 GF(2¹²⁸) 里逐块计算：', 'GHASH: Y ← (Y ⊕ X)·H, block by block in GF(2¹²⁸):'))}</p>${table([tr('块 X', 'Block X'), 'Y'], out.trace.map((y, i) => [labels[i], C.hex128(y)]))}`
+        + kv([[tr('掩码 Eₖ(J₀)', 'Mask Eₖ(J₀)'), C.hex128(out.mask)], [tr('标签 T = 掩码 ⊕ GHASH', 'Tag T = mask ⊕ GHASH'), C.hex(out.tag)]].concat(tampered ? [[isEn() ? `Recomputed tag after flipping one bit of ${where}` : `改动${where}的一位后重算的标签`, C.hex(tampered.expected)]] : []))
+        + verdict(ok && (!tampered || !tampered.ok), tampered ? tr('原密文通过验证；改动一位后标签对不上，解密拒绝', 'The original verifies; after one changed bit the tag no longer matches and decryption is refused') : tr('标签通过验证', 'The tag verifies'), tr('验证结果不对', 'Verification misbehaved'));
+    }},
+  {id: 'hkdf', guide: 'hkdf',
+    title: () => tr('HKDF 与 PBKDF2', 'HKDF & PBKDF2'),
+    note: () => tr('默认输入是 RFC 5869 的测试用例 1 与 RFC 7914 第 11 节的 PBKDF2 例子。info 只改一位，派生出的密钥整个变掉；迭代次数加倍，每次猜口令的代价也加倍。', 'Defaults are RFC 5869 Test Case 1 and the PBKDF2 example of RFC 7914 Section 11. Changing one bit of info changes the derived key completely; doubling the iteration count doubles the cost of each password guess.'),
+    fields: () => [['ikm', tr('输入密钥材料 IKM（十六进制）', 'Input keying material IKM (hex)'), '0b'.repeat(22)], ['salt', tr('盐（十六进制，可空）', 'Salt (hex, may be empty)'), '000102030405060708090a0b0c'], ['info', tr('info（十六进制，可空）', 'info (hex, may be empty)'), 'f0f1f2f3f4f5f6f7f8f9'], ['length', tr('输出长度 L（字节）', 'Output length L (bytes)'), '42'],
+      ['password', tr('口令', 'Password'), 'passwd'], ['pwsalt', tr('口令的盐', 'Password salt'), 'salt'], ['iterations', tr('迭代次数 c', 'Iterations c'), '1']],
+    run(v) {
+      const ikm = hexAny(v.ikm, 'IKM', 1, 256), salt = hexAny(v.salt, tr('盐', 'Salt'), 0, 256), info = hexAny(v.info, 'info', 0, 256), length = int(v.length, 'L', 1, 255 * 32), c = int(v.iterations, tr('迭代次数', 'Iterations'), 1, 200000);
+      const out = C.hkdf(ikm, salt, info, length), info2 = info.length ? flip(info, info.length - 1) : Uint8Array.of(1), other = C.hkdf(ikm, salt, info2, length);
+      const same = [...out.okm].reduce((n, byte, i) => n + 8 - (byte ^ other.okm[i]).toString(2).replace(/0/g, '').length, 0);
+      const derived = C.pbkdf2(v.password, v.pwsalt, c, 32);
+      return kv([['PRK = HMAC(salt, IKM)', C.hex(out.prk)]]) + table(['i', 'T(i) = HMAC(PRK, T(i−1) ‖ info ‖ i)'], out.blocks.map((t, i) => [i + 1, C.hex(t)]))
+        + kv([[isEn() ? `OKM (${length} bytes)` : `OKM（${length} 字节）`, C.hex(out.okm)],[isEn() ? `OKM with info = ${C.hex(info2)}` : `info 改为 ${C.hex(info2)} 后的 OKM`, C.hex(other.okm)], [tr('两者相同的位', 'Bits in common'), `${same} / ${8 * length}`]])
+        + `<p>${e(tr('PBKDF2-HMAC-SHA-256（前 32 字节）：', 'PBKDF2-HMAC-SHA-256 (first 32 bytes):'))}</p>`
+        + kv([[`PBKDF2(${v.password}, ${v.pwsalt}, c = ${c})`, C.hex(derived)], [tr('每猜一个口令要算的 HMAC', 'HMACs per password guess'), c]])
+        + `<p class="quiet">${e(tr('相同位约占一半，与两把独立的随机密钥一样。PBKDF2 只让猜测变慢，不占内存；scrypt 与 Argon2 还要求每次猜测占用大块内存，见算法页。', 'About half the bits agree, as for two independent random keys. PBKDF2 only makes guesses slower and uses no memory; scrypt and Argon2 also make every guess occupy a large block of memory (see the guide).'))}</p>`;
+    }},
   {id: 'rsa', guide: 'rsa',
     title: () => tr('RSA 小数字', 'Toy RSA'),
     note: () => tr('默认参数是常见的教学例子 p = 61，q = 53。', 'Default parameters use the classic textbook example p = 61, q = 53.'),

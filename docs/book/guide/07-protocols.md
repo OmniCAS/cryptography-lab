@@ -8,9 +8,9 @@
 ```
 
 1. **密钥交换。** 客户端与服务器各发一个临时公钥，各自算出同一个共享秘密。传统用 X25519；现在多数连接用 X25519 与 ML-KEM-768 的混合。见 [Diffie–Hellman](#/algorithm/diffie-hellman)。
-2. **密钥派生。** 用 HKDF 把共享秘密与到此为止的全部握手消息的摘要一起，导出握手密钥，随后导出应用数据密钥。见 [HMAC](#/algorithm/hmac)。
+2. **密钥派生。** 用 HKDF 把共享秘密与到此为止的全部握手消息的摘要一起，导出握手密钥，随后导出应用数据密钥。HKDF 的提取与扩展两步见[密钥派生](#/algorithm/hkdf)，它由 [HMAC](#/algorithm/hmac) 构成。
 3. **认证。** 服务器发来证书链，并用证书对应的私钥对握手记录的摘要签名（见 [ECDSA](#/algorithm/ecdsa)）；最后双方各发一个 Finished 消息，是握手记录的 HMAC。第一步没有认证，任何人都能与任何人交换密钥；这一步才确认对面是证书上的那个名字。
-4. **记录层。** 此后的数据用认证加密保护：[AES](#/algorithm/aes)-GCM 或 [ChaCha20](#/algorithm/chacha20)-Poly1305，序号进入 nonce，防止重放与乱序。
+4. **记录层。** 此后的数据用[认证加密](#/algorithm/aes-gcm)保护：[AES](#/algorithm/aes)-GCM 或 [ChaCha20](#/algorithm/chacha20)-Poly1305，序号进入 nonce，防止重放与乱序。
 
 ## 协议层面保证的性质
 

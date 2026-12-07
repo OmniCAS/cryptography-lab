@@ -5,10 +5,11 @@
   {
    "id": "foundations",
    "title": "Foundations & Overview",
-   "question": "Which cryptosystems are deployed today, what mathematical problems and one-way function assumptions underpin them, and what infrastructure relies on integer factoring, and how safe RSA is today.",
+   "question": "Which cryptosystems are deployed today, how \"secure\" is defined and proved, what mathematical problems and one-way function assumptions underpin them, and what infrastructure relies on integer factoring, and how safe RSA is today.",
    "items": [
     "public-key-landscape",
     "one-way-functions",
+    "security-definitions",
     "rsa-and-factoring",
     "complexity-p",
     "complexity-bqp"
@@ -19,6 +20,7 @@
      "items": [
       "public-key-landscape",
       "one-way-functions",
+      "security-definitions",
       "rsa-and-factoring"
      ]
     },
@@ -34,12 +36,32 @@
   {
    "id": "symmetric",
    "title": "Symmetric & Hashing",
-   "question": "How two parties with a shared key encrypt arbitrary-length data at high speed, compress messages into short digests, and authenticate integrity.",
+   "question": "How two parties with a shared key encrypt arbitrary-length data at high speed while detecting tampering, compress messages into short digests, authenticate integrity, derive several keys from one secret, and store passwords.",
    "items": [
     "aes",
     "chacha20",
+    "aes-gcm",
     "sha-256",
-    "hmac"
+    "hmac",
+    "hkdf"
+   ],
+   "groups": [
+    {
+     "title": "Encryption & Authenticated Encryption",
+     "items": [
+      "aes",
+      "chacha20",
+      "aes-gcm"
+     ]
+    },
+    {
+     "title": "Hashing, MACs & Key Derivation",
+     "items": [
+      "sha-256",
+      "hmac",
+      "hkdf"
+     ]
+    }
    ]
   },
   {

@@ -17,11 +17,10 @@
      "summary": "保密、完整、认证、不可否认四个目标与对应的工具；安全定义由“对手能做什么、要达到什么”两部分组成；信息论安全与计算安全；原语、构造、协议三层。",
      "path": "docs/book/guide/01-goals.md",
      "pages": [
-      "public-key-landscape"
+      "public-key-landscape",
+      "security-definitions"
      ],
-     "gaps": [
-      "安全定义与证明模型（游戏、归约、随机预言机）"
-     ],
+     "gaps": [],
      "code": [
       "cryptolab/demos/one_time_pad.py",
       "cryptolab/demos/ind_cpa.py"
@@ -36,6 +35,7 @@
      "path": "docs/book/guide/02-assumptions.md",
      "pages": [
       "one-way-functions",
+      "security-definitions",
       "complexity-p",
       "complexity-bqp"
      ],
@@ -63,19 +63,20 @@
      "path": "docs/book/guide/03-symmetric.md",
      "pages": [
       "aes",
-      "chacha20"
+      "chacha20",
+      "aes-gcm"
      ],
-     "gaps": [
-      "工作模式与认证加密（GCM、Poly1305）"
-     ],
+     "gaps": [],
      "code": [
       "cryptolab/aes.py",
       "cryptolab/chacha20.py",
+      "cryptolab/aead.py",
       "cryptolab/demos/malleability.py"
      ],
      "labs": [
       "aes",
-      "chacha20"
+      "chacha20",
+      "aes-gcm"
      ]
     },
     {
@@ -87,22 +88,24 @@
      "pages": [
       "sha-256",
       "hmac",
+      "hkdf",
       "birthday",
       "lamport"
      ],
      "gaps": [
-      "密钥派生与口令哈希（HKDF、Argon2）",
       "SHA-3 与海绵结构"
      ],
      "code": [
       "cryptolab/sha256.py",
       "cryptolab/mac.py",
+      "cryptolab/kdf.py",
       "cryptolab/birthday.py",
       "cryptolab/demos/length_extension.py"
      ],
      "labs": [
       "sha256",
       "hmac",
+      "hkdf",
       "birthday"
      ]
     },
@@ -167,9 +170,11 @@
       "public-key-landscape",
       "diffie-hellman",
       "hmac",
+      "hkdf",
       "ecdsa",
       "aes",
-      "chacha20"
+      "chacha20",
+      "aes-gcm"
      ],
      "gaps": [
       "TLS 1.3 与协议分析",

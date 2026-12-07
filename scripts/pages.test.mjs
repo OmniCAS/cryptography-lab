@@ -123,7 +123,7 @@ for (const targetLang of ['zh', 'en']) {
     assert.ok(qdoc.querySelector('[data-figure="quantum-security-matrix"] svg'), 'quantum-security-matrix figure renders');
   }));
 
-  test(`[${targetLang}] 在线实验：全部 14 项默认输入无报错`, () => withLocale(targetLang, ({data}) => {
+  test(`[${targetLang}] 在线实验：全部 16 项默认输入无报错`, () => withLocale(targetLang, ({data}) => {
     for (const method of METHODS) {
       const doc = dom(labHTML(data, new URLSearchParams({method: method.id})));
       bindLab(doc, new URLSearchParams(), () => {});

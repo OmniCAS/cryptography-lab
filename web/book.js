@@ -256,6 +256,30 @@ const DIAGRAMS = {
     + svgBox(590, 60, 80, 60, tr('标签', 'Tag'), tr('256 位', '256-bit'), 'dg-ok'),
     tr('HMAC 嵌套两次哈希：外层把内层结果封住，所以 Merkle–Damgård 的长度扩展攻击不起作用',
        'HMAC nests two hashes: the outer pass seals the inner digest, preventing Merkle–Damgård length-extension attacks')),
+  'aes-gcm': () => svgWrap(680, 230,
+    svgBox(10, 20, 180, 56, tr('计数器 J₀+1, J₀+2, …', 'Counters J₀+1, J₀+2, …'), 'J₀ = IV ‖ 0…01', 'dg-accent') + svgArrow(190, 48, 230, 48)
+    + svgBox(230, 20, 150, 56, 'Eₖ (AES)', tr('得到密钥流', 'key stream')) + svgArrow(380, 48, 480, 48, tr('⊕ 明文', '⊕ plaintext'))
+    + svgBox(480, 20, 190, 56, tr('密文 C', 'Ciphertext C'), tr('计数器模式', 'counter mode'))
+    + `<path d="M575 76 C575 104, 95 92, 95 120" fill="none" class="dg-arc" marker-end="url(#dg-arr)"/>`
+    + svgBox(10, 120, 170, 56, tr('A、C、长度块', 'A, C, length block'), tr('补零成 16 字节的块', 'zero-padded 16-byte blocks')) + svgArrow(180, 148, 210, 148)
+    + svgBox(210, 120, 210, 56, 'GHASHₕ', tr('Y ← (Y ⊕ X)·H，H = Eₖ(0¹²⁸)', 'Y ← (Y ⊕ X)·H, H = Eₖ(0¹²⁸)')) + svgArrow(420, 148, 450, 148)
+    + svgBox(450, 120, 110, 56, '⊕ Eₖ(J₀)', tr('一次性掩码', 'one-time mask')) + svgArrow(560, 148, 590, 148)
+    + svgBox(590, 120, 80, 56, tr('标签 T', 'Tag T'), tr('128 位', '128-bit'), 'dg-ok')
+    + svgText(340, 210, tr('同一把密钥下 IV 重复一次：两个标签之差给出 H，此后能为任何密文算出合法标签', 'One repeated IV under a key: the difference of two tags gives H, and with it a valid tag for any ciphertext'), 'dg-lbl'),
+    tr('AES-GCM：计数器模式加密；GHASH 把关联数据与密文当作系数，在 GF(2¹²⁸) 里对 H 求多项式的值，再用 Eₖ(J₀) 遮住。ChaCha20-Poly1305 结构相同，换成 ChaCha20 与模 2¹³⁰ − 5 的多项式',
+       'AES-GCM: counter-mode encryption; GHASH evaluates the associated data and ciphertext, as coefficients of a polynomial, at H in GF(2¹²⁸), masked by Eₖ(J₀). ChaCha20-Poly1305 has the same shape with ChaCha20 and a polynomial modulo 2¹³⁰ − 5')),
+  hkdf: () => svgWrap(680, 210,
+    chain([
+      ['IKM', tr('如 DH 的共享秘密', 'e.g. a DH secret')],
+      ['Extract', 'PRK = HMAC(salt, IKM)'],
+      ['Expand', 'HMAC(PRK, T ‖ info ‖ i)'],
+      ['OKM', 'T(1) ‖ T(2) ‖ …'],
+    ], {y: 24})
+    + svgBox(10, 120, 310, 60, tr('同一个 PRK，不同的 info', 'One PRK, different info'), tr('客户端、服务器、恢复用的密钥互不相关', 'client, server and resumption keys are unrelated'))
+    + svgArrow(434, 88, 165, 120)
+    + svgBox(340, 120, 330, 60, tr('口令不能只做 HKDF', 'Passwords need more than HKDF'), tr('熵低：PBKDF2 让猜测变慢，scrypt、Argon2 还占内存', 'low entropy: slow (PBKDF2), memory-hard (scrypt, Argon2)'), 'dg-warn'),
+    tr('HKDF：先把不均匀的秘密提取成均匀的伪随机密钥 PRK，再按 info 扩展出任意多把互相独立的密钥',
+       'HKDF: extract a uniform pseudorandom key PRK from a secret that is not uniform, then expand it by info into as many independent keys as needed')),
   rsa: () => svgWrap(680, 190,
     svgBox(10, 20, 200, 60, tr('选素数 p, q', 'Sample primes p, q'), 'n = pq, λ = lcm(p−1, q−1)', 'dg-accent') + svgArrow(210, 50, 250, 50)
     + svgBox(250, 20, 180, 60, 'd = e⁻¹ mod λ', tr('公钥 (n, e)，私钥 d', 'pub (n, e), priv d')) + svgArrow(430, 50, 470, 50)
@@ -588,12 +612,12 @@ const mapNamesEn = {pki: 'Certificates (PKI)', disk: 'Disk & File Encryption', c
 const mapPages = {
   tls: ['need:key-exchange', 'need:encrypt'], pki: ['need:sign'], im: ['need:key-exchange', 'need:encrypt'], ssh: ['need:key-exchange', 'need:sign'], vpn: ['need:key-exchange'],
   disk: ['need:encrypt'], code: ['need:sign'], dns: ['need:sign'], card: ['need:sign', 'need:authenticate'], coin: ['need:sign', 'need:hash'],
-  rsa: ['rsa', 'rsa-and-factoring'], ffdh: ['diffie-hellman'], ecdh: ['elliptic-curves'], ecdsa: ['ecdsa'], aes: ['aes'], chacha: ['chacha20'], sha: ['sha-256'], hmac: ['hmac'],
+  rsa: ['rsa', 'rsa-and-factoring'], ffdh: ['diffie-hellman'], ecdh: ['elliptic-curves'], ecdsa: ['ecdsa'], aes: ['aes', 'aes-gcm'], chacha: ['chacha20', 'aes-gcm'], sha: ['sha-256'], hmac: ['hmac', 'hkdf'],
   slh: ['lamport'], mlkem: ['lwe'], mldsa: ['lwe'],
   fac: ['rsa-and-factoring'], fdl: ['bsgs', 'shor-dlog'], edl: ['elliptic-curves', 'bsgs', 'shor-dlog'], prp: ['grover'], hash: ['birthday', 'grover', 'one-way-functions'],
   lat: ['lwe', 'lattice-paper-1', 'lattice-paper-2', 'lattice-paper-3', 'lattice-paper-4'],
   ant: ['rsa-and-factoring'], ent: ['lattice-paper-1'], qc: ['quantum-cryptanalysis', 'complexity-bqp', 'grover', 'shor-dlog'], ag: ['elliptic-curves'], ff: ['diffie-hellman', 'aes'],
-  prob: ['birthday', 'lwe'], cc: ['one-way-functions', 'complexity-p', 'complexity-bqp'], geo: ['lwe'],
+  prob: ['birthday', 'lwe'], cc: ['one-way-functions', 'security-definitions', 'complexity-p', 'complexity-bqp'], geo: ['lwe'],
 };
 const mapKindText = {
   sym: ['量子计算机只给平方根级加速', 'At most a square-root quantum speedup'],

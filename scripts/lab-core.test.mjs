@@ -25,6 +25,40 @@ test('ChaCha20 符合 RFC 8439', () => {
   assert.equal(lab.hex(block.slice(0, 16)), '10f1e7e4d13b5915500fdd1fa32071c4');
 });
 
+test('AES-GCM 符合 GCM 规范的测试用例，并与 Node 的实现一致', () => {
+  const K = lab.fromHex('feffe9928665731c6d6a8f9467308308'), A = lab.fromHex('feedfacedeadbeeffeedfacedeadbeefabaddad2');
+  const P = lab.fromHex('d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39');
+  const two = lab.aesGcm(new Uint8Array(16), new Uint8Array(12), new Uint8Array(16));
+  assert.equal(lab.hex128(two.h), '66e94bd4ef8a2c3b884cfa59ca342b2e');
+  assert.equal(lab.hex(two.ciphertext), '0388dace60b6a392f328c2b971b2fe78');
+  assert.equal(lab.hex128(two.ghash), 'f38cbb1ad69223dcc3457ae5b6b0f885');
+  assert.equal(lab.hex(two.tag), 'ab6e47d42cec13bdf53a67b21257bddf');
+  assert.equal(lab.hex(lab.aesGcm(K, lab.fromHex('cafebabefacedbaddecaf888'), P, A).tag), '5bc94fbc3221a5db94fae95ae7121a47'); // case 4
+  assert.equal(lab.hex(lab.aesGcm(K, lab.fromHex('cafebabefacedbad'), P, A).tag), '3612d2e79e3b0785561be14aaca2fccb');             // case 5
+  for (let n = 0; n < 40; n += 7) {
+    const key = crypto.randomBytes(16), iv = crypto.randomBytes(n % 2 ? 12 : 8 + n), p = crypto.randomBytes(n), a = crypto.randomBytes(n % 5);
+    const ours = lab.aesGcm(key, iv, p, a), node = crypto.createCipheriv('aes-128-gcm', key, iv); node.setAAD(a);
+    assert.equal(lab.hex(ours.ciphertext), Buffer.concat([node.update(p), node.final()]).toString('hex'));
+    assert.equal(lab.hex(ours.tag), node.getAuthTag().toString('hex'));
+    assert.equal(lab.hex(lab.aesGcmOpen(key, iv, ours.ciphertext, ours.tag, a).plaintext), p.toString('hex'));
+    const bad = Uint8Array.from(ours.tag); bad[0] ^= 1;
+    assert.equal(lab.aesGcmOpen(key, iv, ours.ciphertext, bad, a).ok, false);
+  }
+});
+
+test('HKDF 符合 RFC 5869，PBKDF2 符合 RFC 7914，并与 Node 的实现一致', () => {
+  const one = lab.hkdf(new Uint8Array(22).fill(0x0b), lab.fromHex('000102030405060708090a0b0c'), lab.fromHex('f0f1f2f3f4f5f6f7f8f9'), 42);
+  assert.equal(lab.hex(one.prk), '077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5');
+  assert.equal(lab.hex(one.okm), '3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865');
+  assert.equal(lab.hex(lab.hkdf(new Uint8Array(22).fill(0x0b), new Uint8Array(0), new Uint8Array(0), 42).okm), '8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8');
+  for (const length of [1, 32, 33, 100]) {
+    const ikm = crypto.randomBytes(20), salt = crypto.randomBytes(length % 3 ? 16 : 0), info = crypto.randomBytes(5);
+    assert.equal(lab.hex(lab.hkdf(ikm, salt, info, length).okm), Buffer.from(crypto.hkdfSync('sha256', ikm, salt, info, length)).toString('hex'));
+  }
+  assert.equal(lab.hex(lab.pbkdf2('passwd', 'salt', 1, 64)), '55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc49ca9cccf179b645991664b39d77ef317c71b845b1e30bd509112041d3a19783');
+  for (const c of [2, 17, 1000]) assert.equal(lab.hex(lab.pbkdf2('password', 'NaCl', c, 40)), crypto.pbkdf2Sync('password', 'NaCl', c, 40, 'sha256').toString('hex'));
+});
+
 test('RSA、离散对数、椭圆曲线、ECDSA、LWE 与生日碰撞', () => {
   const key = lab.rsaKey(61n, 53n, 17n);
   assert.equal(key.d, 413n); assert.equal(lab.powmod(65n, 17n, 3233n), 2790n); assert.equal(lab.powmod(2790n, 413n, 3233n), 65n);

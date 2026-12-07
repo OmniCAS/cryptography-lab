@@ -25,7 +25,7 @@ A security definition has two parts: what the adversary can do, and what the adv
 - **IND-CCA**: the adversary can also have the system decrypt any ciphertext other than the target, and still cannot tell. This is the standard for public-key encryption; authenticated encryption (confidentiality plus ciphertext integrity) implies it.
 - **EUF-CMA**: the adversary can obtain signatures or authentication tags on any messages, and still cannot produce a valid signature on a new message.
 
-"Cannot tell apart" is stronger than "cannot decrypt": it rules out leaking even a single bit of the plaintext.
+"Cannot tell apart" is stronger than "cannot decrypt": it rules out leaking even a single bit of the plaintext. The pseudocode of these games, how they relate, the definitions for hash functions with a comparison table, and reductions and the random-oracle model are in [Security Definitions and Proof Models](#/read/security-definitions).
 
 ## Information-theoretic and computational security
 
