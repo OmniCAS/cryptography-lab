@@ -1,8 +1,8 @@
-// Routing, bilingual chrome, and the tool pages: choosing by need and search.
-// The knowledge map, algorithm pages and articles are drawn by book.js; the lab by lab.js.
+// Routing, bilingual chrome, and the tool pages: algorithm selection and search.
+// The book, the knowledge map, algorithm pages and articles are drawn by book.js; the lab by lab.js.
 import {escapeHTML as e, routeURL as url, parseRoute, searchMatch, inlineHTML, proseHTML} from './lib.js';
 import {isEn, tr, applyLang, setLang, localizedData} from './i18n.js';
-import {siteModel, frame, homeHTML, mapHTML, domainHTML, guideHTML, articleHTML, renderFigures, needIds, quantumIds, needLabel, quantumLabel, guideTags} from './book.js';
+import {siteModel, frame, homeHTML, bookHTML, chapterHTML, mapHTML, domainHTML, guideHTML, articleHTML, renderFigures, needIds, quantumIds, needLabel, quantumLabel, guideTags} from './book.js';
 import {labHTML, bindLab} from './lab.js';
 
 const main = document.querySelector('#main');
@@ -28,8 +28,9 @@ function applyChrome() {
   if (nav) {
     nav.setAttribute('aria-label', tr('主要导航', 'Main navigation'));
     const navText = {
+      book: tr('体系导读', 'Book'),
       map: tr('知识地图', 'Map'),
-      choose: tr('按需求选算法', 'By Need'),
+      choose: tr('算法选型', 'Selection'),
       lab: tr('在线实验', 'Lab'),
     };
     nav.querySelectorAll('a[data-nav]').forEach(a => { if (navText[a.dataset.nav]) a.textContent = navText[a.dataset.nav]; });
@@ -38,7 +39,7 @@ function applyChrome() {
   }
   const searchInput = document.querySelector('#site-search');
   if (searchInput) {
-    searchInput.placeholder = tr('搜索算法与专题…', 'Search guides & topics…');
+    searchInput.placeholder = tr('搜索章节、算法与专题…', 'Search chapters, guides & topics…');
     searchInput.setAttribute('aria-label', tr('搜索', 'Search'));
   }
   const ghBtn = document.querySelector('#github');
@@ -66,13 +67,13 @@ function applyChrome() {
   if (footerSister) footerSister.textContent = tr('姊妹站：整数分解 ↗', 'Sister site: Integer Factorization ↗');
 }
 
-/** Choosing by need: today's default, the post-quantum choice and what to avoid, then the pages. */
+/** Algorithm selection: for each need, today's default, the post-quantum choice and what to avoid, then the pages. */
 function choose(params) {
   const need = params.get('need') || '', quantum = params.get('quantum') || '', domain = params.get('domain') || '', q = params.get('q') || '';
   const items = data.guides.filter(guide => (!need || guide.needs.includes(need)) && (!quantum || guide.quantum === quantum)
     && (!domain || guide.chapter === domain) && searchMatch(guide, q));
   const advice = data.needs.needs.filter(item => !need || item.id === need);
-  return heading(tr('按需求选算法', 'Choose by Need'), tr('先说要解决什么问题。每一项给出今天的默认选择、量子计算机来了之后的选择和要避开的用法，下面是相关的算法页。', 'Start from the problem you need to solve: today’s default choice, the post-quantum replacement, and pitfalls to avoid — followed by matching algorithm guides.'))
+  return heading(tr('算法选型', 'Algorithm Selection'), tr('从要解决的问题出发：今天的默认选择、后量子替代、要避开的用法，下面是相关的算法页。', 'Start from the problem to solve: today’s default, the post-quantum replacement and what to avoid, followed by the matching algorithm pages.'))
     + `<nav class="chapter-tabs" aria-label="${e(tr('需求', 'Needs'))}">${link(url('/choose', {quantum, domain, q}), e(tr('全部', 'All')), need ? '' : 'current')}${needIds.map(id => link(url('/choose', {need: id, quantum, domain, q}), e(needLabel(id)), need === id ? 'current' : '')).join('')}</nav>`
     + `<div class="need-table prose"><div class="table-scroll" tabindex="0"><table><thead><tr><th>${e(tr('需求', 'Need'))}</th><th>${e(tr('今天的默认', "Today's Default"))}</th><th>${e(tr('后量子', 'Post-Quantum'))}</th><th>${e(tr('避开', 'Avoid'))}</th></tr></thead><tbody>${advice.map(item => `<tr id="need-${e(item.id)}"><th scope="row">${e(needLabel(item.id))}</th><td>${inlineHTML(item.default)}</td><td>${inlineHTML(item.pq)}</td><td>${inlineHTML(item.avoid)}</td></tr>`).join('')}</tbody></table></div></div>`
     + `<form class="filters" data-filter="/choose">${need ? `<input type="hidden" name="need" value="${e(need)}">` : ''}<label class="search-field">${e(tr('搜索', 'Search'))}<input name="q" type="search" value="${e(q)}" placeholder="${e(tr('如 nonce、碰撞、格、陷门', 'e.g. nonce, collision, lattice, trapdoor'))}"></label><label>${e(tr('量子计算机', 'Quantum'))}<select name="quantum">${options(quantumIds.map(id => [id, quantumLabel(id)]), quantum)}</select></label><label>${e(tr('领域', 'Domain'))}<select name="domain">${options(site.domains.filter(d => data.guides.some(g => g.chapter === d.id)).map(d => [d.id, d.title]), domain)}</select></label><button class="button primary" type="submit">${e(tr('筛选', 'Filter'))}</button>${link('#/choose', e(tr('清空', 'Reset')), 'text-link')}</form>`
@@ -82,22 +83,26 @@ function choose(params) {
 
 function search(params) {
   const q = params.get('q') || '';
-  const found = q ? site.entries.filter(entry => searchMatch(entry.kind === 'guide' ? data.guides.find(g => g.id === entry.ref) : {title: entry.title, text: data.articles.find(a => a.id === entry.ref).text}, q)) : [];
+  const pages = q ? site.entries.filter(entry => searchMatch(entry.kind === 'guide' ? data.guides.find(g => g.id === entry.ref) : {title: entry.title, text: data.articles.find(a => a.id === entry.ref).text}, q)) : [];
+  const chapters = q ? site.book.chapters.filter(chapter => searchMatch({title: chapter.title, summary: chapter.summary, text: chapter.text}, q)) : [];
+  const found = [...chapters.map(chapter => ({href: chapter.href, title: chapter.title, where: `${site.book.short} · ${chapter.part.title}`, summary: chapter.summary})), ...pages.map(entry => ({href: entry.href, title: entry.title, where: entry.domain.title, summary: entry.summary}))];
   const suggestions = isEn() ? ['nonce', 'one-way', 'discrete log', 'elliptic', 'lattice', 'collision'] : ['nonce', '单向函数', '离散对数', '椭圆曲线', '格', '碰撞'];
-  return heading(tr('搜索', 'Search')) + `<form class="filters" data-search><label class="search-field">${e(tr('搜索算法与专题', 'Search guides & topics'))}<input type="search" name="q" value="${e(q)}" placeholder="${e(tr('如 nonce、单向函数、椭圆曲线、ML-KEM', 'e.g. nonce, one-way, elliptic, ML-KEM'))}"></label><button class="button primary" type="submit">${e(tr('搜索', 'Search'))}</button></form>`
+  return heading(tr('搜索', 'Search')) + `<form class="filters" data-search><label class="search-field">${e(tr('搜索章节、算法与专题', 'Search chapters, guides & topics'))}<input type="search" name="q" value="${e(q)}" placeholder="${e(tr('如 nonce、单向函数、椭圆曲线、ML-KEM', 'e.g. nonce, one-way, elliptic, ML-KEM'))}"></label><button class="button primary" type="submit">${e(tr('搜索', 'Search'))}</button></form>`
     + (!q ? `<div class="suggestions">${suggestions.map(word => link(url('/search', {q: word}), e(word), 'tag')).join('')}</div>`
-      : `<p class="result-count" role="status">${e(isEn() ? `${found.length} page${found.length === 1 ? '' : 's'}` : `${found.length} 页`)}</p>${found.length ? found.map(entry => link(entry.href, `<b>${e(entry.title)}</b><small>${e(entry.domain.title)} · ${proseHTML(entry.summary)}</small>`, 'search-result')).join('') : `<p class="quiet">${e(tr('没有匹配的页。', 'No matching pages.'))}</p>`}`);
+      : `<p class="result-count" role="status">${e(isEn() ? `${found.length} page${found.length === 1 ? '' : 's'}` : `${found.length} 页`)}</p>${found.length ? found.map(item => link(item.href, `<b>${e(item.title)}</b><small>${e(item.where)} · ${proseHTML(item.summary)}</small>`, 'search-result')).join('') : `<p class="quiet">${e(tr('没有匹配的页。', 'No matching pages.'))}</p>`}`);
 }
-const notFound = () => heading(tr('没有这一页', 'Page Not Found'), tr('地址可能已经改了。', 'The route may have changed.')) + `<div class="actions">${link('#/map', e(tr('知识地图', 'Knowledge Map')), 'button primary')}${link('#/search', e(tr('搜索', 'Search')), 'button')}</div>`;
+const notFound = () => heading(tr('没有这一页', 'Page Not Found'), tr('地址可能已经改了。', 'The route may have changed.')) + `<div class="actions">${link('#/book', e(tr('体系导读', 'Book')), 'button')}${link('#/map', e(tr('知识地图', 'Knowledge Map')), 'button primary')}${link('#/search', e(tr('搜索', 'Search')), 'button')}</div>`;
 
 function page(path, params) {
   const [, head, id] = path.split('/');
   if (path === '/' || path === '') return {html: homeHTML(site, data), title: '', home: true, nav: ''};
+  if (path === '/book') return {html: bookHTML(site), title: site.book.title, current: 'book', book: true, nav: 'book'};
+  if (head === 'book') { const view = chapterHTML(site, data, id, params); return view && {...view, current: view.chapter, book: true, nav: 'book'}; }
   if (path === '/map') return {html: mapHTML(site, data), title: tr('知识地图', 'Knowledge Map'), current: 'map', noToc: true, nav: 'map'};
   if (head === 'domain') { const domain = site.domain(id); return domain && {html: domainHTML(site, data, domain), title: domain.title, current: domain, nav: 'map'}; }
   if (head === 'algorithm') { const view = guideHTML(site, data, id); return view && {...view, current: view.entry, nav: 'map'}; }
   if (head === 'read') { const view = articleHTML(site, data, id, params); return view && {...view, current: view.entry, nav: 'map'}; }
-  if (path === '/choose') return {html: choose(params), title: tr('按需求选算法', 'Choose by Need'), noToc: true, nav: 'choose'};
+  if (path === '/choose') return {html: choose(params), title: tr('算法选型', 'Algorithm Selection'), noToc: true, nav: 'choose'};
   if (path === '/lab') return {html: labHTML(data, params), title: tr('在线实验', 'Online Lab'), noToc: true, nav: 'lab'};
   if (path === '/search') return {html: search(params), title: tr('搜索', 'Search'), noToc: true, nav: ''};
   return null;
@@ -167,7 +172,7 @@ function render({preserveScroll = false} = {}) {
   site = siteModel(data);
   const {path, params} = parseRoute(location.hash);
   const view = page(path, params) || {html: notFound(), title: tr('没有这一页', 'Page Not Found'), noToc: true, nav: ''};
-  main.innerHTML = view.home ? view.html : frame(site, view.current ?? null, view.html, {aside: view.aside, wide: view.wide, noToc: view.noToc});
+  main.innerHTML = view.home ? view.html : frame(site, view.current ?? null, view.html, {aside: view.aside, wide: view.wide, noToc: view.noToc, book: view.book});
   document.title = view.title ? `${view.title} · ${siteName()}` : siteName();
   document.querySelectorAll('#primary-nav a[data-nav]').forEach(a => { if (a.dataset.nav === view.nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.querySelector('#primary-nav').classList.remove('is-open'); document.querySelector('#menu-toggle').setAttribute('aria-expanded', 'false');

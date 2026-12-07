@@ -147,5 +147,15 @@ class Others(unittest.TestCase):
             self.assertEqual((pk['a'] * 7 + pk['b']) % 11, 0)
             self.assertAlmostEqual(pk['prob'], 1.0 / 11.0, places=10)
 
+
+class BookDemos(unittest.TestCase):
+    """The runnable demonstrations behind the chapters of the book check their own claims."""
+    def test_every_demo_runs(self):
+        import contextlib, importlib, io
+        for name in ('one_time_pad', 'ind_cpa', 'one_way', 'malleability', 'length_extension', 'nonce_reuse', 'handshake'):
+            with self.subTest(demo=name), contextlib.redirect_stdout(io.StringIO()) as out:
+                importlib.import_module('cryptolab.demos.' + name).main()
+                self.assertTrue(out.getvalue().strip())
+
 if __name__ == '__main__':
     unittest.main()

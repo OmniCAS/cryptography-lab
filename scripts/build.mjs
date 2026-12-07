@@ -1,6 +1,7 @@
 // Build the site into dist/: the static files of web/, the source library under dist/code/, and one
 // data.json containing the Chinese knowledge base at top level plus complete English content under
-// `data.en` (content/en/*.json and docs/book/en/*.md).
+// `data.en` (content/en/*.json and docs/book/en/*.md). The book (content/book.json) is a second
+// set of Markdown chapters, rendered the same way as the articles.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -70,11 +71,19 @@ async function buildLocale(prefix) {
     const text = await fs.readFile(path.join(root, chapter.path), 'utf8');
     articles.push({...chapter, ...render(chapter, text, byPath), text});
   }
-  for (const article of articles) for (const match of article.html.matchAll(/href="#\/read\/([^?"]+)\?section=([^"]+)"/g)) {
+  // The book: parts of numbered chapters; each chapter is Markdown and names the pages that expand it.
+  const book = await read(`${prefix}book.json`);
+  const chapters = book.parts.flatMap(part => part.chapters);
+  for (const chapter of chapters) {
+    const text = await fs.readFile(path.join(root, chapter.path), 'utf8');
+    Object.assign(chapter, render(chapter, text, byPath), {text});
+  }
+  for (const page of [...articles, ...chapters]) for (const match of page.html.matchAll(/href="#\/read\/([^?"]+)\?section=([^"]+)"/g)) {
     const target = articles.find(item => item.id === match[1]), section = decodeURIComponent(match[2].replace(/&amp;.*/, ''));
-    if (!target?.toc.some(item => item.id === section)) throw Error(`${article.path}: unknown heading ${match[1]} / ${section}`);
+    if (!target?.toc.some(item => item.id === section)) throw Error(`${page.path}: unknown heading ${match[1]} / ${section}`);
   }
   return {
+    book,
     handbook: await read(`${prefix}handbook.json`),
     guides: await read(`${prefix}guides.json`),
     needs: await read(`${prefix}needs.json`),
@@ -87,9 +96,10 @@ export async function build() {
   const read = async p => JSON.parse(await fs.readFile(path.join(root, p), 'utf8'));
   const zh = await buildLocale('content/');
   const en = await buildLocale('content/en/');
-  // The source library: the Python teaching implementations, their tests, and the lab's core.
+  // The source library: the Python teaching implementations, the runnable demonstrations behind the
+  // chapters of the book, their tests, and the lab's core.
   const listing = async dir => (await fs.readdir(path.join(root, dir))).filter(name => /\.(py|js)$/.test(name) && name !== '__init__.py').sort().map(name => `${dir}/${name}`);
-  const code = [...await listing('cryptolab'), ...await listing('tests'), 'web/lab-core.js'];
+  const code = [...await listing('cryptolab'), ...await listing('cryptolab/demos'), ...await listing('tests'), 'web/lab-core.js'];
   const codeUsers = Object.fromEntries(code.map(file => [file, zh.guides.filter(guide => guide.code.includes(file)).map(guide => guide.id)]));
   const data = {
     ...zh,
@@ -101,7 +111,7 @@ export async function build() {
   await fs.rm(out, {recursive: true, force: true});
   await fs.cp(path.join(root, 'web'), out, {recursive: true});
   await fs.writeFile(path.join(out, 'data.json'), JSON.stringify(data));
-  console.log(`Built ${zh.guides.length} algorithm pages, ${zh.articles.length} articles (ZH + EN).`);
+  console.log(`Built ${zh.book.parts.flatMap(part => part.chapters).length} book chapters, ${zh.guides.length} algorithm pages, ${zh.articles.length} articles (ZH + EN).`);
   return {data};
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await build();

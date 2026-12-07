@@ -1,13 +1,13 @@
 // The pages as a reader sees them, drawn from the built data with the same functions the browser
-// uses and read back as a DOM in both Chinese (`zh`) and English (`en`): home, knowledge map,
-// domains, algorithm pages, articles, figures, and the online lab.
+// uses and read back as a DOM in both Chinese (`zh`) and English (`en`): home, the book and its
+// chapters, knowledge map, domains, algorithm pages, articles, figures, and the online lab.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {build} from './build.mjs';
 import {setLang, localizedData} from '../web/i18n.js';
-import {siteModel, frame, homeHTML, mapHTML, domainHTML, guideHTML, articleHTML, renderFigures} from '../web/book.js';
+import {siteModel, frame, homeHTML, bookHTML, chapterHTML, mapHTML, domainHTML, guideHTML, articleHTML, renderFigures} from '../web/book.js';
 import {METHODS, labHTML, bindLab} from '../web/lab.js';
 import {parseRoute} from '../web/lib.js';
 
@@ -21,7 +21,8 @@ function withLocale(targetLang, fn) {
   const draw = (current, html, options = {}) => dom(frame(site, current, html, options));
   const routeExists = href => {
     const {path, params} = parseRoute(href), [, head, id] = path.split('/');
-    if (path === '/' || ['/map', '/choose', '/lab', '/search'].includes(path)) return true;
+    if (path === '/' || ['/book', '/map', '/choose', '/lab', '/search'].includes(path)) return true;
+    if (head === 'book') { const chapter = site.chapter(id), section = params.get('section'); return Boolean(chapter) && (!section || ['pages', 'code'].includes(section) || chapter.toc.some(item => item.id === section)); }
     if (head === 'domain') return Boolean(site.domain(id));
     if (head === 'algorithm') return Boolean(site.entry('guide', id)) && (!params.get('section') || true);
     if (head === 'read') { const article = data.articles.find(item => item.id === id); return Boolean(article) && (!params.get('section') || article.toc.some(item => item.id === params.get('section'))); }
@@ -64,7 +65,9 @@ for (const targetLang of ['zh', 'en']) {
     assert.equal(doc.querySelectorAll('.home-facts div').length, 6);
     assert.equal(doc.querySelectorAll('.home-door').length, 6);
     assert.equal(doc.querySelectorAll('.home-part').length, 4);
-    assert.deepEqual([...doc.querySelectorAll('.home-hero .actions a')].map(a => a.getAttribute('href')), ['#/map', '#/choose', '#/lab', 'https://github.com/OmniCAS/cryptography-lab']);
+    assert.deepEqual([...doc.querySelectorAll('.home-chapters a')].map(a => a.getAttribute('href')), site.book.chapters.map(chapter => chapter.href));
+    assert.deepEqual([...doc.querySelectorAll('.home-hero .actions a')].map(a => a.getAttribute('href')), ['#/book', '#/map', '#/choose', '#/lab', 'https://github.com/OmniCAS/cryptography-lab']);
+    assert.doesNotMatch(doc.body.textContent, /按需求选算法|Choose by Need/);
     checkLinks(doc, 'home');
   }));
 
@@ -182,6 +185,73 @@ for (const targetLang of ['zh', 'en']) {
   }));
 }
 
+for (const targetLang of ['zh', 'en']) {
+  test(`[${targetLang}] 体系导读目录：三部分十章，每一页都被某一章指到，结构图通向各章`, () => withLocale(targetLang, ({data, site, draw, checkLinks}) => {
+    const doc = draw('book', bookHTML(site), {book: true}); renderFigures(doc, data);
+    assert.equal(doc.querySelector('h1').textContent, site.book.title);
+    assert.equal(doc.querySelectorAll('.guide-part').length, 3);
+    assert.deepEqual([...doc.querySelectorAll('.guide-chapter-main')].map(a => a.getAttribute('href')), site.book.chapters.map(chapter => chapter.href));
+    assert.deepEqual([...doc.querySelectorAll('.guide-chapter-main .book-num')].map(node => node.textContent), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    const named = new Set([...doc.querySelectorAll('.guide-chapter-pages a')].map(a => a.getAttribute('href')));
+    for (const entry of site.entries) assert.ok(named.has(entry.href), `no chapter names ${entry.href}`);
+    assert.ok(doc.querySelectorAll('.guide-gaps i').length >= 8, 'the gaps of the knowledge base are listed');
+    // The left column is the contents of the book, not the knowledge map.
+    assert.deepEqual([...doc.querySelectorAll('.book-left li a')].map(a => a.getAttribute('href')), site.book.chapters.map(chapter => chapter.href));
+    assert.equal(doc.querySelector('.book-left a.current').getAttribute('href'), '#/book');
+    assert.equal(doc.querySelectorAll('.book-left .toc-dot').length, 0);
+    // Every box of the architecture figure leads to a chapter; every chapter but none is left out of the figure's layers.
+    const boxes = [...doc.querySelectorAll('[data-figure="crypto-architecture"] a.dg-link')].map(a => a.getAttribute('href'));
+    assert.equal(boxes.length, 16);
+    assert.deepEqual([...new Set(boxes)].sort(), site.book.chapters.map(chapter => chapter.href).sort());
+    assert.doesNotMatch(doc.body.textContent, /第 ?\d+ ?章|\bChapter \d+\b/);
+    checkLinks(doc, 'book');
+  }));
+
+  test(`[${targetLang}] 体系导读各章：正文、伪代码、展开的页面、仓库代码与实验、上下章`, () => withLocale(targetLang, ({data, site, draw, checkLinks}) => {
+    for (const chapter of site.book.chapters) {
+      const view = chapterHTML(site, data, chapter.id, new URLSearchParams()), doc = draw(view.chapter, view.html, {aside: view.aside, book: true});
+      renderFigures(doc, data);
+      const prose = doc.querySelector('article.prose');
+      assert.equal(doc.querySelector('h1').textContent, `${chapter.number}${chapter.title}`);
+      assert.equal(prose.querySelector('h1'), null, `${chapter.id}: the title is drawn once`);
+      assert.ok(prose.textContent.length > 1500 && prose.querySelector('pre'), `${chapter.id}: text and pseudocode`);
+      for (const figure of prose.querySelectorAll('[data-figure]')) assert.ok(figure.querySelector('svg'), `${chapter.id}: figure ${figure.dataset.figure}`);
+      for (const formula of prose.querySelectorAll('.math, .math-display')) assert.doesNotMatch(formula.textContent, /\\[A-Za-z]+|\$/, `${chapter.id}: ${formula.textContent}`);
+      assert.doesNotMatch(prose.textContent, /第 ?\d+ ?章|\bChapter \d+\b/, `${chapter.id}: chapters are referred to by name`);
+      if (targetLang === 'en') assert.doesNotMatch(doc.querySelector('.book-body').textContent, /[一-鿿]/, `${chapter.id}: Chinese left in the English page`);
+      assert.deepEqual([...doc.querySelectorAll('#pages .guide-card')].map(a => a.getAttribute('href')), chapter.entries.map(entry => entry.href), chapter.id);
+      assert.equal(doc.querySelectorAll('#pages .guide-gaps i').length, chapter.gaps.length, chapter.id);
+      for (const file of chapter.code) assert.ok(doc.querySelector(`#code a[href="https://github.com/OmniCAS/cryptography-lab/blob/main/${file}"]`), `${chapter.id}: ${file}`);
+      for (const lab of chapter.labs) assert.ok(doc.querySelector(`#code a[href="#/lab?method=${lab}"]`), `${chapter.id}: lab ${lab}`);
+      const sections = chapter.toc.filter(item => item.level === 2).map(item => item.id);
+      assert.deepEqual([...doc.querySelectorAll('.book-right a[data-spy]')].map(a => a.dataset.spy), [...sections, 'pages', 'code'], chapter.id);
+      for (const key of [...sections, 'pages', 'code']) assert.ok(doc.getElementById(key), `${chapter.id}: nothing to scroll to for ${key}`);
+      assert.match(doc.querySelector('.chapter-actions a').getAttribute('href'), new RegExp(`^#/book/${chapter.id}\\?section=s-`), `${chapter.id}: jump to the pseudocode`);
+      assert.equal(doc.querySelector('.book-left a.current')?.getAttribute('href'), chapter.href);
+      assert.deepEqual([...doc.querySelectorAll('.book-pager a')].map(a => a.getAttribute('href')), [site.book.chapters[chapter.number - 2], site.book.chapters[chapter.number]].filter(Boolean).map(item => item.href), chapter.id);
+      checkLinks(doc, `book/${chapter.id}`);
+    }
+  }));
+
+  test(`[${targetLang}] 每个算法页与专题的右栏指回讲到它的章`, () => withLocale(targetLang, ({data, site, draw}) => {
+    for (const entry of site.entries) {
+      const view = entry.kind === 'guide' ? guideHTML(site, data, entry.ref) : articleHTML(site, data, entry.ref, new URLSearchParams());
+      const doc = draw(view.entry, view.html, {aside: view.aside});
+      assert.deepEqual([...doc.querySelectorAll('.book-right a.in-book')].map(a => a.getAttribute('href')), site.chaptersOf(entry).map(chapter => chapter.href), entry.ref);
+      assert.ok(site.chaptersOf(entry).length >= 1, `${entry.ref}: no chapter names this page`);
+    }
+  }));
+
+  test(`[${targetLang}] 导读的图：由单向函数能造出什么、TLS 1.3 握手`, () => withLocale(targetLang, ({data, site, draw}) => {
+    const owf = chapterHTML(site, data, 'assumptions', new URLSearchParams()), first = draw(owf.chapter, owf.html, {book: true}); renderFigures(first, data);
+    assert.equal(first.querySelectorAll('[data-figure="owf-implications"] .dg-box').length, 7);
+    assert.ok(first.querySelector('[data-figure="owf-implications"] .dg-dash'), 'the missing black-box construction is drawn dashed');
+    const tls = chapterHTML(site, data, 'protocols', new URLSearchParams()), second = draw(tls.chapter, tls.html, {book: true}); renderFigures(second, data);
+    assert.equal(second.querySelectorAll('[data-figure="tls13-handshake"] .dg-arrow').length, 5);
+    assert.equal(second.querySelectorAll('[data-figure="tls13-handshake"] .dg-life').length, 2);
+  }));
+}
+
 test('构建目录只含网站静态文件，不含源码目录页，含 GitHub 与双语切换按钮', async () => {
   const files = await fs.readdir('dist');
   assert.deepEqual(files.sort(), ['app.js', 'assets', 'book.js', 'components.css', 'data.json', 'i18n.js', 'index.html', 'lab-core.js', 'lab.js', 'lib.js', 'style.css']);
@@ -190,4 +260,6 @@ test('构建目录只含网站静态文件，不含源码目录页，含 GitHub 
   assert.match(html, /id="lang"/);
   assert.match(html, /id="github"/);
   assert.doesNotMatch(html, /comments\.js|factor-worker|#\/contents|#\/code/);
+  assert.deepEqual([...html.matchAll(/data-nav="([a-z]+)"/g)].map(match => match[1]), ['book', 'map', 'choose', 'lab']);
+  assert.doesNotMatch(html, /按需求选算法/);
 });

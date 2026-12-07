@@ -1,6 +1,7 @@
 // Content and output checks (ZH + EN): every article and algorithm page is on the knowledge map
-// exactly once, every algorithm page is complete, every link leads somewhere, no page carries a
-// chapter number, formulas keep no TeX, the Python tests pass, and dist/ holds only the site.
+// exactly once and is named by a chapter of the book, every algorithm page is complete, every chapter
+// has pseudocode and runnable code, every link leads somewhere, no text refers to a page by number,
+// formulas keep no TeX, the Python tests pass, and dist/ holds only the site.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -39,6 +40,26 @@ function checkLocale(locale, tag) {
     }
   }
 
+  // The book: chapters that lay out the field. Each names the pages that expand it, ends with
+  // pseudocode and points at code in the repository; every page is named by at least one chapter.
+  const chapters = locale.book.parts.flatMap(part => part.chapters), chapterIds = chapters.map(chapter => chapter.id);
+  assert.ok(locale.book.title && locale.book.short && locale.book.lead && locale.book.howTo, `[${tag}] book: title, short name, lead and reading note`);
+  assert.ok(locale.book.parts.every(part => part.id && part.title && part.intro && part.chapters.length), `[${tag}] book: every part needs a title, an intro and chapters`);
+  assert.equal(new Set(chapterIds).size, chapterIds.length, `[${tag}] book: duplicate chapter ids`);
+  for (const chapter of chapters) {
+    assert.ok(chapter.title && chapter.short && chapter.summary, `[${tag}] book ${chapter.id}: title, short name and summary`);
+    assert.equal(chapter.toc[0]?.title, chapter.title, `[${tag}] book ${chapter.id}: the first heading is the chapter title`);
+    assert.equal(new Set(chapter.toc.map(item => item.id)).size, chapter.toc.length, `[${tag}] book ${chapter.id}: duplicate headings`);
+    assert.ok(chapter.toc.filter(item => item.level === 2).length >= 4, `[${tag}] book ${chapter.id}: at least four sections`);
+    assert.ok(/<pre>/.test(chapter.html), `[${tag}] book ${chapter.id}: no pseudocode block`);
+    assert.ok(chapter.pages.length && chapter.pages.every(ref => articleIds.includes(ref) || guideIds.includes(ref)), `[${tag}] book ${chapter.id}: unknown page among ${chapter.pages}`);
+    assert.equal(new Set(chapter.pages).size, chapter.pages.length, `[${tag}] book ${chapter.id}: a page is listed twice`);
+    assert.ok(chapter.code.length && chapter.code.every(file => data.code.includes(file)), `[${tag}] book ${chapter.id}: unknown source file among ${chapter.code}`);
+    assert.ok(chapter.labs.every(id => labIds.includes(id)), `[${tag}] book ${chapter.id}: unknown lab among ${chapter.labs}`);
+    assert.ok(Array.isArray(chapter.gaps) && chapter.gaps.every(gap => typeof gap === 'string' && gap.length > 1), `[${tag}] book ${chapter.id}: gaps`);
+  }
+  for (const id of [...articleIds, ...guideIds]) assert.ok(chapters.some(chapter => chapter.pages.includes(id)), `[${tag}] book: no chapter names the page ${id}`);
+
   // Algorithm pages: every section is there; the example has steps; code, lab and needs exist.
   for (const guide of locale.guides) {
     assert.ok(guide.title, `[${tag}] ${guide.id}: title`);
@@ -61,30 +82,34 @@ function checkLocale(locale, tag) {
   const routeExists = href => {
     const [route, query = ''] = href.replace(/^#/, '').split('?'), [, head, id] = route.split('/'), params = new URLSearchParams(query);
     if (['map', 'choose', 'lab', 'search'].includes(head) && !id) return true;
+    if (head === 'book') return !id || chapterIds.includes(id);
     if (head === 'domain') return locale.handbook.chapters.some(domain => domain.id === id);
     if (head === 'algorithm') return guideIds.includes(id);
     if (head === 'read') { const target = locale.articles.find(article => article.id === id), section = params.get('section'); return Boolean(target) && (!section || target.toc.some(item => item.id === section)); }
     return route === '/' || route === '';
   };
-  for (const article of locale.articles) for (const match of article.html.matchAll(/href="([^"]+)"/g)) {
+  const texts = [...locale.articles, ...chapters];
+  for (const article of texts) for (const match of article.html.matchAll(/href="([^"]+)"/g)) {
     const href = match[1].replaceAll('&amp;', '&');
     if (href.startsWith('#/')) assert.ok(routeExists(href), `[${tag}] ${article.id}: no such page ${href}`);
     else assert.ok(/^https?:\/\//.test(href), `[${tag}] ${article.id}: unresolved link ${href}`);
   }
   for (const match of JSON.stringify([locale.home, locale.needs, locale.guides]).matchAll(/#\/[A-Za-z0-9/_?=-]*/g)) assert.ok(routeExists(match[0]), `[${tag}] no such page ${match[0]}`);
 
-  // A knowledge base has no chapter numbers, in the text or in the links.
-  const everything = JSON.stringify([locale.home, locale.handbook, locale.guides, locale.needs]) + locale.articles.map(article => article.html.replace(/<a\b[^>]*href="https:[^"]*"[^>]*>[\s\S]*?<\/a>/g, '')).join('');
+  // Pages are referred to by name: the map has no numbers, and the chapters of the book are numbered
+  // by the page that draws them, never in the text.
+  const bookText = locale.book.parts.map(part => [part.title, part.intro, part.chapters.map(chapter => [chapter.title, chapter.short, chapter.summary, chapter.gaps])]);
+  const everything = JSON.stringify([locale.home, locale.handbook, locale.guides, locale.needs, locale.book.title, locale.book.lead, locale.book.howTo, bookText]) + texts.map(article => article.html.replace(/<a\b[^>]*href="https:[^"]*"[^>]*>[\s\S]*?<\/a>/g, '')).join('');
   const stray = everything.match(/第 ?\d+(?:[–、-]\d+)? ?章|\bChapter \d+\b/);
   assert.ok(!stray, `[${tag}] chapter number "${stray?.[0]}"; refer to pages by name`);
 
   // Formulas are plain text; a TeX command the renderer does not know would show up literally.
-  for (const article of locale.articles) for (const match of article.html.matchAll(/<span class="math(?:-display)?">([\s\S]*?)<\/span>/g)) {
+  for (const article of texts) for (const match of article.html.matchAll(/<span class="math(?:-display)?">([\s\S]*?)<\/span>/g)) {
     const left = match[1].replace(/<[^>]+>/g, '').match(/\\[A-Za-z]+/);
     assert.ok(!left, `[${tag}] ${article.id}: formula keeps the TeX command ${left?.[0]}`);
   }
   assert.ok(!/\\[A-Za-z]+/.test(JSON.stringify(locale.guides).replace(/\\[nu"]/g, '')), `[${tag}] a TeX command in the algorithm pages`);
-  return {articleIds, guideIds};
+  return {articleIds, guideIds, chapters};
 }
 
 const zhIds = checkLocale(data, 'zh');
@@ -93,6 +118,8 @@ assert.deepEqual(enIds.articleIds, zhIds.articleIds, 'EN and ZH article IDs must
 assert.deepEqual(enIds.guideIds, zhIds.guideIds, 'EN and ZH guide IDs must match');
 assert.deepEqual(data.en.handbook.chapters.map(c => [c.id, c.items]), data.handbook.chapters.map(c => [c.id, c.items]), 'EN and ZH domains/items must match');
 assert.deepEqual(data.en.handbook.chapters.map(c => (c.groups ?? []).map(g => g.items)), data.handbook.chapters.map(c => (c.groups ?? []).map(g => g.items)), 'EN and ZH groups must hold the same pages');
+const bookShape = locale => locale.book.parts.map(part => [part.id, part.chapters.map(c => [c.id, c.pages, c.code, c.labs, c.gaps.length, c.toc.map(item => item.level)])]);
+assert.deepEqual(bookShape(data.en), bookShape(data), 'EN and ZH book: same parts, chapters, pages, code, labs, gaps and headings');
 
 // The output is the site and nothing else.
 assert.ok(!/\/Users\/|\/home\/|file:\/\//.test(JSON.stringify(data)), 'private filesystem path in the site data');
@@ -103,4 +130,4 @@ for await (const file of walk('dist')) {
 }
 for (const file of ['web/app.js', 'web/book.js', 'web/i18n.js', 'web/lab.js', 'web/lab-core.js', 'web/lib.js', 'scripts/build.mjs', 'scripts/dev.mjs']) execFileSync(process.execPath, ['--check', file]);
 execFileSync('python3', ['-m', 'unittest', 'discover', '-q', '-s', 'tests'], {stdio: 'pipe', env: {...process.env, PYTHONDONTWRITEBYTECODE: '1'}});
-console.log(`Checks passed (ZH + EN): ${data.guides.length} algorithm pages, ${data.articles.length} articles in ${data.handbook.chapters.length} consolidated domains; ${METHODS.length} lab methods; Python tests pass.`);
+console.log(`Checks passed (ZH + EN): ${zhIds.chapters.length} book chapters, ${data.guides.length} algorithm pages, ${data.articles.length} articles in ${data.handbook.chapters.length} consolidated domains; ${METHODS.length} lab methods; Python tests pass.`);

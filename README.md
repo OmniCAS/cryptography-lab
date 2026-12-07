@@ -1,6 +1,6 @@
 # 密码学 · Cryptography Lab
 
-OmniCAS 的密码学知识库与算法实验室。今天在用的密码体制按领域排成一张知识地图：每个算法一页，有原理图、伪代码、可以一步步看的小例、适用条件与安全强度、已知攻击与出处；“按需求选算法”从要解决的问题出发给出今天的默认选择、后量子的选择和要避开的用法；在线实验在浏览器里用小参数或标准测试向量重算每个算法；源码库是这些算法的教学实现，带测试。
+OmniCAS 的密码学知识库与算法实验室。“体系导读”用十章把整个领域讲一遍（目标与安全定义、难度假设、对称与公钥的工具、协议、攻击与参数、量子计算机与后量子迁移），每章附伪代码，并指向 `cryptolab/demos/` 里可以运行的示例；今天在用的密码体制按领域排成一张知识地图：每个算法一页，有原理图、伪代码、可以一步步看的小例、适用条件与安全强度、已知攻击与出处；“算法选型”从要解决的问题出发给出今天的默认选择、后量子的选择和要避开的用法；在线实验在浏览器里用小参数或标准测试向量重算每个算法；源码库是这些算法的教学实现，带测试。
 
 它从[整数分解](https://int-fac.lookeng.cn/)（[OmniCAS/integer-factorization-lab](https://github.com/OmniCAS/integer-factorization-lab)）的密码学部分独立出来，结构与组件沿用那个站；分解算法本身留在那里。
 
@@ -41,17 +41,19 @@ python3 -m unittest discover -s tests
 
 ```text
 content/
+  book.json        # 体系导读：各部分与章节，每章对应的页面、尚无专页的缺口、代码与实验
   handbook.json    # 知识地图：领域的标题、要回答的问题、页面次序
   guides.json      # 算法页：直觉、数学、伪代码、步骤、小例、条件与安全、攻击、源码、实验、出处
-  needs.json       # 按需求选算法：默认、后量子、要避开的用法
+  needs.json       # 算法选型：默认、后量子、要避开的用法
   home.json        # 首页
   manifest.json    # 专题的 id、标题、Markdown 路径、摘要与核对日期
   data/            # 图用的数据（分解纪录）
-docs/book/         # 专题正文（Markdown）
-cryptolab/         # Python 教学实现：aes、chacha20、sha256、mac、rsa、dh、ecc、lamport、lwe、dlog、birthday
+docs/book/         # 专题正文（Markdown）；docs/book/guide/ 是体系导读的十章；en/ 下是英文
+cryptolab/         # Python 教学实现：aes、chacha20、sha256、mac、rsa、dh、ecc、lamport、lwe、dlog、birthday、grover、quantum_dlog
+cryptolab/demos/   # 体系导读各章的可运行示例：python3 -m cryptolab.demos.handshake 等（只用标准库）
 tests/             # 用标准测试向量（FIPS 197、RFC 8439、RFC 4231 等）核对的单元测试
 scripts/           # build.mjs、check.mjs、dev.mjs，浏览器端实现的测试与页面测试
-web/               # index.html、app.js（路由、按需求选算法、源码库、搜索）、book.js（知识地图、算法页、专题、图）、
+web/               # index.html、app.js（路由、算法选型、搜索）、book.js（体系导读、知识地图、算法页、专题、图）、
                    # lab.js（在线实验）、lab-core.js（浏览器端实现）、lib.js、components.css 与 style.css（沿用整数分解站）
 ```
 

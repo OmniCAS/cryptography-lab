@@ -113,15 +113,18 @@
   "keySizes": [
     {
       "bits": 512,
-      "label": "512 出口级"
+      "label": "512 出口级",
+      "labelEn": "512 export-grade"
     },
     {
       "bits": 1024,
-      "label": "1024 旧默认"
+      "label": "1024 旧默认",
+      "labelEn": "1024 former default"
     },
     {
       "bits": 2048,
-      "label": "2048 现行标准"
+      "label": "2048 现行标准",
+      "labelEn": "2048 current standard"
     }
   ]
 }

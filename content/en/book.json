@@ -1,0 +1,271 @@
+{
+ "schemaVersion": 1,
+ "title": "Cryptography in Ten Chapters",
+ "short": "Book",
+ "lead": "Ten chapters that take the field from its goals to the post-quantum migration: what is to be protected, how security is defined, which unproven assumptions it depends on, how each class of tool is constructed, how protocols put them together, how attacks determine parameters, and what quantum computers change. Each chapter points to the algorithm pages and articles on this site that expand on it, and ends with a piece of pseudocode and code that runs in the repository.",
+ "howTo": "How to read: on first contact, read in order; if you already know the field, go straight to a chapter from the contents, then follow \"Pages that expand this chapter\" at its end to the algorithm pages. The \"No page yet\" items listed in each chapter are the current gaps in this knowledge base.",
+ "parts": [
+  {
+   "id": "foundations",
+   "title": "Foundations",
+   "intro": "What security means, and what it rests on.",
+   "chapters": [
+    {
+     "id": "goals",
+     "title": "Goals and What Security Means",
+     "short": "Goals & Security",
+     "summary": "Four goals (confidentiality, integrity, authentication, non-repudiation) and their tools; a security definition has two parts, \"what the adversary can do\" and \"what it must achieve\"; information-theoretic and computational security; three layers: primitives, constructions, protocols.",
+     "path": "docs/book/en/guide/01-goals.md",
+     "pages": [
+      "public-key-landscape"
+     ],
+     "gaps": [
+      "Security definitions and proof models (games, reductions, random oracles)"
+     ],
+     "code": [
+      "cryptolab/demos/one_time_pad.py",
+      "cryptolab/demos/ind_cpa.py"
+     ],
+     "labs": []
+    },
+    {
+     "id": "assumptions",
+     "title": "Hardness Assumptions: One-Way Functions and Complexity",
+     "short": "Hardness Assumptions",
+     "summary": "What one-way functions can and cannot build; their relation to P ≠ NP; the candidate hard problems (factoring, discrete logarithms, lattices, hashing) and where they sit among complexity classes.",
+     "path": "docs/book/en/guide/02-assumptions.md",
+     "pages": [
+      "one-way-functions",
+      "complexity-p",
+      "complexity-bqp"
+     ],
+     "gaps": [],
+     "code": [
+      "cryptolab/demos/one_way.py",
+      "cryptolab/dlog.py"
+     ],
+     "labs": [
+      "bsgs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tools",
+   "title": "Primitives, Constructions and Protocols",
+   "intro": "From what a shared key can do, to how to establish one when there is none, to a complete secure channel.",
+   "chapters": [
+    {
+     "id": "symmetric",
+     "title": "Symmetric Encryption",
+     "short": "Symmetric Encryption",
+     "summary": "Block ciphers and stream ciphers; modes of operation; why encryption must also authenticate; a nonce may be used only once; strength is key length.",
+     "path": "docs/book/en/guide/03-symmetric.md",
+     "pages": [
+      "aes",
+      "chacha20"
+     ],
+     "gaps": [
+      "Modes of operation and authenticated encryption (GCM, Poly1305)"
+     ],
+     "code": [
+      "cryptolab/aes.py",
+      "cryptolab/chacha20.py",
+      "cryptolab/demos/malleability.py"
+     ],
+     "labs": [
+      "aes",
+      "chacha20"
+     ]
+    },
+    {
+     "id": "hash",
+     "title": "Hashing, Message Authentication and Key Derivation",
+     "short": "Hashing & MACs",
+     "summary": "Preimage, second-preimage and collision resistance and the cost of each; Merkle–Damgård and sponge constructions; HMAC; HKDF and password hashing; the effect of quantum computers.",
+     "path": "docs/book/en/guide/04-hash.md",
+     "pages": [
+      "sha-256",
+      "hmac",
+      "birthday",
+      "lamport"
+     ],
+     "gaps": [
+      "Key derivation and password hashing (HKDF, Argon2)",
+      "SHA-3 and the sponge construction"
+     ],
+     "code": [
+      "cryptolab/sha256.py",
+      "cryptolab/mac.py",
+      "cryptolab/birthday.py",
+      "cryptolab/demos/length_extension.py"
+     ],
+     "labs": [
+      "sha256",
+      "hmac",
+      "birthday"
+     ]
+    },
+    {
+     "id": "public-key",
+     "title": "Public-Key Cryptography and the Problems It Rests On",
+     "short": "Public-Key Cryptography",
+     "summary": "The hard problems behind Diffie–Hellman, RSA and elliptic curves; attacks, parameters and quantum impact for four classes of problem compared; public-key operations are used only to establish keys.",
+     "path": "docs/book/en/guide/05-public-key.md",
+     "pages": [
+      "diffie-hellman",
+      "rsa",
+      "elliptic-curves",
+      "cryptography",
+      "lwe"
+     ],
+     "gaps": [],
+     "code": [
+      "cryptolab/dh.py",
+      "cryptolab/rsa.py",
+      "cryptolab/ecc.py"
+     ],
+     "labs": [
+      "dh",
+      "rsa",
+      "ecc"
+     ]
+    },
+    {
+     "id": "signatures",
+     "title": "Digital Signatures, Certificates and Trust",
+     "short": "Signatures & Certificates",
+     "summary": "How signatures differ from message authentication codes; RSA, discrete-logarithm and hash-based constructions; why the per-signature random value is critical; certificates answer \"whose public key is this\"; post-quantum signatures.",
+     "path": "docs/book/en/guide/06-signatures.md",
+     "pages": [
+      "ecdsa",
+      "rsa",
+      "lamport"
+     ],
+     "gaps": [
+      "Certificates and public-key infrastructure",
+      "ML-DSA",
+      "SLH-DSA"
+     ],
+     "code": [
+      "cryptolab/ecc.py",
+      "cryptolab/lamport.py",
+      "cryptolab/demos/nonce_reuse.py"
+     ],
+     "labs": [
+      "ecdsa",
+      "lamport"
+     ]
+    },
+    {
+     "id": "protocols",
+     "title": "Protocols: One TLS 1.3 Connection",
+     "short": "Protocols",
+     "summary": "The four steps of the handshake: key exchange, key derivation, authentication, record layer; protocol-level properties such as forward secrecy; hybrid post-quantum key exchange; SSH and Signal share the same skeleton; incidents in implementing this layer.",
+     "path": "docs/book/en/guide/07-protocols.md",
+     "pages": [
+      "public-key-landscape",
+      "diffie-hellman",
+      "hmac",
+      "ecdsa",
+      "aes",
+      "chacha20"
+     ],
+     "gaps": [
+      "TLS 1.3 and protocol analysis",
+      "Randomness and side channels"
+     ],
+     "code": [
+      "cryptolab/demos/handshake.py"
+     ],
+     "labs": [
+      "dh",
+      "ecdsa"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "attacks",
+   "title": "Attacks and the Future",
+   "intro": "Parameters are set by the best known attacks; quantum computers rewrite half of them, and replacements for that half are being deployed.",
+   "chapters": [
+    {
+     "id": "cryptanalysis",
+     "title": "Cryptanalysis and Parameters",
+     "short": "Cryptanalysis & Parameters",
+     "summary": "Generic attacks that work on any instance and dedicated attacks that exploit structure; factoring records; the security strength table; attacks often target the implementation rather than the problem.",
+     "path": "docs/book/en/guide/08-cryptanalysis.md",
+     "pages": [
+      "bsgs",
+      "birthday",
+      "cryptography",
+      "rsa-status-2026"
+     ],
+     "gaps": [],
+     "code": [
+      "cryptolab/dlog.py",
+      "cryptolab/birthday.py"
+     ],
+     "labs": [
+      "bsgs",
+      "birthday"
+     ]
+    },
+    {
+     "id": "quantum",
+     "title": "What Quantum Computers Change",
+     "short": "Quantum Computing",
+     "summary": "Shor solves problems with periodic structure, Grover gives only a square-root speedup; class-by-class comparison; why lattices are outside Shor's reach; how large a quantum computer is needed; harvest now, decrypt later.",
+     "path": "docs/book/en/guide/09-quantum.md",
+     "pages": [
+      "grover",
+      "shor-dlog",
+      "quantum-cryptanalysis",
+      "complexity-bqp"
+     ],
+     "gaps": [],
+     "code": [
+      "cryptolab/grover.py",
+      "cryptolab/quantum_dlog.py"
+     ],
+     "labs": [
+      "grover",
+      "shor-dlog"
+     ]
+    },
+    {
+     "id": "post-quantum",
+     "title": "Post-Quantum Cryptography and Migration",
+     "short": "Post-Quantum",
+     "summary": "Five families: lattices, hashing, codes, multivariate, isogenies; the idea of LWE; larger keys and signatures; how far migration has come; 2026 research on lattice problems.",
+     "path": "docs/book/en/guide/10-post-quantum.md",
+     "pages": [
+      "lwe",
+      "lamport",
+      "frontier",
+      "anthropic-research-methods",
+      "lattice-paper-1",
+      "lattice-paper-2",
+      "lattice-paper-3",
+      "lattice-paper-4",
+      "ai-cryptanalysis-discovery",
+      "openai-complexity-progress"
+     ],
+     "gaps": [
+      "Code-based cryptography (HQC)",
+      "Isogenies"
+     ],
+     "code": [
+      "cryptolab/lwe.py",
+      "cryptolab/lamport.py"
+     ],
+     "labs": [
+      "lwe",
+      "lamport"
+     ]
+    }
+   ]
+  }
+ ]
+}

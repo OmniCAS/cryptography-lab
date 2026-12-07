@@ -1666,3 +1666,105 @@ button.button[type="submit"]:hover {
   /* Room for the search box; the repository link stays on the home page and in the footer. */
   .tools .github-link { display: none; }
 }
+
+/* ---------------------------------------------------------------- the book */
+
+/* Left column on the pages of the book: parts, then numbered chapters. */
+.guide-toc .book-part > summary { cursor: default; }
+.guide-toc li a { justify-content: flex-start; gap: 9px; }
+.guide-toc li a .book-num { flex: none; min-width: 1.3em; font-size: 12.5px; text-align: right; }
+.guide-toc-more {
+  display: block !important;
+  margin-top: 16px;
+  padding: 10px 10px 0 !important;
+  border-top: 1px solid var(--line);
+  border-radius: 0 !important;
+  color: var(--muted) !important;
+  font-size: 12.5px;
+}
+.guide-toc-more:hover { background: none !important; color: var(--accent) !important; }
+
+/* Contents page: parts, chapters with the pages that expand each one. */
+.guide-part { scroll-margin-top: 72px; }
+.guide-part-intro { margin: 10px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.7; }
+.guide-chapters { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.guide-chapter {
+  padding: 16px 20px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: border-color 0.15s;
+}
+.guide-chapter:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.guide-chapter-main { display: grid; grid-template-columns: 2.1em minmax(0, 1fr); gap: 4px 6px; color: var(--text); text-decoration: none; }
+.guide-chapter-main:hover { text-decoration: none; }
+.guide-chapter-main:hover strong { color: var(--accent); }
+.guide-chapter-main .book-num { font-family: var(--serif); font-size: 22px; line-height: 1.25; color: var(--accent); }
+.guide-chapter-text { display: grid; gap: 4px; }
+.guide-chapter-text strong { font-family: var(--serif); font-size: 18.5px; line-height: 1.35; transition: color 0.15s; }
+.guide-chapter-text > span { color: var(--muted); font-size: 14.5px; line-height: 1.7; }
+.guide-chapter-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 12px 0 0 calc(2.1em + 6px); }
+.guide-chapter-label { margin-right: 2px; color: var(--muted); font-size: 12.5px; }
+.guide-chapter-pages .chip-link { gap: 7px; padding: 2px 11px; font-size: 12.5px; }
+.guide-gaps { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 10px 0 0 calc(2.1em + 6px); color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+.guide-gaps > span { margin-right: 2px; }
+.guide-gaps i { padding: 1px 9px; border: 1px dashed var(--edge); border-radius: 999px; font-style: normal; }
+.ch-section > .guide-gaps { margin: 14px 0 0; }
+.guide-howto { margin: 26px 0 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--surface-2); color: var(--muted); font-size: 14px; line-height: 1.75; }
+
+/* A page's place in the book, in the right column. */
+.book-links a.in-book { display: flex; align-items: baseline; gap: 8px; }
+.book-links a.in-book .book-num { flex: none; min-width: 1.2em; text-align: right; font-size: 12.5px; }
+.book-pager .book-num { margin-right: 2px; }
+
+/* Home: the chapters of the book. */
+.home-book-lead { margin: -4px 0 14px; color: var(--muted); font-size: 15px; line-height: 1.7; }
+.home-chapters { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.home-chapters a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px;
+  align-items: baseline;
+  height: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s;
+}
+.home-chapters a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.home-chapters .book-num { font-family: var(--serif); font-size: 17px; color: var(--accent); }
+.home-chapter-text { display: grid; gap: 1px; min-width: 0; }
+.home-chapter-text strong { font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.home-chapter-text small { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+
+/* Diagrams of the book inside a figure: no second frame; boxes that lead to a chapter. */
+.figure .algo-diagram.plain { margin: 0; padding: 0; border: 0; background: none; }
+.algo-diagram .dg-no { fill: var(--accent-2); font-family: var(--sans); font-size: 11px; font-weight: 600; }
+.algo-diagram .dg-life { stroke: var(--edge); stroke-width: 1.2; stroke-dasharray: 3 4; }
+.algo-diagram a.dg-link { cursor: pointer; text-decoration: none; }
+.algo-diagram a.dg-link rect { transition: stroke-width 0.15s, filter 0.15s; }
+.algo-diagram a.dg-link:hover rect,
+.algo-diagram a.dg-link:focus-visible rect { stroke: var(--accent); stroke-width: 2.4; }
+.algo-diagram a.dg-link:focus-visible { outline: none; }
+
+/* Pseudocode in a chapter keeps its alignment on narrow screens. */
+.prose[data-chapter] pre { font-size: 13px; line-height: 1.7; white-space: pre; overflow-x: auto; }
+
+@media (max-width: 1100px) {
+  .home-chapters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  /* The diagrams keep a readable size and scroll sideways. */
+  .figure .algo-diagram.plain { overflow-x: auto; }
+  .figure .algo-diagram.plain svg { min-width: 640px; }
+  .home-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide-chapter { padding: 14px 14px 12px; }
+  .guide-chapter-pages,
+  .guide-gaps { margin-left: 0; }
+}
+@media (max-width: 420px) {
+  .home-chapters { grid-template-columns: 1fr; }
+}

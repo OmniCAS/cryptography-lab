@@ -1,0 +1,271 @@
+{
+ "schemaVersion": 1,
+ "title": "密码学体系导读",
+ "short": "体系导读",
+ "lead": "十章，把这个领域从目标讲到后量子迁移：要保护什么、安全怎样定义、依赖哪些没有被证明的假设、每一类工具怎样构造、协议怎样把它们拼起来、攻击怎样决定参数、量子计算机改变哪些。每章都指向站内展开它的算法页与专题，并以一段伪代码和仓库里可以运行的代码结束。",
+ "howTo": "读法：第一次接触按顺序读；已经熟悉的，从目录直接进入某一章，再由章末“本章展开的页面”进入算法页。每章列出的“尚无专页”是这个知识库目前的缺口。",
+ "parts": [
+  {
+   "id": "foundations",
+   "title": "基础",
+   "intro": "安全是什么意思，它建立在什么之上。",
+   "chapters": [
+    {
+     "id": "goals",
+     "title": "目标与安全的含义",
+     "short": "目标与安全",
+     "summary": "保密、完整、认证、不可否认四个目标与对应的工具；安全定义由“对手能做什么、要达到什么”两部分组成；信息论安全与计算安全；原语、构造、协议三层。",
+     "path": "docs/book/guide/01-goals.md",
+     "pages": [
+      "public-key-landscape"
+     ],
+     "gaps": [
+      "安全定义与证明模型（游戏、归约、随机预言机）"
+     ],
+     "code": [
+      "cryptolab/demos/one_time_pad.py",
+      "cryptolab/demos/ind_cpa.py"
+     ],
+     "labs": []
+    },
+    {
+     "id": "assumptions",
+     "title": "难度假设：单向函数与复杂性",
+     "short": "难度假设",
+     "summary": "单向函数能造出什么、造不出什么；它与 P ≠ NP 的关系；分解、离散对数、格与哈希这些候选难题，以及它们在复杂性类里的位置。",
+     "path": "docs/book/guide/02-assumptions.md",
+     "pages": [
+      "one-way-functions",
+      "complexity-p",
+      "complexity-bqp"
+     ],
+     "gaps": [],
+     "code": [
+      "cryptolab/demos/one_way.py",
+      "cryptolab/dlog.py"
+     ],
+     "labs": [
+      "bsgs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tools",
+   "title": "原语、构造与协议",
+   "intro": "从一把共享密钥能做什么，到没有共享密钥时怎样建立它，再到一条完整的安全信道。",
+   "chapters": [
+    {
+     "id": "symmetric",
+     "title": "对称加密",
+     "short": "对称加密",
+     "summary": "分组密码与流密码；工作模式；为什么加密必须同时认证；nonce 只能用一次；强度就是密钥长度。",
+     "path": "docs/book/guide/03-symmetric.md",
+     "pages": [
+      "aes",
+      "chacha20"
+     ],
+     "gaps": [
+      "工作模式与认证加密（GCM、Poly1305）"
+     ],
+     "code": [
+      "cryptolab/aes.py",
+      "cryptolab/chacha20.py",
+      "cryptolab/demos/malleability.py"
+     ],
+     "labs": [
+      "aes",
+      "chacha20"
+     ]
+    },
+    {
+     "id": "hash",
+     "title": "哈希、消息认证与密钥派生",
+     "short": "哈希与消息认证",
+     "summary": "抗原像、抗第二原像、抗碰撞与各自的代价；Merkle–Damgård 与海绵结构；HMAC；HKDF 与口令哈希；量子计算机的影响。",
+     "path": "docs/book/guide/04-hash.md",
+     "pages": [
+      "sha-256",
+      "hmac",
+      "birthday",
+      "lamport"
+     ],
+     "gaps": [
+      "密钥派生与口令哈希（HKDF、Argon2）",
+      "SHA-3 与海绵结构"
+     ],
+     "code": [
+      "cryptolab/sha256.py",
+      "cryptolab/mac.py",
+      "cryptolab/birthday.py",
+      "cryptolab/demos/length_extension.py"
+     ],
+     "labs": [
+      "sha256",
+      "hmac",
+      "birthday"
+     ]
+    },
+    {
+     "id": "public-key",
+     "title": "公钥密码与它依赖的难题",
+     "short": "公钥密码",
+     "summary": "Diffie–Hellman、RSA 与椭圆曲线各自依赖的难题；四类难题的攻击、参数与量子影响对照；公钥运算只用来建立密钥。",
+     "path": "docs/book/guide/05-public-key.md",
+     "pages": [
+      "diffie-hellman",
+      "rsa",
+      "elliptic-curves",
+      "cryptography",
+      "lwe"
+     ],
+     "gaps": [],
+     "code": [
+      "cryptolab/dh.py",
+      "cryptolab/rsa.py",
+      "cryptolab/ecc.py"
+     ],
+     "labs": [
+      "dh",
+      "rsa",
+      "ecc"
+     ]
+    },
+    {
+     "id": "signatures",
+     "title": "数字签名、证书与信任",
+     "short": "数字签名与证书",
+     "summary": "签名与消息认证码的区别；RSA、离散对数与哈希三类构造；每次签名的随机数为什么致命；证书回答“公钥属于谁”；后量子签名。",
+     "path": "docs/book/guide/06-signatures.md",
+     "pages": [
+      "ecdsa",
+      "rsa",
+      "lamport"
+     ],
+     "gaps": [
+      "证书与公钥基础设施",
+      "ML-DSA",
+      "SLH-DSA"
+     ],
+     "code": [
+      "cryptolab/ecc.py",
+      "cryptolab/lamport.py",
+      "cryptolab/demos/nonce_reuse.py"
+     ],
+     "labs": [
+      "ecdsa",
+      "lamport"
+     ]
+    },
+    {
+     "id": "protocols",
+     "title": "协议：一次 TLS 1.3 连接",
+     "short": "协议",
+     "summary": "握手的四步：密钥交换、密钥派生、认证、记录层；前向保密等协议层面的性质；混合后量子密钥交换；SSH、Signal 是同一个骨架；实现这一层的事故。",
+     "path": "docs/book/guide/07-protocols.md",
+     "pages": [
+      "public-key-landscape",
+      "diffie-hellman",
+      "hmac",
+      "ecdsa",
+      "aes",
+      "chacha20"
+     ],
+     "gaps": [
+      "TLS 1.3 与协议分析",
+      "随机数与侧信道"
+     ],
+     "code": [
+      "cryptolab/demos/handshake.py"
+     ],
+     "labs": [
+      "dh",
+      "ecdsa"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "attacks",
+   "title": "攻击与未来",
+   "intro": "参数由已知最好的攻击决定；量子计算机改写其中一半，另一半的替代正在部署。",
+   "chapters": [
+    {
+     "id": "cryptanalysis",
+     "title": "密码分析与参数",
+     "short": "密码分析与参数",
+     "summary": "对任何实例都有效的通用攻击与利用结构的专用攻击；分解纪录；安全强度对照表；攻击的往往是实现而不是难题。",
+     "path": "docs/book/guide/08-cryptanalysis.md",
+     "pages": [
+      "bsgs",
+      "birthday",
+      "cryptography",
+      "rsa-status-2026"
+     ],
+     "gaps": [],
+     "code": [
+      "cryptolab/dlog.py",
+      "cryptolab/birthday.py"
+     ],
+     "labs": [
+      "bsgs",
+      "birthday"
+     ]
+    },
+    {
+     "id": "quantum",
+     "title": "量子计算机改变什么",
+     "short": "量子计算",
+     "summary": "Shor 解决有周期结构的问题，Grover 只给平方根加速；逐类对照；格为什么不在 Shor 的范围内；需要多大的量子计算机；先截获后解密。",
+     "path": "docs/book/guide/09-quantum.md",
+     "pages": [
+      "grover",
+      "shor-dlog",
+      "quantum-cryptanalysis",
+      "complexity-bqp"
+     ],
+     "gaps": [],
+     "code": [
+      "cryptolab/grover.py",
+      "cryptolab/quantum_dlog.py"
+     ],
+     "labs": [
+      "grover",
+      "shor-dlog"
+     ]
+    },
+    {
+     "id": "post-quantum",
+     "title": "后量子密码与迁移",
+     "short": "后量子密码",
+     "summary": "格、哈希、编码、多变量、同源五个家族；LWE 的想法；更大的密钥与签名；迁移到了哪一步；2026 年关于格问题的研究。",
+     "path": "docs/book/guide/10-post-quantum.md",
+     "pages": [
+      "lwe",
+      "lamport",
+      "frontier",
+      "anthropic-research-methods",
+      "lattice-paper-1",
+      "lattice-paper-2",
+      "lattice-paper-3",
+      "lattice-paper-4",
+      "ai-cryptanalysis-discovery",
+      "openai-complexity-progress"
+     ],
+     "gaps": [
+      "编码密码（HQC）",
+      "同源"
+     ],
+     "code": [
+      "cryptolab/lwe.py",
+      "cryptolab/lamport.py"
+     ],
+     "labs": [
+      "lwe",
+      "lamport"
+     ]
+    }
+   ]
+  }
+ ]
+}
