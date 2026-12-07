@@ -116,7 +116,7 @@
       "diffie-hellman",
       "rsa",
       "elliptic-curves",
-      "cryptography",
+      "rsa-and-factoring",
       "lwe"
      ],
      "gaps": [],
@@ -199,8 +199,7 @@
      "pages": [
       "bsgs",
       "birthday",
-      "cryptography",
-      "rsa-status-2026"
+      "rsa-and-factoring"
      ],
      "gaps": [],
      "code": [

@@ -414,7 +414,7 @@
    "https://www.rfc-editor.org/rfc/rfc8017",
    "https://people.csail.mit.edu/rivest/Rsapaper.pdf"
   ],
-  "article": "cryptography",
+  "article": "rsa-and-factoring",
   "reviewedAt": "2026-12-02"
  },
  {

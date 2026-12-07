@@ -19,12 +19,13 @@
       "short": "单向函数"
     },
     {
-      "id": "cryptography",
-      "title": "分解与密码：这个难度保护着什么",
-      "path": "docs/book/cryptography.md",
-      "summary": "RSA 怎样依赖分解，哪些地方用到它，分解纪录与密钥长度，实际发生过的事故，分解被解决的三种含义，后量子迁移。",
-      "reviewedAt": "2026-11-30",
-      "short": "分解与密码"
+      "id": "rsa-and-factoring",
+      "title": "RSA 与分解：它保护什么，现在有多安全",
+      "path": "docs/book/rsa-and-factoring.md",
+      "summary": "RSA 怎样依赖分解，哪些地方用到它；分解纪录、密钥长度与对 RSA-1024 的代价外推；实际发生过的事故；2026 年 11 月“AI 破解 RSA”传言的来历与实际公开的结果；新算法的说法与量子分解的估计；分解被解决的三种含义与后量子迁移。",
+      "reviewedAt": "2026-12-03",
+      "short": "RSA 与分解",
+      "aliases": ["cryptography", "rsa-status-2026"]
     },
     {
       "id": "frontier",
@@ -65,14 +66,6 @@
       "summary": "两个经典归约把 GapSVP 在近似因子 n^{1+1/k+o(1)} 乃至 n(log n)^{3/2+δ} 内归约到维数 kn 的判定 LWE，经典情形首次好过量子归约的 Õ(n^{1.5})。",
       "reviewedAt": "2026-12-04",
       "short": "格论文四：经典的 GapSVP 归约"
-    },
-    {
-      "id": "rsa-status-2026",
-      "title": "RSA 被攻破了吗：2026 年的现状与研究方向",
-      "path": "docs/book/rsa-status-2026.md",
-      "summary": "11 月“AI 破解 RSA”传言的来历与实际公开的结果，RSA-260 与 RSA-896 两次纪录及对 RSA-1024 的代价外推，Cogentic 可证明复杂度与其他新算法的说法，量子分解的估计与演示，以及已经可行和尚无迹象的研究方向。",
-      "reviewedAt": "2026-12-03",
-      "short": "RSA 的现状"
     },
     {
       "id": "anthropic-research-methods",

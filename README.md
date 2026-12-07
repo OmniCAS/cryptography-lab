@@ -11,7 +11,7 @@ OmniCAS 的密码学知识库与算法实验室。“体系导读”用十章把
 | 全景与地基 | 专题：密码体制全景（含从用途到数学的地图）、单向函数 |
 | 对称密码 | AES、ChaCha20 |
 | 哈希与消息认证 | SHA-256、HMAC |
-| 公钥加密与密钥交换 | RSA、Diffie–Hellman、椭圆曲线与 ECDH；专题：分解与密码 |
+| 公钥加密与密钥交换 | RSA、Diffie–Hellman、椭圆曲线与 ECDH；专题：RSA 与分解 |
 | 数字签名 | ECDSA、Lamport 一次签名 |
 | 后量子密码 | LWE 与 ML-KEM |
 | 密码分析 | 小步大步法、生日碰撞 |

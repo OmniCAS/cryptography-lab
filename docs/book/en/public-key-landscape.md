@@ -2,7 +2,7 @@
 
 A single encrypted network connection relies on four classes of cryptography at once: key exchange lets two strangers agree on a secret, digital signatures prove who the other party is, symmetric ciphers encrypt and authenticate the data using that shared secret, and hash functions bind the steps together. The public-key half rests on only a handful of mathematical problems: integer factoring (RSA), discrete logarithms over finite fields and elliptic curves (Diffie–Hellman, DSA, ECDSA, Ed25519), and—for post-quantum standards—learning with errors on lattices, hash functions, and error-correcting codes. Shor's algorithm on a quantum computer solves the first two families, which is why the ongoing transition replaces the public-key layer with the latter three; symmetric ciphers and hash functions face only Grover's square-root speedup, where longer keys suffice.
 
-[Factoring and Cryptography](#/read/cryptography) covers how RSA depends on factoring, where it is deployed, what failures have occurred in practice, and the migration schedule. Here we survey all mainstream systems: how each generates keys, encrypts or signs, why it is correct, what problem its security rests on, what the best known attacks cost, and how each fares against quantum computers. The final section maps applications, algorithms, hard problems, and branches of mathematics, and locates the Riemann hypothesis within that map.
+[RSA and Factoring](#/read/rsa-and-factoring) covers how RSA depends on factoring, where it is deployed, what failures have occurred in practice, and the migration schedule. Here we survey all mainstream systems: how each generates keys, encrypts or signs, why it is correct, what problem its security rests on, what the best known attacks cost, and how each fares against quantum computers. The final section maps applications, algorithms, hard problems, and branches of mathematics, and locates the Riemann hypothesis within that map.
 
 ## Cryptography Inside an HTTPS Connection
 
@@ -124,7 +124,7 @@ Neither SHA-2 nor SHA-3 has any practical attack. On a quantum computer, Grover'
 
 ## RSA
 
-The construction of RSA, its correctness proof, its relationship to factoring, and its deployments are covered in [Factoring and Cryptography](#/read/cryptography). Within this broader landscape:
+The construction of RSA, its correctness proof, its relationship to factoring, and its deployments are covered in [RSA and Factoring](#/read/rsa-and-factoring). Within this broader landscape:
 
 - The standard is PKCS #1 v2.2 (RFC 8017): OAEP padding for encryption and PSS padding for signatures. TLS 1.3 handshake signatures with RSA must use PSS; legacy PKCS #1 v1.5 signatures remain only in certificates.
 - Security depends on factoring. The best classical attack is the number field sieve (see [Number Field Sieve (GNFS)](https://int-fac.lookeng.cn/#/algorithm/gnfs) in *Integer Factorization*); 128-bit strength requires a 3072-bit modulus, making both public key and signature 384 bytes.
@@ -410,7 +410,7 @@ The most common TLS combination is X25519MLKEM768 (IETF draft draft-ietf-tls-ecd
 - The server replies with the ML-KEM ciphertext (1088 bytes) concatenated with its X25519 public key (32 bytes), 1120 bytes in total;
 - The shared secret is the 32-byte ML-KEM shared key concatenated with the 32-byte X25519 shared secret, fed into the TLS 1.3 key schedule.
 
-HKDF hashes the concatenated inputs together; modeled as an ideal hash function, the derived keys remain unpredictable as long as either component is unknown and random to the attacker. The cost is slightly over a kilobyte in each direction. Hybrid signatures are harder because every signature in a certificate chain grows; the Merkle-tree certificates browsers are adopting for this reason are discussed in [Factoring and Cryptography](#/read/cryptography).
+HKDF hashes the concatenated inputs together; modeled as an ideal hash function, the derived keys remain unpredictable as long as either component is unknown and random to the attacker. The cost is slightly over a kilobyte in each direction. Hybrid signatures are harder because every signature in a certificate chain grows; the Merkle-tree certificates browsers are adopting for this reason are discussed in [RSA and Factoring](#/read/rsa-and-factoring).
 
 ## A Map of Cryptography and Mathematics
 

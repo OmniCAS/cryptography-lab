@@ -68,6 +68,8 @@ export function siteModel(data) {
     title: data.handbook.title, domains, entries, book,
     entry: (kind, ref) => entries.find(item => item.kind === kind && item.ref === ref) ?? null,
     domain: id => domains.find(item => item.id === id) ?? null,
+    // A page merged into another keeps its old address: the article that lists the id among its aliases.
+    moved: id => data.articles.find(item => (item.aliases ?? []).includes(id))?.id ?? null,
     chapter: id => chapters.find(item => item.id === id) ?? null,
     chaptersOf: entry => chapters.filter(chapter => chapter.entries.includes(entry)),
   };
@@ -586,11 +588,11 @@ const mapNamesEn = {pki: 'Certificates (PKI)', disk: 'Disk & File Encryption', c
 const mapPages = {
   tls: ['need:key-exchange', 'need:encrypt'], pki: ['need:sign'], im: ['need:key-exchange', 'need:encrypt'], ssh: ['need:key-exchange', 'need:sign'], vpn: ['need:key-exchange'],
   disk: ['need:encrypt'], code: ['need:sign'], dns: ['need:sign'], card: ['need:sign', 'need:authenticate'], coin: ['need:sign', 'need:hash'],
-  rsa: ['rsa', 'rsa-status-2026'], ffdh: ['diffie-hellman'], ecdh: ['elliptic-curves'], ecdsa: ['ecdsa'], aes: ['aes'], chacha: ['chacha20'], sha: ['sha-256'], hmac: ['hmac'],
+  rsa: ['rsa', 'rsa-and-factoring'], ffdh: ['diffie-hellman'], ecdh: ['elliptic-curves'], ecdsa: ['ecdsa'], aes: ['aes'], chacha: ['chacha20'], sha: ['sha-256'], hmac: ['hmac'],
   slh: ['lamport'], mlkem: ['lwe'], mldsa: ['lwe'],
-  fac: ['cryptography', 'rsa-status-2026'], fdl: ['bsgs', 'shor-dlog'], edl: ['elliptic-curves', 'bsgs', 'shor-dlog'], prp: ['grover'], hash: ['birthday', 'grover', 'one-way-functions'],
+  fac: ['rsa-and-factoring'], fdl: ['bsgs', 'shor-dlog'], edl: ['elliptic-curves', 'bsgs', 'shor-dlog'], prp: ['grover'], hash: ['birthday', 'grover', 'one-way-functions'],
   lat: ['lwe', 'lattice-paper-1', 'lattice-paper-2', 'lattice-paper-3', 'lattice-paper-4'],
-  ant: ['cryptography'], ent: ['lattice-paper-1'], qc: ['quantum-cryptanalysis', 'complexity-bqp', 'grover', 'shor-dlog'], ag: ['elliptic-curves'], ff: ['diffie-hellman', 'aes'],
+  ant: ['rsa-and-factoring'], ent: ['lattice-paper-1'], qc: ['quantum-cryptanalysis', 'complexity-bqp', 'grover', 'shor-dlog'], ag: ['elliptic-curves'], ff: ['diffie-hellman', 'aes'],
   prob: ['birthday', 'lwe'], cc: ['one-way-functions', 'complexity-p', 'complexity-bqp'], geo: ['lwe'],
 };
 const mapKindText = {

@@ -87,7 +87,7 @@ Its connection to cryptography is indirect. CIRG's assessment mentions that rece
 
 ## How Large a Quantum Computer Does RSA Require?
 
-For the year's classical factoring records, the origins of the November "AI broke RSA" rumors, and active factoring research directions, see [Has RSA Been Broken?](#/read/rsa-status-2026).
+For the year's classical factoring records, the origins of the November "AI broke RSA" rumors, and active factoring research directions, see [RSA and Factoring](#/read/rsa-and-factoring).
 
 Shor's algorithm requires a fault-tolerant quantum computer in which many noisy physical qubits are encoded via error-correcting codes into a smaller number of reliable logical qubits. Published resource estimates for RSA-2048:
 

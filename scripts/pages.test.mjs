@@ -117,7 +117,7 @@ for (const targetLang of ['zh', 'en']) {
     svg.querySelector('[data-node="mlkem"]').dispatchEvent(new doc.defaultView.MouseEvent('click', {bubbles: true}));
     const lit = [...svg.querySelectorAll('.map-node.lit')].map(node => node.dataset.node);
     assert.ok(lit.includes('lat') && lit.includes('tls') && !lit.includes('rsa'), lit.join(' '));
-    const view = articleHTML(site, data, 'cryptography', new URLSearchParams()), records = draw(view.entry, view.html); renderFigures(records, data);
+    const view = articleHTML(site, data, 'rsa-and-factoring', new URLSearchParams()), records = draw(view.entry, view.html); renderFigures(records, data);
     assert.equal(records.querySelectorAll('.record-dot').length, data.factoringRecords.records.length);
     const qview = articleHTML(site, data, 'quantum-cryptanalysis', new URLSearchParams()), qdoc = draw(qview.entry, qview.html); renderFigures(qdoc, data);
     assert.ok(qdoc.querySelector('[data-figure="quantum-security-matrix"] svg'), 'quantum-security-matrix figure renders');
@@ -240,6 +240,20 @@ for (const targetLang of ['zh', 'en']) {
       assert.deepEqual([...doc.querySelectorAll('.book-right a.in-book')].map(a => a.getAttribute('href')), site.chaptersOf(entry).map(chapter => chapter.href), entry.ref);
       assert.ok(site.chaptersOf(entry).length >= 1, `${entry.ref}: no chapter names this page`);
     }
+  }));
+
+  test(`[${targetLang}] RSA 与分解：两页合成一页，旧地址指向新页`, () => withLocale(targetLang, ({data, site, draw}) => {
+    for (const old of ['cryptography', 'rsa-status-2026']) {
+      assert.equal(site.moved(old), 'rsa-and-factoring', old);
+      assert.equal(articleHTML(site, data, old, new URLSearchParams()), null, `${old} is no longer a page of its own`);
+    }
+    assert.equal(site.moved('frontier'), null); assert.equal(site.moved('rsa-and-factoring'), null);
+    const view = articleHTML(site, data, 'rsa-and-factoring', new URLSearchParams()), doc = draw(view.entry, view.html, {aside: view.aside});
+    assert.equal(doc.querySelectorAll('article.prose h2').length, 12);
+    assert.equal(doc.querySelectorAll('article.prose table').length, 4, 'uses, records, key sizes, quantum estimates');
+    assert.ok(doc.querySelector('[data-figure="rsa-records"]'));
+    assert.deepEqual(site.chaptersOf(view.entry).map(chapter => chapter.id), ['public-key', 'cryptanalysis']);
+    assert.equal(view.entry.domain.id, 'foundations');
   }));
 
   test(`[${targetLang}] 导读的图：由单向函数能造出什么、TLS 1.3 握手`, () => withLocale(targetLang, ({data, site, draw}) => {

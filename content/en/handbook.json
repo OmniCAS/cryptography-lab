@@ -5,11 +5,11 @@
   {
    "id": "foundations",
    "title": "Foundations & Overview",
-   "question": "Which cryptosystems are deployed today, what mathematical problems and one-way function assumptions underpin them, and what infrastructure relies on integer factoring.",
+   "question": "Which cryptosystems are deployed today, what mathematical problems and one-way function assumptions underpin them, and what infrastructure relies on integer factoring, and how safe RSA is today.",
    "items": [
     "public-key-landscape",
     "one-way-functions",
-    "cryptography",
+    "rsa-and-factoring",
     "complexity-p",
     "complexity-bqp"
    ],
@@ -19,7 +19,7 @@
      "items": [
       "public-key-landscape",
       "one-way-functions",
-      "cryptography"
+      "rsa-and-factoring"
      ]
     },
     {
@@ -76,7 +76,7 @@
   {
    "id": "frontier",
    "title": "Cryptanalysis & 2026 Frontier",
-   "question": "Why classical and quantum generic attacks (birthday, BSGS, Grover, Shor hidden subgroups) set parameter floors, plus AI-assisted lattice algorithms, factoring records, quantum resource estimates, and post-quantum migration.",
+   "question": "Why classical and quantum generic attacks (birthday, BSGS, Grover, Shor hidden subgroups) set parameter floors, plus AI-assisted lattice algorithms, quantum resource estimates, and post-quantum migration.",
    "items": [
     "bsgs",
     "birthday",
@@ -84,7 +84,6 @@
     "shor-dlog",
     "quantum-cryptanalysis",
     "frontier",
-    "rsa-status-2026",
     "anthropic-research-methods",
     "ai-cryptanalysis-discovery",
     "lattice-paper-1",
@@ -107,8 +106,7 @@
     {
      "title": "State of Play, 2026",
      "items": [
-      "frontier",
-      "rsa-status-2026"
+      "frontier"
      ]
     },
     {

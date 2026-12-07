@@ -101,7 +101,10 @@ function page(path, params) {
   if (path === '/map') return {html: mapHTML(site, data), title: tr('知识地图', 'Knowledge Map'), current: 'map', noToc: true, nav: 'map'};
   if (head === 'domain') { const domain = site.domain(id); return domain && {html: domainHTML(site, data, domain), title: domain.title, current: domain, nav: 'map'}; }
   if (head === 'algorithm') { const view = guideHTML(site, data, id); return view && {...view, current: view.entry, nav: 'map'}; }
-  if (head === 'read') { const view = articleHTML(site, data, id, params); return view && {...view, current: view.entry, nav: 'map'}; }
+  if (head === 'read') {
+    const moved = site.moved(id); if (moved) return {redirect: url(`/read/${moved}`)};
+    const view = articleHTML(site, data, id, params); return view && {...view, current: view.entry, nav: 'map'};
+  }
   if (path === '/choose') return {html: choose(params), title: tr('算法选型', 'Algorithm Selection'), noToc: true, nav: 'choose'};
   if (path === '/lab') return {html: labHTML(data, params), title: tr('在线实验', 'Online Lab'), noToc: true, nav: 'lab'};
   if (path === '/search') return {html: search(params), title: tr('搜索', 'Search'), noToc: true, nav: ''};
@@ -172,6 +175,7 @@ function render({preserveScroll = false} = {}) {
   site = siteModel(data);
   const {path, params} = parseRoute(location.hash);
   const view = page(path, params) || {html: notFound(), title: tr('没有这一页', 'Page Not Found'), noToc: true, nav: ''};
+  if (view.redirect) { history.replaceState(null, '', view.redirect); lastHash = location.hash; return render(); }
   main.innerHTML = view.home ? view.html : frame(site, view.current ?? null, view.html, {aside: view.aside, wide: view.wide, noToc: view.noToc, book: view.book});
   document.title = view.title ? `${view.title} · ${siteName()}` : siteName();
   document.querySelectorAll('#primary-nav a[data-nav]').forEach(a => { if (a.dataset.nav === view.nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });

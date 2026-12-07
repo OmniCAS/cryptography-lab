@@ -5,11 +5,11 @@
   {
    "id": "foundations",
    "title": "全景与理论基础",
-   "question": "今天在用哪些体制，它们建立在什么数学问题与单向函数假设上，分解难题保护着哪些基础设施。",
+   "question": "今天在用哪些体制，它们建立在什么数学问题与单向函数假设上，分解难题保护着哪些基础设施，RSA 今天有多安全。",
    "items": [
     "public-key-landscape",
     "one-way-functions",
-    "cryptography",
+    "rsa-and-factoring",
     "complexity-p",
     "complexity-bqp"
    ],
@@ -19,7 +19,7 @@
      "items": [
       "public-key-landscape",
       "one-way-functions",
-      "cryptography"
+      "rsa-and-factoring"
      ]
     },
     {
@@ -76,7 +76,7 @@
   {
    "id": "frontier",
    "title": "密码分析与 2026 前沿",
-   "question": "经典与量子通用攻击（生日、小步大步、Grover、Shor 隐藏子群）为什么决定了参数下限；以及 AI 格算法、分解纪录、量子资源估计与后量子迁移现状。",
+   "question": "经典与量子通用攻击（生日、小步大步、Grover、Shor 隐藏子群）为什么决定了参数下限；以及 AI 格算法、量子资源估计与后量子迁移现状。",
    "items": [
     "bsgs",
     "birthday",
@@ -84,7 +84,6 @@
     "shor-dlog",
     "quantum-cryptanalysis",
     "frontier",
-    "rsa-status-2026",
     "anthropic-research-methods",
     "ai-cryptanalysis-discovery",
     "lattice-paper-1",
@@ -107,8 +106,7 @@
     {
      "title": "2026 年的现状",
      "items": [
-      "frontier",
-      "rsa-status-2026"
+      "frontier"
      ]
     },
     {

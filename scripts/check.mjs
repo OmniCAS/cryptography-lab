@@ -23,6 +23,8 @@ function checkLocale(locale, tag) {
   for (const article of locale.articles) {
     assert.ok(article.id && article.title && article.short && article.summary && article.reviewedAt, `[${tag}] ${article.id}: missing title, short name, summary or date`);
     assert.equal(new Set(article.toc.map(item => item.id)).size, article.toc.length, `[${tag}] ${article.id}: duplicate headings`);
+    // Old addresses of pages merged into this one: never the id of a page that still exists.
+    for (const alias of article.aliases ?? []) assert.ok(/^[a-z0-9-]+$/.test(alias) && !articleIds.includes(alias) && !guideIds.includes(alias), `[${tag}] ${article.id}: alias ${alias} is malformed or is a page`);
   }
 
   // The map: every page is placed exactly once, in its own domain; each domain asks a question.
@@ -118,6 +120,9 @@ assert.deepEqual(enIds.articleIds, zhIds.articleIds, 'EN and ZH article IDs must
 assert.deepEqual(enIds.guideIds, zhIds.guideIds, 'EN and ZH guide IDs must match');
 assert.deepEqual(data.en.handbook.chapters.map(c => [c.id, c.items]), data.handbook.chapters.map(c => [c.id, c.items]), 'EN and ZH domains/items must match');
 assert.deepEqual(data.en.handbook.chapters.map(c => (c.groups ?? []).map(g => g.items)), data.handbook.chapters.map(c => (c.groups ?? []).map(g => g.items)), 'EN and ZH groups must hold the same pages');
+const aliasesOf = locale => locale.articles.map(article => [article.id, article.aliases ?? []]);
+assert.deepEqual(aliasesOf(data.en), aliasesOf(data), 'EN and ZH: same articles and the same old addresses');
+assert.equal(new Set(data.articles.flatMap(article => article.aliases ?? [])).size, data.articles.flatMap(article => article.aliases ?? []).length, 'an old address leads to one page');
 const bookShape = locale => locale.book.parts.map(part => [part.id, part.chapters.map(c => [c.id, c.pages, c.code, c.labs, c.gaps.length, c.toc.map(item => item.level)])]);
 assert.deepEqual(bookShape(data.en), bookShape(data), 'EN and ZH book: same parts, chapters, pages, code, labs, gaps and headings');
 

@@ -240,7 +240,7 @@ Impagliazzo 与 Luby 1989 年证明，伪随机生成器、能加密比密钥更
 公钥密码实际上建立在几个具体结构上：
 
 - **RSA。** $x ↦ x^e mod N$，陷门是 $d$。求逆（RSA 问题）不比分解难，是否与分解一样难不知道。
-- **Rabin。** 模 Blum 整数的平方，陷门是 $p$、$q$。求逆与分解等价：能对随机的 $r^2$ 开方的人，以 $1/2$ 的概率得到 $s ≠ ±r$，$gcd(r − s, N)$ 就是因子（[分解与密码](#/read/cryptography)）。
+- **Rabin。** 模 Blum 整数的平方，陷门是 $p$、$q$。求逆与分解等价：能对随机的 $r^2$ 开方的人，以 $1/2$ 的概率得到 $s ≠ ±r$，$gcd(r − s, N)$ 就是因子（[RSA 与分解](#/read/rsa-and-factoring)）。
 - **Diffie–Hellman。** 公开 $g^a$、$g^b$ 后双方都能算出 $g^{ab}$。它给出密钥交换与 ElGamal 加密，本身不是陷门函数。
 - **格。** Ajtai 的函数 $f_A(x) = A x mod q$（$x$ 是短向量）在知道格 $\{z: A z ≡ 0 (mod q)\}$ 的一组短基时可以求逆，并能按正确的分布抽取原像（Gentry–Peikert–Vaikuntanathan 2008）；NIST 2022 年选定的 Falcon 签名用的就是这种陷门。ML-KEM 走另一条路：Regev 的带误差学习加密，私钥直接解出明文，不经过陷门函数。
 

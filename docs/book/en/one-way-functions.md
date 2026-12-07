@@ -240,7 +240,7 @@ Concrete number-theoretic structures can. Damgård (1987) and Goldwasser, Micali
 In practice, public-key cryptography rests on a handful of concrete structures:
 
 - **RSA.** $x ↦ x^e mod N$, with trapdoor $d$. Inversion (the RSA problem) is no harder than factoring; whether it is as hard as factoring is unknown.
-- **Rabin.** Squaring modulo a Blum integer, with trapdoor $(p, q)$. Inversion is equivalent to factoring: anyone who extracts square roots of random $r^2$ obtains $s ≠ ±r$ with probability $1/2$, and $gcd(r − s, N)$ splits $N$ ([Factoring and Cryptography](#/read/cryptography)).
+- **Rabin.** Squaring modulo a Blum integer, with trapdoor $(p, q)$. Inversion is equivalent to factoring: anyone who extracts square roots of random $r^2$ obtains $s ≠ ±r$ with probability $1/2$, and $gcd(r − s, N)$ splits $N$ ([RSA and Factoring](#/read/rsa-and-factoring)).
 - **Diffie–Hellman.** After publishing $g^a$ and $g^b$, both parties compute $g^{ab}$. This yields key exchange and ElGamal encryption, without itself being a trapdoor function.
 - **Lattices.** Ajtai's function $f_A(x) = A x mod q$ (for short $x$) can be inverted—with preimages sampled from the right distribution—given a short basis of the lattice $\{z: A z ≡ 0 (mod q)\}$ (Gentry–Peikert–Vaikuntanathan 2008); Falcon, selected by NIST in 2022, uses this trapdoor. ML-KEM takes a different route: Regev's Learning with Errors encryption lets the private key recover the plaintext directly without going through a trapdoor function.
 

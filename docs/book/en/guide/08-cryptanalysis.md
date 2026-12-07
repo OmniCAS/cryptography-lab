@@ -15,7 +15,7 @@ For algorithms that use the group only through group operations, $\sqrt{q}$ is a
 
 ## Dedicated attacks
 
-- **Factoring and finite-field discrete logarithms**: the number field sieve runs in subexponential time $L_{N}[1/3]$, far less than $\sqrt{N}$. This is why RSA and finite-field Diffie–Hellman need thousands of bits. The public factoring record is 896 bits (RSA-896, September 2026); see [RSA status in 2026](#/read/rsa-status-2026) and [Factoring and cryptography](#/read/cryptography); for the algorithms themselves, see the sister site [Integer Factorization](https://int-fac.lookeng.cn/).
+- **Factoring and finite-field discrete logarithms**: the number field sieve runs in subexponential time $L_{N}[1/3]$, far less than $\sqrt{N}$. This is why RSA and finite-field Diffie–Hellman need thousands of bits. The public factoring record is 896 bits (RSA-896, September 2026); see [RSA and Factoring](#/read/rsa-and-factoring); for the algorithms themselves, see the sister site [Integer Factorization](https://int-fac.lookeng.cn/).
 - **Elliptic-curve discrete logarithms**: for general curves there is no algorithm better than Pollard ρ; only a few special curves (such as curves of trace 1 and curves of small embedding degree) can be transferred to easier problems, and standard curves avoid them.
 - **Lattice problems**: the lattice reduction algorithms LLL and BKZ. BKZ with block size $β$ must find shortest vectors in $β$-dimensional lattices, at a cost exponential in $β$; parameters for lattice systems are estimated from this cost.
 - **Symmetric ciphers**: differential and linear cryptanalysis. Block ciphers are designed with resistance to them as the yardstick; there is no practical attack on full-round AES.

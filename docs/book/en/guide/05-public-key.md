@@ -10,7 +10,7 @@ Take a cyclic group with generator $g$. Alice picks a secret $a$ and sends $g^{a
 
 Take two large primes $p, q$ and publish $N = pq$ and an exponent $e$; encryption is $c = m^{e} mod N$. Whoever knows $p, q$ can compute the decryption exponent $d$; anyone else faces the RSA problem, which is no harder than factoring $N$.
 
-This "textbook RSA" cannot be used directly: it is deterministic, so equal plaintexts give equal ciphertexts, and it is multiplicatively homomorphic. In practice random padding is mandatory: OAEP for encryption, PSS for signatures. See [RSA](#/algorithm/rsa) and [Factoring and cryptography](#/read/cryptography).
+This "textbook RSA" cannot be used directly: it is deterministic, so equal plaintexts give equal ciphertexts, and it is multiplicatively homomorphic. In practice random padding is mandatory: OAEP for encryption, PSS for signatures. See [RSA](#/algorithm/rsa) and [RSA and Factoring](#/read/rsa-and-factoring).
 
 ## Elliptic curves: the same idea with shorter keys
 
