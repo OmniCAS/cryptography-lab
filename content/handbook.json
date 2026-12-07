@@ -84,13 +84,13 @@
     "shor-dlog",
     "quantum-cryptanalysis",
     "frontier",
+    "openai-complexity-progress",
     "anthropic-research-methods",
     "ai-cryptanalysis-discovery",
     "lattice-paper-1",
     "lattice-paper-2",
     "lattice-paper-3",
-    "lattice-paper-4",
-    "openai-complexity-progress"
+    "lattice-paper-4"
    ],
    "groups": [
     {
@@ -106,7 +106,8 @@
     {
      "title": "2026 年的现状",
      "items": [
-      "frontier"
+      "frontier",
+      "openai-complexity-progress"
      ]
     },
     {
@@ -118,12 +119,6 @@
       "lattice-paper-2",
       "lattice-paper-3",
       "lattice-paper-4"
-     ]
-    },
-    {
-     "title": "复杂性消息核查",
-     "items": [
-      "openai-complexity-progress"
      ]
     }
    ]

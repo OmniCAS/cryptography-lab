@@ -7,7 +7,7 @@ This topic traces four core questions from the underlying quantum algorithms the
 ```figure quantum-security-matrix
 ```
 
-## 1. Exponential Collapse: The Abelian Hidden Subgroup Problem and Shor’s Family
+## Exponential Collapse: The Abelian Hidden Subgroup Problem and Shor’s Family
 
 Modern public-key cryptography falls to a fault-tolerant quantum computer not because quantum parallelism "tries every key simultaneously", but because **RSA, finite-field discrete logarithms, and elliptic-curve discrete logarithms** all reduce to the **Abelian Hidden Subgroup Problem (Abelian HSP)**.
 
@@ -32,11 +32,11 @@ Classically, 256-bit elliptic curves (P-256, secp256k1, X25519) match 3072-bit R
 
 In the standard 2D-QFT discrete logarithm algorithm over $ℤ_r × ℤ_r$, any single measurement $(a, b)$ with $\gcd(a, r) = 1$ (probability $(r−1)/r$ for prime $r$) recovers the full secret key via one classical modular inverse: $x ≡ −b · a^{−1} \pmod r$. You can run exact small-order 2D Fourier interference live in the [Online Lab: Shor 2D-QFT Discrete Log](#/lab?method=shor-dlog).
 
-## 2. Square-Root Compression: Grover, Simon, and Symmetric Cryptanalysis
+## Square-Root Compression: Grover, Simon, and Symmetric Cryptanalysis
 
 Symmetric block/stream ciphers ([AES](#/algorithm/aes), [ChaCha20](#/algorithm/chacha20)) and cryptographic hashes ([SHA-256](#/algorithm/sha-256), SHA-3, [HMAC](#/algorithm/hmac)) deliberately destroy global Abelian periodicity, leaving Shor’s algorithm with nothing to latch onto. Generic quantum cryptanalysis here falls into two regimes: **unstructured amplitude amplification** and **superposition-query period finding**.
 
-### 1. Grover’s Amplitude Amplification and the BBBV Lower Bound
+### Grover’s Amplitude Amplification and the BBBV Lower Bound
 
 To find a unique target key in an unstructured space of size $N = 2^k$, [Grover’s algorithm](#/algorithm/grover) alternates a phase-flip oracle with inversion about the mean. Each iteration rotates the state vector by $2θ$ inside a 2D subspace toward the marked state (where $\sin θ = 1/√N$), reaching probability near 1 after $k^* = ⌊(π/4)√N⌋$ queries.
 
@@ -45,7 +45,7 @@ Yet Grover does **not** make AES-128 as easy to break as a 64-bit classical ciph
 - **Square-root parallelization penalty (Zalka 1999)**: Splitting search across $P$ classical machines cuts wall-clock time by $P$. Splitting Grover across $P$ quantum computers cuts wall-clock time by only $√P$ while increasing total quantum work by $√P$.
 - **Circuit depth caps (`MAXDEPTH`) and oracle cost**: NIST evaluates quantum attacks under a maximum serial circuit depth `MAXDEPTH` ($2^{40}$, $2^{64}$, or $2^{96}$). Compiling 10-round [AES](#/algorithm/aes) into a reversible fault-tolerant oracle (Jaques et al., EUROCRYPT 2020) takes thousands of logical qubits and deep T-gate layers. Under realistic depth limits AES-128 resists naive $2^{64}$ estimates, while upgrading to **256-bit keys (AES-256 / ChaCha20)** provides a clean ≥ 128-bit post-quantum margin.
 
-### 2. Quantum Hash Collision Search: BHT vs. CNS Memory Accounting
+### Quantum Hash Collision Search: BHT vs. CNS Memory Accounting
 
 For an $n$-bit hash function, classical [birthday collision search](#/algorithm/birthday) takes $O(2^{n/2})$ evaluations. Quantum collision search does not simply take another square root:
 
@@ -57,7 +57,7 @@ For an $n$-bit hash function, classical [birthday collision search](#/algorithm/
 
 SHA-256 thus preserves a strong margin against both collision and preimage attacks ($2^{128}$ via Grover); applications demanding ≥ 128-bit post-quantum collision margins use SHA-384 or SHA-512.
 
-### 3. Q1 vs. Q2 Threat Models: Why Simon’s Algorithm Does Not Break Deployed AES
+### Q1 vs. Q2 Threat Models: Why Simon’s Algorithm Does Not Break Deployed AES
 
 Quantum cryptanalysis separates two distinct attacker capabilities:
 - **Q1 model (practical baseline)**: The attacker owns a local quantum computer but makes only **classical queries** to live servers or devices, then analyzes recorded ciphertexts offline.
@@ -65,11 +65,11 @@ Quantum cryptanalysis separates two distinct attacker capabilities:
 
 Under **Q2**, Kuwakado–Morii (2010, 2012) and Kaplan–Leurent–Leverrier–Naya-Plasencia (CRYPTO 2016) applied **Simon’s algorithm** (hidden XOR period in $ℤ_2^n$) to break 3-round Feistel, Even–Mansour, CBC-MAC, and OCB in polynomial time. Because ordinary servers, TLS endpoints, and disk controllers never execute keyed encryption on coherent quantum inputs, deployed AES-GCM and ChaCha20-Poly1305 are unaffected under Q1.
 
-## 3. Beyond Abelian Groups: Dihedral HSP, Kuperberg, and Post-Quantum Resistance
+## Beyond Abelian Groups: Dihedral HSP, Kuperberg, and Post-Quantum Resistance
 
 Once Abelian hidden subgroups are eliminated, post-quantum cryptography anchors security in problems that lack any known polynomial-time quantum structure.
 
-### 1. The Non-Abelian Wall: Why LWE and Lattices Resist Shor
+### The Non-Abelian Wall: Why LWE and Lattices Resist Shor
 
 The mathematical fault line between Shor and lattice cryptography ([LWE and ML-KEM](#/algorithm/lwe), ML-DSA) runs through the **Dihedral Hidden Subgroup Problem (DHSP)**:
 - Regev (2004) showed that an efficient quantum algorithm for DHSP over the dihedral group $D_N$ (via standard coset sampling) would solve unique-SVP on lattices in quantum polynomial time.
@@ -78,7 +78,7 @@ The mathematical fault line between Shor and lattice cryptography ([LWE and ML-K
 
 In November 2026, Anthropic’s first lattice paper introduced a quasi-polynomial $n^{O(\log n)}$ quantum algorithm for **structured module lattices** over high-degree power-of-two cyclotomic rings, exploiting extra algebraic symmetry as the ring degree $n$ grows. For ML-KEM and ML-DSA (fixed $n = 256$), the constants are astronomical (CIRG estimates far above $2^{1000}$ quantum operations), and unstructured lattices saw no quantum improvement. See [Lattice Paper 1: Module-Lattice Quantum Algorithm](#/read/lattice-paper-1) and [What Happened in 2026](#/read/frontier).
 
-### 2. The Quantum Random Oracle Model (QROM)
+### The Quantum Random Oracle Model (QROM)
 
 Classical security proofs model hash functions such as SHA-256 as a Random Oracle (ROM). Even under Q1, however, SHA-256’s code is public, so an attacker can evaluate it on **quantum superpositions offline**.
 
@@ -86,7 +86,7 @@ Boneh et al. (ASIACRYPT 2011) formalized this as the **Quantum Random Oracle Mod
 - the **Fujisaki–Okamoto (FO) transform** underlying IND-CCA security in FIPS 203 (ML-KEM);
 - the **Fiat–Shamir transform** and stateless hash-based signatures underlying FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA).
 
-## 4. Quantum Cryptography (QKD) vs. Post-Quantum Cryptography (PQC)
+## Quantum Cryptography (QKD) vs. Post-Quantum Cryptography (PQC)
 
 Despite similar names, Quantum Key Distribution (QKD) and Post-Quantum Cryptography (PQC) solve different engineering layers:
 
@@ -100,7 +100,7 @@ Despite similar names, Quantum Key Distribution (QKD) and Post-Quantum Cryptogra
 
 Consequently, major standards and cybersecurity agencies (NIST, NSA, BSI, ANSSI, NCSC) converge on **PQC as the primary migration path** for Internet and software infrastructure, viewing QKD as a niche physical-layer supplement rather than a replacement for PKI, code signing, or end-to-end TLS.
 
-## 5. Harvest Now, Decrypt Later: Why Migration Starts Today
+## Harvest Now, Decrypt Later: Why Migration Starts Today
 
 Quantum risk hits **confidentiality** and **authentication** on different timelines:
 - **Confidentiality is exposed today**: An adversary can record RSA or X25519 handshakes and encrypted traffic now ("Harvest Now, Decrypt Later") and decrypt them once a fault-tolerant quantum computer exists. That is why browsers and TLS 1.3 already deploy hybrid `X25519MLKEM768` key exchange.
@@ -111,7 +111,7 @@ Further reading and live browser experiments:
 - Complexity & frontier: [BQP: Bounded-Error Quantum Polynomial Time](#/read/complexity-bqp), [What Happened in 2026](#/read/frontier), [Lattice Paper 1](#/read/lattice-paper-1).
 - Sister site (number theory & factoring): [Integer Factorization: Quantum Algorithms Panorama](https://int-fac.lookeng.cn/#/read/quantum-algorithms) and [Quantum Factoring: From Order Finding to Resources](https://int-fac.lookeng.cn/#/read/quantum-factoring).
 
-## Primary References
+## References
 
 - Lov K. Grover, *A fast quantum mechanical algorithm for database search*, STOC 1996, [quant-ph/9605043](https://arxiv.org/abs/quant-ph/9605043).
 - Charles H. Bennett, Ethan Bernstein, Gilles Brassard, Umesh Vazirani, *Strengths and Weaknesses of Quantum Computing*, SIAM J. Comput. 1997, [quant-ph/9701001](https://arxiv.org/abs/quant-ph/9701001).

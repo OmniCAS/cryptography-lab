@@ -7,7 +7,7 @@
 ```figure quantum-security-matrix
 ```
 
-## 一、指数级坍塌：交换群隐藏子群与 Shor 家族
+## 指数级坍塌：交换群隐藏子群与 Shor 家族
 
 现代公钥密码之所以在容错量子计算机面前整体失守，不是因为量子并行性“同时试出所有私钥”，而是因为 **RSA、有限域离散对数与椭圆曲线离散对数** 都可以改写成**有限交换群上的隐藏子群问题（Abelian Hidden Subgroup Problem，Abelian HSP）**。
 
@@ -32,11 +32,11 @@
 
 此外，对 $G = ℤ_r × ℤ_r$ 的标准 2D-QFT 离散对数算法，单次运行只要测量到非零频率 $(a, b)$ 满足 $\gcd(a, r) = 1$（素数阶子群中概率为 $(r−1)/r$），一次经典模逆 $x ≡ −b · a^{−1} \pmod r$ 即可恢复完整私钥。这在 [在线实验：Shor 2D-QFT 离散对数](#/lab?method=shor-dlog) 中可以用小素阶子群完整观察。
 
-## 二、平方根压缩：Grover、Simon 与对称密码分析
+## 平方根压缩：Grover、Simon 与对称密码分析
 
 对称分组密码（[AES](#/algorithm/aes)、[ChaCha20](#/algorithm/chacha20)）与密码学哈希（[SHA-256](#/algorithm/sha-256)、SHA-3、[HMAC](#/algorithm/hmac)）刻意避免任何全局交换群周期，因此 Shor 算法没有着力点。对它们最通用的量子工具分为两类：**无结构振幅放大**与**线性/周期结构攻击**。
 
-### 1. Grover 振幅放大与 BBBV 最优下界
+### Grover 振幅放大与 BBBV 最优下界
 
 在大小为 $N = 2^k$ 的无结构密钥空间中找唯一正确密钥，[Grover 搜索](#/algorithm/grover) 通过反复执行“相位预言机反射 + 均值反射”，每次迭代把状态向量在二维子空间里朝目标旋转 $2θ$（其中 $\sin θ = 1/√N$），只需约 $⌊(π/4)√N⌋$ 次查询即可将成功概率推到接近 1。
 
@@ -45,7 +45,7 @@
 - **并行化只有平方根收益（Zalka 1999）**：经典穷举用 $P$ 台机器可以把墙钟时间缩短 $P$ 倍；Grover 把搜索空间分成 $P$ 份后，每台机器仍需 $O(√(N/P))$ 步，总门数反而增加 $√P$ 倍，墙钟时间仅缩短 $√P$ 倍。
 - **深度上限 `MAXDEPTH` 与预言机代价**：在 NIST 后量子评估框架中，攻击者受最大电路深度 `MAXDEPTH`（如 $2^{40}、2^{64}、2^{96}$）约束。把 [AES](#/algorithm/aes) 的 10 轮 S 盒和密钥扩展写成可逆容错电路（Jaques 等，EUROCRYPT 2020）每次迭代都需要数千个逻辑量子比特和大量 T 门。因此，在严格门深预算下，AES-128 的实际量子代价显著高于简单的 $2^{64}$；但为了在长期标准中留出充足余量，对称密钥长度统一升级到 **256 位（AES-256 / ChaCha20）** 已足够抵御 Grover。
 
-### 2. 哈希碰撞搜索：BHT 与 CNS 的存储账
+### 哈希碰撞搜索：BHT 与 CNS 的存储账
 
 对 $n$ 位输出哈希，经典生日攻击需约 $2^{n/2}$ 次评估（见 [生日碰撞](#/algorithm/birthday)）。量子碰撞搜索并非简单再开平方：
 
@@ -57,7 +57,7 @@
 
 因此，SHA-256 在抗碰撞和抗原像（Grover 为 $2^{128}$）两项上仍保持高安全余量；若要求后量子 128 位以上抗碰撞边界，则采用 SHA-384 或 SHA-512。
 
-### 3. Q1 与 Q2 威胁模型：为什么 Simon 算法没有击穿现实 AES
+### Q1 与 Q2 威胁模型：为什么 Simon 算法没有击穿现实 AES
 
 密码分析必须严格区分两个攻击模型：
 - **Q1 模型（现实主流模型）**：攻击者只拥有本地量子计算机，对目标在线设备或加密接口只能做**经典查询**（收集普通密文/签名后离线量子计算）。
@@ -65,11 +65,11 @@
 
 在 **Q2 模型**下，Kuwakado–Morii（2010、2012）与 Kaplan–Leurent–Leverrier–Naya-Plasencia（CRYPTO 2016）利用 **Simon 算法**（本质是 $ℤ_2^n$ 上的隐藏周期 $s$），在多项式时间内攻破了 3 轮 Feistel、Even–Mansour、CBC-MAC 与 OCB 等经典构造。但这些攻击**要求目标密钥本身以量子叠加电路的形式被在线调用**，对普通服务器、TLS 连接或磁盘加密并不适用；在 Q1 模型下，现有分组密码和认证模式（AES-GCM、ChaCha20-Poly1305）不受 Simon 攻击影响。
 
-## 三、超越交换群：二面体 HSP、Kuperberg 与后量子抗性
+## 超越交换群：二面体 HSP、Kuperberg 与后量子抗性
 
 既然交换群隐藏子群问题被 Shor 彻底攻破，后量子密码学的核心设计准则就是：**把单向性与陷门建立在目前没有多项式量子算法的数学结构上**。
 
-### 1. 非交换隐藏子群的墙：为什么 LWE 与格挡住了 Shor
+### 非交换隐藏子群的墙：为什么 LWE 与格挡住了 Shor
 
 格密码（如 [LWE 与 ML-KEM](#/algorithm/lwe)、ML-DSA）与 Shor 之间的数学分水岭，体现在**二面体隐藏子群问题**（Dihedral HSP，DHSP）上：
 - Regev（2004）证明：如果能用**高效量子算法**求解二面体群 $D_N$ 上的隐藏子群问题（且使用标准陪集采样），就能在量子多项式时间内求解格上的唯一最短向量问题（uSVP）并攻破一类格加密。
@@ -78,7 +78,7 @@
 
 2026 年 11 月 Anthropic 发布的四篇格论文中，第一篇针对高次分圆环上的**结构化模格**给出了拟多项式时间量子算法 $n^{O(\log n)}$（渐近上利用了高次分圆环的额外代数对称性），但对固定 $n = 256$ 的现行标准 ML-KEM / ML-DSA 常数极大（评审组估算远超 $2^{1000}$ 次量子运算），且对非结构化格没有任何量子加速。详细机制见 [格论文一：模格量子算法](#/read/lattice-paper-1) 与 [2026 年的前沿](#/read/frontier)。
 
-### 2. 量子随机预言机模型（QROM）
+### 量子随机预言机模型（QROM）
 
 古典密码安全证明常把 SHA-256 等哈希函数理想化为“随机预言机（ROM）”。但在量子时代，即便攻击者在线上只做经典查询（Q1），**公开哈希函数 SHA-256 的代码人人都有**，攻击者完全可以在自己的量子计算机上离线对 SHA-256 做叠加态查询！
 
@@ -86,7 +86,7 @@
 - **Fujisaki–Okamoto（FO）变换**的 CCA 安全性（直接支撑 FIPS 203 的 ML-KEM）；
 - **Fiat–Shamir 变换**与无状态哈希签名（直接支撑 FIPS 204 的 ML-DSA 与 FIPS 205 的 SLH-DSA）。
 
-## 四、量子密码（QKD）与后量子密码（PQC）不是一回事
+## 量子密码（QKD）与后量子密码（PQC）不是一回事
 
 中文里“量子密码”和“后量子密码”只有一字之差，但属于完全不同的技术路线，在工程定位上互补而非简单替代：
 
@@ -100,7 +100,7 @@
 
 因此，NSA、NIST、BSI、ANSSI 与 NCSC 等主要密码标准与安全机构的一致工程结论是：面向互联网与通用软件基础设施，**后量子密码（PQC）是主迁移路线**；QKD 属于特定专线物理层增强手段，不能取代 PQC 证书、代码签名与端到端 TLS。
 
-## 五、先截获、后解密：为什么今天就要迁移
+## 先截获、后解密：为什么今天就要迁移
 
 量子威胁对**机密性**（加密/密钥交换）和**真实性**（数字签名）的时间窗口完全不同：
 - **机密性现在就已经暴露**：攻击者今天就可以录下使用 RSA 或 X25519 握手的密文流量（Harvest Now, Decrypt Later），等未来容错量子计算机建成后再离线解密。这就是为什么主流浏览器与 TLS 1.3 已经优先部署了 `X25519MLKEM768` 混合密钥交换。
@@ -111,7 +111,7 @@
 - 理论与前沿：[BQP：有界错误量子多项式时间](#/read/complexity-bqp)、[2026 年的前沿](#/read/frontier)、[格论文一：模格量子算法](#/read/lattice-paper-1)。
 - 姊妹站数论与分解方向：[整数分解：量子算法全景](https://int-fac.lookeng.cn/#/read/quantum-algorithms) 与 [量子分解：从求阶到资源账本](https://int-fac.lookeng.cn/#/read/quantum-factoring)。
 
-## 主要参考文献
+## 出处
 
 - Lov K. Grover, *A fast quantum mechanical algorithm for database search*, STOC 1996, [quant-ph/9605043](https://arxiv.org/abs/quant-ph/9605043).
 - Charles H. Bennett, Ethan Bernstein, Gilles Brassard, Umesh Vazirani, *Strengths and Weaknesses of Quantum Computing*, SIAM J. Comput. 1997, [quant-ph/9701001](https://arxiv.org/abs/quant-ph/9701001).

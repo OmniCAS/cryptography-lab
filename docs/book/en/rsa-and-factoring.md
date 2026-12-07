@@ -130,17 +130,9 @@ Neither paper has been peer-reviewed, and the full formalization mentioned by th
 
 ## Quantum Factoring: Estimates Fall, Hardware Lags
 
-Error-correcting codes, hardware architectures, and modular arithmetic circuits are advancing together, and resource estimates for factoring RSA-2048 fall year by year:
+Published estimates of the quantum computer needed to factor RSA-2048 keep falling: about 20 million physical qubits and 8 hours in 2019, fewer than 1 million and less than one week in 2025, and a claimed 10,000 to 100,000, running days to months, for several new architectures in 2026. On the circuit side, the logical qubits can now be brought down to about 1,730, at the cost of far more gates. For the table of estimates year by year and the assumptions behind each, see [The 2026 Frontier](#/read/frontier); for why Shor's algorithm factors at all, see [What Quantum Computers Change](#/book/quantum).
 
-| Year | Work | Result |
-|---|---|---|
-| 2019 | Gidney, Ekerå | ≈ 20 million physical qubits, 8 hours |
-| 2023–2024 | Regev's multidimensional algorithm; Ragavan and Vaikuntanathan's space optimization | Gates per circuit cut from $O(n^2)$ to $O(n^{3/2})$ with $O(n \log n)$ qubits; the 2026 *Journal of Cryptology* version also tolerates partial run failures |
-| 2024–2025 | Chevignard, Fouque, Schrottenloher | Logical qubits reduced to ≈ $(0.5 + ε) n$ (≈ 1,730 for RSA-2048), at the cost of far more gates |
-| 2025 | Gidney | Fewer than 1 million physical qubits and less than one week, assuming among other things a 0.1% gate error rate and a 1-microsecond error-correction cycle |
-| 2026 | New architectures using qLDPC codes, neutral atoms, and cat qubits | Claimed 10,000 to 100,000 physical qubits, running days to months |
-
-On real hardware, the integer factored using Shor's and Regev's algorithms in 2026 is still 15; the largest error-corrected experiments operate at tens of logical qubits, whereas RSA-2048 requires over a thousand logical qubits and billions of logical gates. Several orders of magnitude still separate paper estimates from hardware demonstrations, yet "harvest now, decrypt later" puts long-lived secrets at risk today.
+Hardware is still several orders of magnitude away from these figures: the integer factored on real devices with Shor's and Regev's algorithms is still 15 in 2026; the largest error-corrected experiments operate at tens of logical qubits, whereas RSA-2048 requires over a thousand logical qubits and billions of logical gates. Yet "harvest now, decrypt later" puts long-lived secrets at risk today.
 
 ## If Factoring Is Solved
 
@@ -157,15 +149,11 @@ In every case, the largest cost is not the algorithm itself, but migration: loca
 
 ## Migration Has Already Begun
 
-- **New standards.** In August 2024 NIST published three post-quantum standards: the key encapsulation mechanism ML-KEM (FIPS 203) and the signature schemes ML-DSA (FIPS 204) and SLH-DSA (FIPS 205). The first two rest on the Learning With Errors problem on lattices; the third relies solely on hash functions. None depend on factoring or discrete logarithms, and Shor's algorithm does not apply to them; their hardness is likewise unproven.
-- **Timelines.** NIST's transition guide finalized on October 27, 2026 (IR 8547) deprecates RSA, ECDSA, EdDSA, and discrete-logarithm key exchange—regardless of key length—after 2030 and disallows them after 2035. U.S. Executive Order 14412 of June 2026 requires federal high-value systems to deploy post-quantum key establishment by the end of 2030 and post-quantum signatures by the end of 2031; on December 2, eight major technology companies issued a joint call to accelerate migration. For the full timeline, see [The 2026 Frontier](#/read/frontier).
-- **Key exchange first.** Because of "harvest now, decrypt later," encryption moves first. Browsers and major websites already widely deploy hybrid key exchange combining X25519 with ML-KEM, which stays secure unless both are broken; of human HTTPS traffic passing through Cloudflare, roughly half was encrypted this way by late 2025, and 73% on December 1, 2026. OpenSSH enabled the same hybrid scheme by default starting with version 10.0 in April 2025.
-- **Signatures and certificates are harder.** Post-quantum signatures are much larger: ML-DSA-44 has a 1312-byte public key and a 2420-byte signature, compared with 256 bytes for an RSA-2048 signature, and a single HTTPS handshake transmits several signatures. In February 2026 Chrome announced it would not add post-quantum X.509 certificates to its root store for now, opting instead for more compact Merkle-tree certificates; Cloudflare is building a certificate authority to issue them, aiming to enter Chrome's new quantum-resistant root store in early 2027. Until then, website certificates remain RSA or elliptic-curve.
+For the post-quantum standards, the deadlines set by governments, and the state of deployment, see [The 2026 Frontier](#/read/frontier) and [Post-Quantum Cryptography and Migration](#/book/post-quantum). Three points concern RSA directly.
 
-For users, this comes down to two things:
-
-- Inventory and retire all RSA and finite-field Diffie–Hellman keys of 1024 bits or shorter immediately. Many 1024-bit keys remain in DKIM signing keys, legacy devices, and old certificates.
-- 2048-bit RSA remains safe today and should be phased out on the timetable above; new systems should use hybrid X25519 + ML-KEM for key exchange directly.
+- **The deadline does not depend on key length.** NIST's transition guide finalized in October 2026 (IR 8547) deprecates RSA, together with ECDSA, EdDSA, and discrete-logarithm key exchange, after 2030 and disallows them after 2035.
+- **Encryption moves first, signatures later.** Because of "harvest now, decrypt later," key exchange is replaced first: browsers, major websites, and OpenSSH already default to hybrid key exchange combining X25519 with ML-KEM, which stays secure unless both are broken. What remains for RSA is mainly certificates and signatures, and that part is harder to replace: ML-DSA-44 has a 1312-byte public key and a 2420-byte signature, compared with 256 bytes for an RSA-2048 signature, and a single HTTPS handshake transmits several signatures. Browsers are therefore moving to the more compact Merkle Tree Certificates; until then, website certificates remain RSA or elliptic-curve.
+- **What to do now.** Inventory and retire all RSA and finite-field Diffie–Hellman keys of 1024 bits or shorter immediately; many such keys remain in DKIM signing keys, legacy devices, and old certificates. 2048-bit RSA remains safe today and should be phased out by the deadline above; new systems should use hybrid X25519 + ML-KEM for key exchange directly.
 
 ## The Mathematics Underneath
 
@@ -183,8 +171,8 @@ RSA, finite-field Diffie–Hellman and DSA, and elliptic-curve cryptography all 
 - CoinDesk, [Top cryptographers prepare for AI advances as rumors of encryption breakthroughs spread](https://www.coindesk.com/tech/2026/11/29/top-cryptographers-form-review-group-as-rumors-swirl-over-ai-breakthroughs-in-encryption), November 29, 2026; Cryptography Incident Review Group, [cirg.org](https://cirg.org/).
 - On Google Research's two Cogentic papers and their verification status, see [Formalization](https://int-fac.lookeng.cn/#/read/formalization) in *Integer Factorization* and its references.
 - O. Robinson, [An Index-Based Number Field Sieve for Integer Factorization](https://eprint.iacr.org/2026/3085), ePrint 2026/3085.
-- O. Regev, [An efficient quantum factoring algorithm](https://arxiv.org/abs/2308.06572), 2023; S. Ragavan, V. Vaikuntanathan, [Space-efficient and noise-robust quantum factoring](https://link.springer.com/article/10.1007/s00145-026-09572-x), *J. Cryptology*, 2026; C. Chevignard, P.-A. Fouque, A. Schrottenloher, [Reducing the number of qubits in quantum factoring](https://eprint.iacr.org/2024/222), CRYPTO 2025; C. Gidney, [How to factor 2048 bit RSA integers with less than a million noisy qubits](https://arxiv.org/abs/2505.15917), 2025.
+- C. Gidney, M. Ekerå, [How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits](https://arxiv.org/abs/1905.09749), 2019; C. Gidney, [How to factor 2048 bit RSA integers with less than a million noisy qubits](https://arxiv.org/abs/2505.15917), 2025; C. Chevignard, P.-A. Fouque, A. Schrottenloher, [Reducing the number of qubits in quantum factoring](https://eprint.iacr.org/2024/222), CRYPTO 2025.
 - Small-scale demonstrations on real quantum hardware: [Factoring some integers using Shor's algorithm on real quantum hardware](https://www.nature.com/articles/s41598-026-69823-6), *Sci. Rep.*, 2026; [Experimental insights into Shor's and Regev's factoring algorithms](https://arxiv.org/abs/2606.17647), 2026.
 - NIST, [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final), [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final), 2024; [IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final), 2026.
 - NIST SP 800-57 Part 1 Rev. 5, Recommendation for Key Management (security strength equivalences).
-- [Chrome Security Team, Cultivating a robust and efficient quantum-safe HTTPS](https://security.googleblog.com/2026/02/cultivating-robust-and-efficient.html), 2026; [OpenSSH post-quantum cryptography](https://www.openssh.org/pq.html); [Cloudflare Radar post-quantum encryption](https://radar.cloudflare.com/post-quantum).
+- [Chrome Security Team, Cultivating a robust and efficient quantum-safe HTTPS](https://security.googleblog.com/2026/02/cultivating-robust-and-efficient.html), 2026; [OpenSSH post-quantum cryptography](https://www.openssh.org/pq.html).

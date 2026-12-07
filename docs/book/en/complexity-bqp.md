@@ -152,7 +152,7 @@ Shor's modular-exponentiation function has strong algebraic structure and a shor
 
 Continue with [P](#/read/complexity-p), the [quantum factoring chapter](https://int-fac.lookeng.cn/#/read/quantum-factoring), [classical random simulation](https://int-fac.lookeng.cn/#/read/quantum-simulation), and [one-way functions](#/read/one-way-functions).
 
-## Primary Sources and Evidence
+## References
 
 - [Watrous: Quantum Computational Complexity](https://cs.uwaterloo.ca/~watrous/Papers/QuantumComputationalComplexity.pdf): uniform circuits, bounded error, containments, and promises.
 - [Fortnow–Rogers: Complexity Limitations on Quantum Computation](https://arxiv.org/abs/cs/9811023): counting bounds and relativized P=BQP worlds.

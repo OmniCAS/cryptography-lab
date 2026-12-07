@@ -101,7 +101,9 @@ Shor 算法需要容错的量子计算机：许多含噪的物理量子比特通
 
 量子比特越少，通常运行时间越长；这些数字都是作者在各自的错误率和纠错周期假设下的设计估计，彼此不能直接比较，也都没有实验验证。椭圆曲线密码因为密钥短，比 RSA 更早进入射程：2026 年 Google 量子 AI 等作者对比特币所用的 secp256k1 曲线估计，用不到 50 万个物理量子比特几分钟就能算完（见[密码体制全景](#/read/public-key-landscape)的“量子计算机下的椭圆曲线”）。
 
-硬件方面，2026 年公开的实验能运行的逻辑量子比特是几十个的量级（Quantinuum 的 98 量子比特机器 Helios 上报告了 48 个带纠错的逻辑量子比特），而 Shor 算法分解 RSA-2048 约需一千多个逻辑量子比特和数十亿次逻辑门。没有人能可靠地预测差距何时弥合；“先存下，以后再解”使需要长期保密的数据今天就受到威胁。
+表里是硬件架构一侧的估计；电路本身也在改进。Regev 的多维算法（2023）把每次电路的门数从 $O(n^2)$ 降到 $O(n^{3/2})$，Ragavan 与 Vaikuntanathan 把它用的量子比特降到 $O(n \log n)$，2026 年《密码学杂志》的版本还能容忍一部分运行出错；Chevignard、Fouque 与 Schrottenloher（2024–2025）把逻辑量子比特降到约 $(0.5 + ε) n$，RSA-2048 约 1730 个，代价是门数多得多。
+
+硬件方面，在真实设备上用 Shor 和 Regev 算法分解的数，2026 年仍是 15；公开的实验能运行的逻辑量子比特是几十个的量级（Quantinuum 的 98 量子比特机器 Helios 上报告了 48 个带纠错的逻辑量子比特），而 Shor 算法分解 RSA-2048 约需一千多个逻辑量子比特和数十亿次逻辑门。没有人能可靠地预测差距何时弥合；“先存下，以后再解”使需要长期保密的数据今天就受到威胁。
 
 ## 迁移期限
 
@@ -118,7 +120,9 @@ Shor 算法需要容错的量子计算机：许多含噪的物理量子比特通
 
 基于 NTRU 格的签名 FN-DSA（Falcon，预定为 FIPS 206）2025 年 8 月已送交审批，到 2026 年 12 月仍未发布草案。所以眼下可用的后量子标准只有三个，其中两个建立在模格上；CIRG 建议优先标准化基础不同的体制，针对的就是这一点。
 
-部署方面，密钥交换走得最快：到 2026 年 12 月 1 日，Cloudflare 上 73% 的人类流量用了后量子加密；Apple 的 26 系列操作系统在系统网络库里默认启用 X25519 与 ML-KEM-768 的混合；OpenSSH 10.0 把同样的混合设为默认。证书还没有开始换：Chrome 不打算接受后量子的 X.509 证书，而是推进 Merkle 树证书，计划 2027 年第三季度建立只接受这种证书的抗量子根证书库。
+部署方面，密钥交换走得最快：经过 Cloudflare 的人类流量，2025 年底约一半用了后量子加密，2026 年 12 月 1 日为 73%；Apple 的 26 系列操作系统在系统网络库里默认启用 X25519 与 ML-KEM-768 的混合；OpenSSH 从 2025 年 4 月的 10.0 版起把同样的混合设为默认。
+
+证书还没有开始换。后量子签名大得多：ML-DSA-44 的公钥 1312 字节、签名 2420 字节，而 RSA-2048 的签名只有 256 字节，一次 HTTPS 握手要传好几个签名。Chrome 2026 年 2 月表示不把后量子的 X.509 证书加入根证书库，转而推进更紧凑的 Merkle 树证书：与 Cloudflare 合作的可行性研究正在进行，计划 2027 年第一季度开始部署公开的 Merkle 树证书，第三季度确定证书机构加入新的抗量子根证书库的要求，这个库只支持 Merkle 树证书。在那之前，网站证书仍然是 RSA 或椭圆曲线。
 
 ## 这对选算法意味着什么
 
@@ -135,9 +139,12 @@ Shor 算法需要容错的量子计算机：许多含噪的物理量子比特通
 - [Executive Order 14412, Securing the Nation Against Advanced Cryptographic Attacks](https://www.govinfo.gov/content/pkg/DCPD-202600417/html/DCPD-202600417.htm), 2026 年 6 月 22 日。
 - NIST, [IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/news/2026/transition-to-pqc-standards-nist-ir-8547), 2026。
 - C. Gidney, M. Ekerå, [How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits](https://arxiv.org/abs/1905.09749), 2019；C. Gidney, [How to factor 2048 bit RSA integers with less than a million noisy qubits](https://arxiv.org/abs/2505.15917), 2025。
+- O. Regev, [An efficient quantum factoring algorithm](https://arxiv.org/abs/2308.06572), 2023；S. Ragavan, V. Vaikuntanathan, [Space-efficient and noise-robust quantum factoring](https://link.springer.com/article/10.1007/s00145-026-09572-x), *J. Cryptology*, 2026；C. Chevignard, P.-A. Fouque, A. Schrottenloher, [Reducing the number of qubits in quantum factoring](https://eprint.iacr.org/2024/222), CRYPTO 2025。
+- 在真实硬件上的小规模演示：[Factoring some integers using Shor's algorithm on real quantum hardware](https://www.nature.com/articles/s41598-026-69823-6), *Sci. Rep.*, 2026；[Experimental insights into Shor's and Regev's factoring algorithms](https://arxiv.org/abs/2606.17647), 2026。
 - R. Cramer, L. Ducas, B. Wesolowski, Short Stickelberger class relations and application to Ideal-SVP, EUROCRYPT 2017；R. Cramer, L. Ducas, C. Peikert, O. Regev, Recovering short generators of principal ideals in cyclotomic rings, EUROCRYPT 2016。
 - Anthropic, [Discovering cryptographic weaknesses with Claude](https://www.anthropic.com/research/discovering-cryptographic-weaknesses), 2026 年 7 月 28 日。
-- Cloudflare, [Post-quantum cryptography is still safe](https://blog.cloudflare.com/pq-is-still-safe/), 2026 年 12 月 1 日。
+- Cloudflare, [Post-quantum cryptography is still safe](https://blog.cloudflare.com/pq-is-still-safe/), 2026 年 12 月 1 日；[Cloudflare Radar 后量子加密](https://radar.cloudflare.com/post-quantum)；[OpenSSH 后量子密码](https://www.openssh.org/pq.html)。
+- [Chrome 安全团队，Cultivating a robust and efficient quantum-safe HTTPS](https://security.googleblog.com/2026/02/cultivating-robust-and-efficient.html), 2026 年 2 月。
 - OpenAI, [The Exponential Time Hypothesis is False](https://github.com/openai/math/blob/main/preprints/The-Exponential-Time-Hypothesis-is-False-October-25-2026/paper.pdf), 2026 年 10 月；[核查安排](https://openai.com/index/building-scientific-understanding-with-academic-communities/)；Anthropic 的[同类结果](https://github.com/anthropics/formal-math/tree/main/eth)；Dias、Lima, [Limits and Constants of OpenAI's Claimed ETH Refutation](https://arxiv.org/abs/2611.00517), 2026；Gao、Han、Hu, [arXiv:2610.11254](https://arxiv.org/abs/2610.11254), 2026。
 - 量子资源估计：Iceberg Quantum, [arXiv:2602.11457](https://arxiv.org/abs/2602.11457) 与 [arXiv:2609.21249](https://arxiv.org/abs/2609.21249)；Cain 等，[arXiv:2603.28627](https://arxiv.org/abs/2603.28627)；Alice & Bob, [arXiv:2610.37839](https://arxiv.org/abs/2610.37839)；均为 2026 年预印本。
 - NIST, [HQC 的选定](https://www.nist.gov/news-events/news/2025/03/nist-selects-hqc-fifth-algorithm-post-quantum-encryption), 2025；[追加签名第三轮](https://www.nist.gov/news-events/news/2026/05/nine-candidates-advance-third-round-additional-digital-signatures-pqc), 2026。

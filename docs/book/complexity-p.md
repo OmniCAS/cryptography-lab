@@ -142,7 +142,7 @@ $$P⊆BPP⊆BQP⊆PP⊆PSPACE.$$
 
 近期材料：[OpenAI 近期研究与 P=BQP 消息核查](#/read/openai-complexity-progress)。
 
-## 原始出处与核查边界
+## 出处
 
 - [Stephen Cook：The P versus NP Problem](https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf)：P、NP、位长和最坏运行时间的正式定义。
 - [Agrawal–Kayal–Saxena：PRIMES is in P](https://www.cse.iitk.ac.in/users/manindra/algebra/primality_v6.pdf)：素性判定，不等于输出因子。

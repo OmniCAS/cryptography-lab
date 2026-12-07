@@ -89,7 +89,7 @@ For integer factorization, three concrete directions are to find computable grou
 
 For the mathematical chain behind quantum factoring, see the integer-factorization site’s dedicated topic: [Quantum integer factorization and resources](https://github.com/OmniCAS/integer-factorization-lab/blob/main/docs/book/quantum-factoring.md).
 
-## Original Sources and Reading Locations
+## References
 
 - [Official fixed version: four lattice papers and their formalization](https://github.com/anthropics/formal-math/tree/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices). Paper 1: Overview, §§2–7, §9 and §§12, 14, 17, 22–24. This page does not claim line-by-line verification of all 283 pages.
 - [Paper 2](https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices/papers/02-search-svp-to-sis-and-lwe.pdf): Overview, §§1.3, 6, 18–22; second moments, smoothing filtrations, stretching and quantum reductions.

@@ -130,17 +130,9 @@ AI 这一年在密码分析上确实拿出了结果，只是不在 RSA 上：模
 
 ## 量子：估计在降，硬件没到
 
-纠错码、硬件架构与模算术电路三方面同时推进，分解 RSA-2048 的资源估计逐年下降：
+分解 RSA-2048 所需的量子计算机，公开的估计一路在降：2019 年约 2000 万个物理量子比特、8 小时，2025 年不到 100 万个、不到一周，2026 年的几种新架构声称只要 1 万到 10 万个，运行几天到几个月。电路一侧，逻辑量子比特已能降到约 1730 个，代价是门数多得多。历年估计的表与各自的假设见[2026 年的前沿](#/read/frontier)；Shor 算法为什么能分解，见[量子计算机改变什么](#/book/quantum)。
 
-| 年份 | 工作 | 结论 |
-|---|---|---|
-| 2019 | Gidney、Ekerå | 约 2000 万个物理量子比特，8 小时 |
-| 2023–2024 | Regev 的多维算法；Ragavan 与 Vaikuntanathan 的空间优化 | 每次电路的门数从 $O(n^2)$ 降到 $O(n^{3/2})$，量子比特 $O(n \log n)$；2026 年《密码学杂志》的版本还能容忍一部分运行出错 |
-| 2024–2025 | Chevignard、Fouque、Schrottenloher | 逻辑量子比特降到约 $(0.5 + ε) n$，RSA-2048 约 1730 个，代价是门数多得多 |
-| 2025 | Gidney | 在门错误率 0.1%、纠错周期 1 微秒等假设下，不到 100 万个物理量子比特，不到一周 |
-| 2026 | qLDPC 码、中性原子、猫态量子比特的新架构 | 声称 1 万到 10 万个物理量子比特，运行几天到几个月 |
-
-硬件方面，在真实设备上用 Shor 和 Regev 算法分解的数，2026 年仍是 15；最大的纠错实验是几十个逻辑量子比特，而 RSA-2048 约需一千多个，以及数十亿次逻辑门。估计与演示之间的差距仍是几个数量级，但“先存下，以后再解”使需要长期保密的数据今天就受到威胁。
+硬件离这些数字还有几个数量级：在真实设备上用 Shor 和 Regev 算法分解的数，2026 年仍是 15；最大的纠错实验是几十个逻辑量子比特，而 RSA-2048 约需一千多个，以及数十亿次逻辑门。但“先存下，以后再解”使需要长期保密的数据今天就受到威胁。
 
 ## 如果分解被解决
 
@@ -157,15 +149,11 @@ AI 这一年在密码分析上确实拿出了结果，只是不在 RSA 上：模
 
 ## 迁移已经开始
 
-- **新标准。** NIST 2024 年 8 月发布三个后量子标准：密钥封装 ML-KEM（FIPS 203）、签名 ML-DSA（FIPS 204）与 SLH-DSA（FIPS 205）。前两个基于格上的“带误差学习”问题，第三个只依赖哈希函数。它们不依赖分解或离散对数，Shor 算法对它们无效；它们的困难性同样没有证明。
-- **时间表。** NIST 2026 年 10 月 27 日定稿的过渡指南（IR 8547）把 RSA、ECDSA、EdDSA 和基于离散对数的密钥交换，不论密钥多长，在 2030 年后列为不推荐，2035 年后不再允许。美国 2026 年 6 月的第 14412 号行政令要求联邦高价值系统 2030 年底前用后量子密钥建立、2031 年底前用后量子签名；12 月 2 日，八家大型科技公司联合呼吁尽快迁移。经过见[2026 年的前沿](#/read/frontier)。
-- **密钥交换先行。** 因为“先存下，以后再解”，先换的是加密。浏览器和大型网站已经普遍使用 X25519 与 ML-KEM 的混合密钥交换，两者都被打破才会泄密；经过 Cloudflare 的人类 HTTPS 流量，2025 年底约一半已经这样加密，2026 年 12 月 1 日为 73%。OpenSSH 从 2025 年 4 月的 10.0 版起默认使用同样的混合方案。
-- **签名和证书更难。** 后量子签名大得多：ML-DSA-44 的公钥 1312 字节、签名 2420 字节，而 RSA-2048 的签名只有 256 字节，一次 HTTPS 握手要传好几个签名。Chrome 2026 年 2 月表示暂不把后量子 X.509 证书加入根证书库，转而开发更紧凑的 Merkle 树证书；Cloudflare 正在建签发这种证书的机构，目标是 2027 年初进入 Chrome 新的抗量子根证书库。在那之前，网站证书仍然是 RSA 或椭圆曲线。
+后量子标准、各国的期限与部署的进度，见[2026 年的前沿](#/read/frontier)和[后量子密码与迁移](#/book/post-quantum)。与 RSA 直接有关的是三点。
 
-对使用者来说是两件事：
-
-- 立即清点并淘汰 1024 位及以下的 RSA 与有限域 Diffie–Hellman 密钥。DKIM 签名密钥、旧设备、旧证书里仍有大量 1024 位密钥。
-- 2048 位 RSA 今天仍然安全，按上面的时间表退出；新系统的密钥交换直接用 X25519 与 ML-KEM 的混合。
+- **期限不看密钥长度。** NIST 2026 年 10 月定稿的过渡指南（IR 8547）把 RSA 与 ECDSA、EdDSA、基于离散对数的密钥交换一起，在 2030 年后列为不推荐，2035 年后不再允许。
+- **加密先换，签名后换。** 因为“先存下，以后再解”，先换的是密钥交换：浏览器、大型网站与 OpenSSH 已经默认使用 X25519 与 ML-KEM 的混合，两者都被打破才会泄密。RSA 留下的主要用途是证书与签名，这一部分更难换：ML-DSA-44 的公钥 1312 字节、签名 2420 字节，而 RSA-2048 的签名只有 256 字节，一次 HTTPS 握手要传好几个签名。浏览器为此转向更紧凑的 Merkle 树证书；在那之前，网站证书仍然是 RSA 或椭圆曲线。
+- **现在该做的。** 立即清点并淘汰 1024 位及以下的 RSA 与有限域 Diffie–Hellman 密钥，DKIM 签名密钥、旧设备、旧证书里仍有大量这样的密钥。2048 位 RSA 今天仍然安全，按上面的期限退出；新系统的密钥交换直接用 X25519 与 ML-KEM 的混合。
 
 ## 背后的数学
 
@@ -183,8 +171,8 @@ RSA、有限域上的 Diffie–Hellman 与 DSA、椭圆曲线密码依赖的都�
 - CoinDesk, [Top cryptographers prepare for AI advances as rumors of encryption breakthroughs spread](https://www.coindesk.com/tech/2026/11/29/top-cryptographers-form-review-group-as-rumors-swirl-over-ai-breakthroughs-in-encryption), 2026 年 11 月 29 日；Cryptography Incident Review Group, [cirg.org](https://cirg.org/)。
 - Google Research 的两篇 Cogentic 论文与核查状况，见《整数分解》的[形式化](https://int-fac.lookeng.cn/#/read/formalization)及其出处。
 - O. Robinson, [An Index-Based Number Field Sieve for Integer Factorization](https://eprint.iacr.org/2026/3085), ePrint 2026/3085。
-- O. Regev, [An efficient quantum factoring algorithm](https://arxiv.org/abs/2308.06572), 2023；S. Ragavan, V. Vaikuntanathan, [Space-efficient and noise-robust quantum factoring](https://link.springer.com/article/10.1007/s00145-026-09572-x), *J. Cryptology*, 2026；C. Chevignard, P.-A. Fouque, A. Schrottenloher, [Reducing the number of qubits in quantum factoring](https://eprint.iacr.org/2024/222), CRYPTO 2025；C. Gidney, [How to factor 2048 bit RSA integers with less than a million noisy qubits](https://arxiv.org/abs/2505.15917), 2025。
+- C. Gidney, M. Ekerå, [How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits](https://arxiv.org/abs/1905.09749), 2019；C. Gidney, [How to factor 2048 bit RSA integers with less than a million noisy qubits](https://arxiv.org/abs/2505.15917), 2025；C. Chevignard, P.-A. Fouque, A. Schrottenloher, [Reducing the number of qubits in quantum factoring](https://eprint.iacr.org/2024/222), CRYPTO 2025。
 - 在真实硬件上的小规模演示：[Factoring some integers using Shor's algorithm on real quantum hardware](https://www.nature.com/articles/s41598-026-69823-6), *Sci. Rep.*, 2026；[Experimental insights into Shor's and Regev's factoring algorithms](https://arxiv.org/abs/2606.17647), 2026。
 - NIST, [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)、[FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)、[FIPS 205](https://csrc.nist.gov/pubs/fips/205/final), 2024；[IR 8547, Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final), 2026。
 - NIST SP 800-57 Part 1 Rev. 5, Recommendation for Key Management（安全强度对照）。
-- [Chrome 安全团队，Cultivating a robust and efficient quantum-safe HTTPS](https://security.googleblog.com/2026/02/cultivating-robust-and-efficient.html), 2026；[OpenSSH 后量子密码](https://www.openssh.org/pq.html)；[Cloudflare Radar 后量子加密](https://radar.cloudflare.com/post-quantum)。
+- [Chrome 安全团队，Cultivating a robust and efficient quantum-safe HTTPS](https://security.googleblog.com/2026/02/cultivating-robust-and-efficient.html), 2026；[OpenSSH 后量子密码](https://www.openssh.org/pq.html)。

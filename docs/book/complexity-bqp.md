@@ -154,7 +154,7 @@ Shor 的模幂函数有强代数结构，能由简短的 N 与 a 高效计算；
 
 近期材料：[OpenAI 近期研究与 P=BQP 消息核查](#/read/openai-complexity-progress)。
 
-## 原始资料与证据等级
+## 出处
 
 - [Watrous：Quantum Computational Complexity](https://cs.uwaterloo.ca/~watrous/Papers/QuantumComputationalComplexity.pdf)：均匀电路、有界错误、包含链与承诺类。
 - [Fortnow–Rogers：Complexity Limitations on Quantum Computation](https://arxiv.org/abs/cs/9811023)：计数上界与 P=BQP 的相对化世界。

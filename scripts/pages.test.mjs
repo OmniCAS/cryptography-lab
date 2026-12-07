@@ -250,7 +250,7 @@ for (const targetLang of ['zh', 'en']) {
     assert.equal(site.moved('frontier'), null); assert.equal(site.moved('rsa-and-factoring'), null);
     const view = articleHTML(site, data, 'rsa-and-factoring', new URLSearchParams()), doc = draw(view.entry, view.html, {aside: view.aside});
     assert.equal(doc.querySelectorAll('article.prose h2').length, 12);
-    assert.equal(doc.querySelectorAll('article.prose table').length, 4, 'uses, records, key sizes, quantum estimates');
+    assert.equal(doc.querySelectorAll('article.prose table').length, 3, 'uses, records, key sizes');
     assert.ok(doc.querySelector('[data-figure="rsa-records"]'));
     assert.deepEqual(site.chaptersOf(view.entry).map(chapter => chapter.id), ['public-key', 'cryptanalysis']);
     assert.equal(view.entry.domain.id, 'foundations');

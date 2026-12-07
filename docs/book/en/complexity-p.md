@@ -140,7 +140,7 @@ A polynomial bound in input length must cover the whole algorithm family. Rapidl
 
 Continue with [BQP](#/read/complexity-bqp), the [quantum factoring chapter](https://int-fac.lookeng.cn/#/read/quantum-factoring), the [integer factoring problem](https://int-fac.lookeng.cn/#/read/problem), and [one-way functions](#/read/one-way-functions).
 
-## Primary Sources and Review Scope
+## References
 
 - [Stephen Cook: The P versus NP Problem](https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf): definitions of P, NP, input length, and worst-case time.
 - [Agrawal–Kayal–Saxena: PRIMES is in P](https://www.cse.iitk.ac.in/users/manindra/algebra/primality_v6.pdf): primality decision is distinct from outputting factors.

@@ -156,7 +156,7 @@ This also matches the historical [FIPS 186-2 P-256 parameters, PDF p.34](https:/
 
 Origin reconstruction is not a proof that subversion was impossible. B-163 and several base-point origins remain unexplained, and the original number of runs and reasons for skipping viable candidates are unknown. The four binary-field reconstructions use t/2; the historical explanation for this clock behavior remains a hypothesis. Explaining public parameters and proving their absolute security are different claims.
 
-## What we checked independently
+## Results of the independent checks
 
 Our Python 3.12 standard-library program implements the field, moving frame, and LCG directly from the equations. It does not import or execute downloaded author code. One run took about 1.24 seconds; this small test is not an attack-runtime measurement.
 
@@ -185,7 +185,7 @@ For factorization research, the transferable habits are to state structure assum
 
 Author code is pinned to [fa01c398b42bb7d94eadff75a42dfb45da484457](https://github.com/anthropics/cryptography-research-demo/tree/fa01c398b42bb7d94eadff75a42dfb45da484457), rather than a moving main branch. SHA-256 hashes for the HAWK paper, AES paper, and edited record are respectively `056faead316ea9a8eb01000cb9c548e79e21ad09a0684c3d52bbc1093183ac89`, `0857732bb46795de3d14a9df403a5537b4f06c0bf924e0dcb7d9f23ec22cf7ad`, and `b89b6be5bff5ed2e469e33a8f6b75eb12331da27296f2dddf10b2c54419e0c15`. The independent verification script’s SHA-256 is `8ca49b8e22700aa22953defdc42646f7cb8c9bd4b86986e7fe27c755871b1405`. Original PDFs, downloaded source, and private experiment logs are not distributed with this site.
 
-## Reproduce the independent checks
+## How to rerun the checks
 
 The lab includes a standard-library verifier written from the equations, without importing the downloaded authors’ code. It checks the bridge, one synthetic multiset’s affine orbit and fourteen public seeds. It does not run a full key-recovery attack.
 

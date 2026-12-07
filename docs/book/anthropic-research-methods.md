@@ -89,7 +89,7 @@ $$α≈(√n/γ)^k， γ≈√n·α^{-1/k}.$$
 
 量子方法的数学链路见整数分解站的新专题：[量子整数分解原理与资源](https://github.com/OmniCAS/integer-factorization-lab/blob/main/docs/book/quantum-factoring.md)。
 
-## 原始材料与阅读位置
+## 出处
 
 - [官方固定版本：四篇格论文与形式化](https://github.com/anthropics/formal-math/tree/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices)。Paper 1重点：Overview、§§2–7、§9及§§12、14、17、22–24；本页未声称逐行复核全部283页。
 - [Paper 2](https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices/papers/02-search-svp-to-sis-and-lwe.pdf)：Overview、§§1.3、6、18–22；二阶矩、光滑滤链、拉伸与量子归约。
