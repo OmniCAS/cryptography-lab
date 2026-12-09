@@ -26,7 +26,7 @@ A block cipher only specifies how to encrypt one 128-bit block; long messages ne
 
 Ciphertext that is only encrypted can be altered: in a stream cipher or CTR mode, flipping one bit of the ciphertext flips the same bit of the plaintext. **Authenticated encryption** (AEAD) computes an authentication tag along with the encryption; decryption checks the tag first and rejects if it is wrong. It can also authenticate associated data that is not encrypted, such as a packet header.
 
-Two are used in practice today: **AES-GCM** (CTR mode plus polynomial authentication over the finite field $GF(2^{128})$) and **ChaCha20-Poly1305**. Their construction, the standard test vectors and what a repeated nonce leaks are in [Authenticated Encryption: AES-GCM & ChaCha20-Poly1305](#/algorithm/aes-gcm).
+Two are used in practice today: **AES-GCM** (CTR mode plus polynomial authentication over the finite field $GF(2^{128})$) and **ChaCha20-Poly1305**. Their construction, the standard test vectors and what a repeated nonce leaks are in [AES-GCM & ChaCha20-Poly1305](#/algorithm/aes-gcm).
 
 ## A nonce may be used only once
 

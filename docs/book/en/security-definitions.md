@@ -96,7 +96,7 @@ second-preimage resistance
     A wins  ⇔  x′ ≠ x and H(x′) = H(x)
 ```
 
-The collision game picks a random function because a fixed function (SHA-256, say) certainly has collisions: there are more inputs than outputs. A program that simply prints a colliding pair therefore exists mathematically; nobody knows it. For a fixed function, "collision resistant" can only mean that nobody can find one. Proofs that rely on collision resistance are accordingly written as explicit reductions: from a forger, a colliding pair is constructed concretely. The generic attacks on the three properties cost $2^{n}$, $2^{n}$ and $2^{n/2}$; see [Hashing, Message Authentication and Key Derivation](#/book/hash).
+The collision game picks a random function because a fixed function (SHA-256, say) certainly has collisions: there are more inputs than outputs. A program that simply prints a colliding pair therefore exists mathematically; nobody knows it. For a fixed function, "collision resistant" can only mean that nobody can find one. Proofs that rely on collision resistance are accordingly written as explicit reductions: from a forger, a colliding pair is constructed concretely. For an $n$-bit digest the generic attacks take about $2^{n}$ evaluations for a preimage or a second preimage and about $2^{n/2}$ for a collision; see [Hashing, Message Authentication and Key Derivation](#/book/hash).
 
 ## The Definitions at a Glance
 

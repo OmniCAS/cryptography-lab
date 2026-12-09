@@ -166,7 +166,7 @@
  },
  {
   "id": "aes-gcm",
-  "title": "Authenticated Encryption: AES-GCM & ChaCha20-Poly1305",
+  "title": "AES-GCM & ChaCha20-Poly1305",
   "chapter": "symmetric",
   "needs": [
    "encrypt",
@@ -179,7 +179,7 @@
    "web/lab-core.js"
   ],
   "article": "security-definitions",
-  "intuition": "Authenticated encryption (AEAD) does two things at once: it encrypts in counter mode, and a one-time polynomial MAC computes a 128-bit tag over the associated data and the ciphertext; decryption checks the tag first and rejects the whole message, releasing no plaintext, if it is wrong. AES-GCM's MAC, GHASH, evaluates a polynomial at H = AES_K(0^{128}) in the finite field GF(2^{128}); ChaCha20-Poly1305's Poly1305 evaluates one modulo the prime 2^{130} − 5, with a one-time key taken from the ChaCha20 block at counter 0. TLS 1.3, QUIC, SSH and WireGuard all use one of the two.",
+  "intuition": "Authenticated encryption (AEAD) does two things at once: it encrypts in counter mode, and a one-time polynomial MAC computes a 128-bit tag over the associated data and the ciphertext; decryption checks the tag first and rejects the whole message, releasing no plaintext, if it is wrong. AES-GCM's MAC, GHASH, evaluates a polynomial at H = AES_K(0^{128}) in the finite field GF(2^{128}); ChaCha20-Poly1305's Poly1305 evaluates one modulo the prime 2^{130} − 5, with a one-time key taken from the ChaCha20 block at counter 0. The common cipher suites of TLS 1.3 and QUIC, and WireGuard, all use one of the two.",
   "math": [
    {
     "label": "GHASH and the Tag",
@@ -229,7 +229,7 @@
    "verification": "Matches Test Case 2 of the GCM specification; the repository tests check Test Cases 1–6 (including 64-bit and 480-bit IVs) and RFC 8439 Sections 2.5.2, 2.6.2 and 2.8.2, verify that altered ciphertexts, tags and associated data are rejected, and show that a repeated nonce lets two tags give H and a forged tag for a new ciphertext."
   },
   "inputConditions": "AES-GCM: 128-, 192- or 256-bit key (the code on this site implements AES-128 only), 96-bit IV recommended, never repeated under one key; at most 2^{39} − 256 bits (about 64 GB) per message; with random IVs, at most 2^{32} messages per key. ChaCha20-Poly1305: 256-bit key, 96-bit nonce, at most about 256 GB per message. Associated data is authenticated, not encrypted.",
-  "security": "The key can only be searched for: about 2^{128} for AES-128 and 2^{256} for AES-256 and ChaCha20; Grover halves the exponent, so data that must stay secret for long uses 256-bit keys. Provided nonces never repeat, both meet IND-CCA and ciphertext integrity (INT-CTXT). Per forgery attempt the success probability is about (ℓ + 1)/2^{128} for GHASH and about 2^{−106} times the number of blocks for Poly1305.",
+  "security": "No known attack on the key is faster in practice than exhaustive search: about 2^{128} for AES-128 and 2^{256} for AES-256 and ChaCha20; Grover halves the exponent, so data that must stay secret for long uses 256-bit keys. Provided nonces never repeat, both meet IND-CCA and ciphertext integrity (INT-CTXT). Per forgery attempt the success probability is about (ℓ + 1)/2^{128} for GHASH and about 2^{−106} times the number of blocks for Poly1305.",
   "attacks": [
    "Nonce reuse: if two messages under one key share an IV, the XOR of the ciphertexts is the XOR of the plaintexts; the difference of the two tags is a polynomial with H as a root, and once H is solved, a tag can be forged for any ciphertext. A 2016 scan found HTTPS servers on the Internet that repeated nonces.",
    "Truncated tags: with GCM tags cut to 32 or 64 bits, forgery chances grow with the message length, and successful forgeries leak information about H; short tags are therefore used only under the conditions of SP 800-38D Appendix C.",
@@ -425,7 +425,7 @@
  },
  {
   "id": "hkdf",
-  "title": "Key Derivation & Password Hashing: HKDF, PBKDF2 and Memory-Hard Functions",
+  "title": "HKDF & Password Hashing",
   "chapter": "symmetric",
   "needs": [
    "key-exchange",

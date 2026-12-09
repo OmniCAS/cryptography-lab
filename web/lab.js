@@ -9,7 +9,7 @@ const int = (value, name, lo, hi) => { const n = Number(value); if (!Number.isIn
 const hexIn = (value, bytes, name) => { const clean = String(value).replace(/\s+/g, ''); if (!/^[0-9a-fA-F]*$/.test(clean) || clean.length !== 2 * bytes) throw Error(isEn() ? `${name} must be ${bytes} bytes (${2 * bytes} hex chars)` : `${name} 要是 ${bytes} 字节（${2 * bytes} 个十六进制位）`); return C.fromHex(clean); };
 const hexAny = (value, name, lo, hi) => { const clean = String(value).replace(/\s+/g, ''); if (!/^[0-9a-fA-F]*$/.test(clean) || clean.length % 2 || clean.length < 2 * lo || clean.length > 2 * hi) throw Error(isEn() ? `${name} must be ${lo}–${hi} bytes of hex` : `${name} 要是 ${lo} 到 ${hi} 字节的十六进制`); return C.fromHex(clean); };
 const flip = (bytes, i = 0) => { const out = Uint8Array.from(bytes); out[i] ^= 1; return out; };
-const kv = rows =>`<dl class="lab-facts">${rows.map(([k, v]) => `<div><dt>${e(k)}</dt><dd><code>${e(v)}</code></dd></div>`).join('')}</dl>`;
+const kv = rows => `<dl class="lab-facts">${rows.map(([k, v]) => `<div><dt>${e(k)}</dt><dd><code>${e(v)}</code></dd></div>`).join('')}</dl>`;
 const table = (head, rows) => `<div class="table-scroll" tabindex="0"><table class="lab-table"><thead><tr>${head.map(h => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(cell => `<td><code>${e(cell)}</code></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const verdict = (ok, yes, no) => `<p class="lab-verdict ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'} ${e(ok ? yes : no)}</p>`;
 const grid = state => `<div class="aes-state">${[0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => `<span>${state.slice(2 * (4 * c + r), 2 * (4 * c + r) + 2)}</span>`).join('')).join('')}</div>`;
