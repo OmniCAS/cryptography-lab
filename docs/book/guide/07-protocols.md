@@ -15,7 +15,8 @@
 ## 协议层面保证的性质
 
 - **前向保密**：密钥交换用的是每次连接新生成的临时密钥。服务器的长期私钥日后泄露，过去录下的连接仍然解不开。
-- **防降级**：握手记录整体被签名并进入密钥派生，中间人改掉任何一条消息（例如删掉较强的算法选项），握手就会失败。
+- **防降级**：握手记录整体被签名并进入密钥派生，中间人改掉任何一条消息（例如删掉较强的算法选项），握手就会失败。这只管握手之内：中间人如果让浏览器根本不发起 TLS、一直停在明文 HTTP 上（SSL 剥离），就没有握手可签，要靠 HSTS 让浏览器只用 HTTPS，见[信任从哪里来](#/read/network-trust)。
+- **防重放**：记录序号进入 nonce，同一条连接里的记录不能被重放、删除或调换次序。0-RTT 的早期数据是例外：它在握手完成前用上一次连接留下的密钥发出，可以被原样重放到另一条连接上，所以只能用于幂等的请求。
 - **密钥分离**：握手密钥、两个方向的应用密钥、会话恢复用的密钥各不相同，都由同一个秘密经 HKDF 带不同标签导出。
 
 ## 混合后量子密钥交换
@@ -33,6 +34,9 @@ SSH、IPsec 与 WireGuard、Signal 的消息协议都由同样的四件事组成
 - **随机数**：密钥、nonce 与签名随机数都来自随机数发生器。熵不足的设备生成过大量共享素因子的 RSA 密钥。
 - **侧信道**：运算时间、功耗或缓存访问随秘密变化就会泄露秘密，所以实现要做到常数时间。
 - **出错信息**：解密失败时对不同错误作出可区分的反应，就成了预言机；Bleichenbacher 对 RSA PKCS#1 v1.5 加密的攻击自 1998 年起反复出现。
+- **内存安全**：2014 年的心脏滴血是 OpenSSL 心跳扩展里的越界读，每次请求能读出对方最多约 64 KB 的内存，反复读取拿到过私钥。协议和算法都没有错。前向保密让过去录下的连接仍然解不开；事后必须换私钥、吊销旧证书。
+
+这套骨架在真实网络里挡住哪些攻击、挡不住哪些，以及常见网络攻击的逐项对照，见[网络里的密码学](#/read/network-crypto)与[网络攻击对照](#/read/network-attacks)。
 
 ## 伪代码：握手与密钥派生
 
@@ -57,3 +61,4 @@ S ← B^a                                   S ← A^b
 - T. Perrin, M. Marlinspike, [The Double Ratchet Algorithm](https://signal.org/docs/specifications/doubleratchet/), 2016。
 - N. Heninger, Z. Durumeric, E. Wustrow, J. A. Halderman, [Mining your Ps and Qs](https://factorable.net/paper.html), USENIX Security 2012。
 - D. Bleichenbacher, Chosen ciphertext attacks against protocols based on the RSA encryption standard PKCS #1, CRYPTO 1998。
+- [CVE-2014-0160](https://www.cve.org/CVERecord?id=CVE-2014-0160)（心脏滴血）；R. Seggelmann, M. Tuexen, M. Williams, [RFC 6520](https://www.rfc-editor.org/rfc/rfc6520), TLS and DTLS Heartbeat Extension, 2012。

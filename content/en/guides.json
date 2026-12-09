@@ -492,7 +492,7 @@
    "verification": "Matches RFC 4231; repository tests also cross-check against Python's standard hmac library."
   },
   "inputConditions": "Arbitrary key and message lengths; use at least 32 random bytes for the key.",
-  "security": "With SHA-256 and a 256-bit key, forgery costs ~2²⁵⁶ classically (~2¹²⁸ under Grover). TLS 1.3's key derivation function HKDF is built directly on HMAC.",
+  "security": "With SHA-256 and a 256-bit key, forgery costs ~2²⁵⁶ classically (~2¹²⁸ under Grover). TLS 1.3's key derivation function HKDF is built directly on HMAC. Servers also use a MAC to hand their state to the other side for safekeeping: TCP SYN cookies encode the connection parameters and a keyed hash into the initial sequence number, and QUIC address-validation tokens and TLS session tickets encrypt and tag the state for the client to hold; the server checks the tag when it comes back and stores nothing, see [Network Attacks Compared](#/read/network-attacks).",
   "attacks": [
    "Comparing tags with an early-exit equality check leaks the valid tag byte by byte via timing.",
    "Over-truncating tags: a t-bit tag can be forged with probability 2⁻ᵗ per attempt."

@@ -18,7 +18,8 @@
      "path": "docs/book/en/guide/01-goals.md",
      "pages": [
       "public-key-landscape",
-      "security-definitions"
+      "security-definitions",
+      "network-crypto"
      ],
      "gaps": [],
      "code": [
@@ -146,7 +147,8 @@
       "rsa",
       "lamport",
       "slh-dsa",
-      "ml-dsa"
+      "ml-dsa",
+      "network-trust"
      ],
      "gaps": [
       "Certificates and public-key infrastructure"
@@ -179,7 +181,10 @@
       "ecdsa",
       "aes",
       "chacha20",
-      "aes-gcm"
+      "aes-gcm",
+      "network-crypto",
+      "network-trust",
+      "network-attacks"
      ],
      "gaps": [
       "TLS 1.3 and protocol analysis",

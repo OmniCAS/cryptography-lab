@@ -139,7 +139,7 @@ D(may call O):
 Here the loss is $L = 1$: the reduction is tight. What a reduction proves is a conditional statement: **if** the problem is hard, the scheme is secure **in this game**. It does not answer the following:
 
 - **Whether the problem really is hard.** That is an assumption; see [Hardness Assumptions](#/book/assumptions).
-- **Attacks outside the game.** Side channels such as timing and power, distinguishable error messages, nonce reuse, what happens after a key leaks: none of these is in the game. The 1998 attack on RSA PKCS#1 v1.5 encryption was a chosen-ciphertext attack, and that padding was never designed for IND-CCA.
+- **Attacks outside the game.** Side channels such as timing, power and electromagnetic emanation, distinguishable error messages, nonce reuse, what happens after a key leaks: none of these is in the game. The 1998 attack on RSA PKCS#1 v1.5 encryption was a chosen-ciphertext attack, and that padding was never designed for IND-CCA.
 - **Whether the definition was the right one.** An IND-CPA proof says nothing about chosen-ciphertext attacks.
 - **Whether the implementation matches the specification.** The proof is about the algorithm on paper.
 - **Whether the proof itself is correct.** The original proof of GCM had an error for IVs other than 96 bits; it was pointed out in 2012, together with a corrected proof and new bounds.

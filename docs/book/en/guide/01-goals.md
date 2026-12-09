@@ -27,6 +27,8 @@ A security definition has two parts: what the adversary can do, and what the adv
 
 "Cannot tell apart" is stronger than "cannot decrypt": it rules out leaking even a single bit of the plaintext. The pseudocode of these games, how they relate, the definitions for hash functions with a comparison table, and reductions and the random-oracle model are in [Security Definitions and Proof Models](#/read/security-definitions).
 
+For protocols the adversary's power is stated more bluntly: it controls the network and can read, alter, drop, inject or replay any message. How it got there (ARP spoofing, a rogue hotspot, DNS spoofing, a BGP hijack) is of no concern to the definition. What security defined this way covers on a real network, and what it does not, is in [Cryptography on the Network](#/read/network-crypto).
+
 ## Information-theoretic and computational security
 
 The one-time pad (a key as long as the message, uniformly random, used once) is secure in the information-theoretic sense: the ciphertext is statistically independent of the plaintext, and no amount of computing power helps. Shannon (1949) proved that this kind of security requires a key no shorter than the message, so it is impractical.

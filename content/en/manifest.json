@@ -122,6 +122,30 @@
    "summary": "Abelian hidden subgroups (Shor, ECDLP, RSA), Grover amplitude amplification & MAXDEPTH, BHT/CNS collisions, Q1/Q2 & Simon, Dihedral HSP & Kuperberg, QROM, and QKD vs. PQC engineering boundaries.",
    "reviewedAt": "2026-12-06",
    "short": "Quantum Cryptanalysis"
+  },
+  {
+   "id": "network-crypto",
+   "title": "Cryptography on the Network: What It Stops and What It Doesn't",
+   "path": "docs/book/en/network-crypto.md",
+   "summary": "Protocols assume the network is the adversary; ARP spoofing, rogue hotspots, DNS spoofing and BGP hijacking are only ways of reaching the man-in-the-middle position. What the protocol skeleton stops (eavesdropping, tampering, impersonation, replay, downgrade) and its two exceptions, 0-RTT and client authentication; which protocol protects each layer and what it still exposes; four levels from inside the model to outside it; why not to sort attacks by the OSI layers.",
+   "reviewedAt": "2026-12-09",
+   "short": "What It Stops"
+  },
+  {
+   "id": "network-trust",
+   "title": "Where Trust Comes From: Certificates, Names and Routes",
+   "path": "docs/book/en/network-trust.md",
+   "summary": "Web certificates, DNSSEC and RPKI are one signature chain used in three places; how routing and DNS hijacks fool a CA's domain validation, multi-perspective validation and CAA records; misissuance and Certificate Transparency; SSL stripping and HSTS; a certificate warning that users clicked through; DNSSEC versus encrypted DNS; why RPKI origin validation does not cover the path.",
+   "reviewedAt": "2026-12-09",
+   "short": "Where Trust Comes From"
+  },
+  {
+   "id": "network-attacks",
+   "title": "Network Attacks Compared: What Cryptography Covers",
+   "path": "docs/book/en/network-attacks.md",
+   "summary": "Thirty common network attacks sorted into three classes by whether cryptography stops them, each with its impact and defence; why Heartbleed was not a protocol flaw and how forward secrecy limited the damage; session hijacking and tokens after TLS; SYN cookies use a MAC as memory; side channels and phishing-resistant authentication.",
+   "reviewedAt": "2026-12-09",
+   "short": "Network Attacks Compared"
   }
  ]
 }

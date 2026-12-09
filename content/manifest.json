@@ -122,6 +122,30 @@
       "summary": "系统梳理交换群隐藏子群（Shor / ECDLP / RSA）、Grover 振幅放大与 MAXDEPTH、BHT/CNS 碰撞、Q1/Q2 与 Simon、二面体 HSP 与 Kuperberg、QROM 及 QKD 与 PQC 的工程边界。",
       "reviewedAt": "2026-12-06",
       "short": "量子密码分析全景"
+    },
+    {
+      "id": "network-crypto",
+      "title": "网络里的密码学：它挡住什么，挡不住什么",
+      "path": "docs/book/network-crypto.md",
+      "summary": "密码协议假定网络就是对手，ARP 欺骗、伪造热点、DNS 欺骗与 BGP 劫持只是对手拿到中间人位置的途径；协议骨架挡住窃听、篡改、冒充、重放与降级，0-RTT 与客户端认证是两个例外；每一层由哪个密码协议保护、还暴露什么；从模型之内到模型之外的四级；为什么不按 OSI 七层排。",
+      "reviewedAt": "2026-12-09",
+      "short": "挡住什么，挡不住什么"
+    },
+    {
+      "id": "network-trust",
+      "title": "信任从哪里来：证书、域名与路由",
+      "path": "docs/book/network-trust.md",
+      "summary": "网站证书、DNSSEC 与 RPKI 是同一条签名链用在三处；证书机构的域名验证怎样被路由与 DNS 劫持骗过，多视角验证与 CAA 记录；错发与证书透明度；SSL 剥离与 HSTS；一次被用户绕过的证书警告；DNSSEC 与加密 DNS 的分工；RPKI 起源验证管不到路径。",
+      "reviewedAt": "2026-12-09",
+      "short": "信任从哪里来"
+    },
+    {
+      "id": "network-attacks",
+      "title": "网络攻击对照：密码学管到哪里",
+      "path": "docs/book/network-attacks.md",
+      "summary": "常见的三十种网络攻击按密码学能否挡住分成三类，各写影响与防法；心脏滴血为什么不是协议的错，前向保密怎样限损；会话劫持与 TLS 之后的令牌；SYN cookies 把消息认证码当记忆用；侧信道与抗钓鱼的认证。",
+      "reviewedAt": "2026-12-09",
+      "short": "网络攻击对照"
     }
   ]
 }

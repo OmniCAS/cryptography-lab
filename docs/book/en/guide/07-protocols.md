@@ -15,7 +15,8 @@ No single primitive can provide a secure channel on its own. A protocol specifie
 ## Properties guaranteed at the protocol level
 
 - **Forward secrecy**: key exchange uses ephemeral keys generated fresh for each connection. If the server's long-term private key leaks later, previously recorded connections still cannot be decrypted.
-- **Downgrade protection**: the whole handshake transcript is signed and enters key derivation, so if a man in the middle alters any message (for example, deleting a stronger algorithm option), the handshake fails.
+- **Downgrade protection**: the whole handshake transcript is signed and enters key derivation, so if a man in the middle alters any message (for example, deleting a stronger algorithm option), the handshake fails. This covers only what happens inside the handshake: if the man in the middle keeps the browser from starting TLS at all and holds it on plain HTTP (SSL stripping), there is no handshake to sign, and HSTS, which makes the browser use HTTPS only, is what stops it; see [Where Trust Comes From](#/read/network-trust).
+- **Replay protection**: the record sequence number enters the nonce, so records on one connection cannot be replayed, deleted or reordered. 0-RTT early data is the exception: it is sent before the handshake completes, under keys left from an earlier connection, and can be replayed verbatim onto another connection, so it may carry only idempotent requests.
 - **Key separation**: the handshake keys, the application keys for each direction and the session-resumption keys are all different, all derived from the same secret by HKDF with different labels.
 
 ## Hybrid post-quantum key exchange
@@ -33,6 +34,9 @@ Most real attacks are not on the mathematics but on implementation and usage:
 - **Randomness**: keys, nonces and signature random values all come from a random number generator. Devices with insufficient entropy have generated large numbers of RSA keys that share prime factors.
 - **Side channels**: if running time, power consumption or cache accesses vary with a secret, they leak it, so implementations must be constant-time.
 - **Error messages**: reacting distinguishably to different errors when decryption fails creates an oracle; Bleichenbacher's attack on RSA PKCS#1 v1.5 encryption has reappeared repeatedly since 1998.
+- **Memory safety**: Heartbleed (2014) was an out-of-bounds read in OpenSSL's heartbeat extension. Each request could read up to about 64 KB of the peer's memory, and repeated reads recovered private keys. Neither the protocol nor the algorithms were at fault. Forward secrecy kept previously recorded connections unreadable; afterwards the private key had to be replaced and the old certificate revoked.
+
+What this skeleton stops on a real network and what it does not, with a comparison of common network attacks, is in [Cryptography on the Network](#/read/network-crypto) and [Network Attacks Compared](#/read/network-attacks).
 
 ## Pseudocode: handshake and key derivation
 
@@ -57,3 +61,4 @@ every record from then on: AEAD(k_enc, nonce = sequence number, data)
 - T. Perrin, M. Marlinspike, [The Double Ratchet Algorithm](https://signal.org/docs/specifications/doubleratchet/), 2016.
 - N. Heninger, Z. Durumeric, E. Wustrow, J. A. Halderman, [Mining your Ps and Qs](https://factorable.net/paper.html), USENIX Security 2012.
 - D. Bleichenbacher, Chosen ciphertext attacks against protocols based on the RSA encryption standard PKCS #1, CRYPTO 1998.
+- [CVE-2014-0160](https://www.cve.org/CVERecord?id=CVE-2014-0160) (Heartbleed); R. Seggelmann, M. Tuexen, M. Williams, [RFC 6520](https://www.rfc-editor.org/rfc/rfc6520), TLS and DTLS Heartbeat Extension, 2012.

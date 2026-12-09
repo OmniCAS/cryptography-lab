@@ -40,10 +40,10 @@ function withLocale(targetLang, fn) {
 }
 
 for (const targetLang of ['zh', 'en']) {
-  test(`[${targetLang}] 知识地图：4 个整合领域全部展开，没有章号`, () => withLocale(targetLang, ({data, site, draw, checkLinks}) => {
+  test(`[${targetLang}] 知识地图：5 个整合领域全部展开，没有章号`, () => withLocale(targetLang, ({data, site, draw, checkLinks}) => {
     const doc = draw('map', mapHTML(site, data));
     const domains = [...doc.querySelectorAll('.book-contents section')];
-    assert.equal(domains.length, 4);
+    assert.equal(domains.length, 5);
     assert.equal(domains.length, data.handbook.chapters.length);
     for (const domain of domains) {
       assert.ok(domain.querySelector('.part-intro').textContent.length > 10);
@@ -53,7 +53,7 @@ for (const targetLang of ['zh', 'en']) {
     assert.equal(doc.querySelectorAll('.book-num').length, 0);
     assert.doesNotMatch(doc.body.textContent, /第 ?\d+ ?章|\bChapter \d+\b/);
     const leftParts = [...doc.querySelectorAll('.book-left .book-part')];
-    assert.equal(leftParts.length, 4);
+    assert.equal(leftParts.length, 5);
     assert.ok(leftParts.every(part => part.hasAttribute('open')));
     checkLinks(doc, 'map');
   }));
@@ -64,7 +64,7 @@ for (const targetLang of ['zh', 'en']) {
     assert.ok(doc.querySelector('.home-statement').textContent.length > 30);
     assert.equal(doc.querySelectorAll('.home-facts div').length, 6);
     assert.equal(doc.querySelectorAll('.home-door').length, 6);
-    assert.equal(doc.querySelectorAll('.home-part').length, 4);
+    assert.equal(doc.querySelectorAll('.home-part').length, 5);
     assert.deepEqual([...doc.querySelectorAll('.home-chapters a')].map(a => a.getAttribute('href')), site.book.chapters.map(chapter => chapter.href));
     assert.deepEqual([...doc.querySelectorAll('.home-hero .actions a')].map(a => a.getAttribute('href')), ['#/book', '#/map', '#/choose', '#/lab', 'https://github.com/OmniCAS/cryptography-lab']);
     assert.doesNotMatch(doc.body.textContent, /按需求选算法|Choose by Need/);

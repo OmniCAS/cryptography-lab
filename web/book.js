@@ -81,7 +81,7 @@ const kindMark = entry => `<span class="map-kind ${entry.kind}">${kindName(entry
 const kindDot = entry => `<i class="toc-dot ${entry.kind}" title="${e(kindName(entry))}" aria-hidden="true"></i>`;
 const groupLabel = (group, tag, cls) => group.title ? `<${tag} class="${cls}">${e(group.title)}</${tag}>` : '';
 
-/** The consolidated knowledge map in the left column. All four domains stay open by default for instant scanning. */
+/** The consolidated knowledge map in the left column. All domains stay open by default for instant scanning. */
 export function tocHTML(model, current) {
   return `<nav class="book-toc" aria-label="${e(tr('知识地图', 'Knowledge Map'))}">
     <a class="book-toc-intro${current === 'map' ? ' current' : ''}" href="#/map">${e(tr('知识地图', 'Knowledge Map'))}</a>
@@ -899,8 +899,41 @@ function handshakeFigure() {
     tr('花括号里的消息已经用握手密钥加密。Finished 是整个握手记录的 HMAC：任何一条消息被改动，双方的 Finished 就对不上。', 'Messages in braces are already encrypted under the handshake keys. Finished is an HMAC over the whole transcript: if any message was altered, the two Finished values do not match.'));
 }
 
+// Cryptography on the network: four routes to the man-in-the-middle position, and what happens there.
+function mitmFigure() {
+  const sources = isEn()
+    ? [['ARP spoofing', 'posing as the LAN gateway'], ['Rogue hotspot', 'a Wi-Fi network with the same name'], ['DNS spoofing', 'a forged answer for the name'], ['BGP hijack', 'traffic for a prefix rerouted']]
+    : [['ARP 欺骗', '在局域网里冒充网关'], ['伪造热点', '同名的 Wi-Fi 接入点'], ['DNS 欺骗', '伪造的解析结果'], ['BGP 劫持', '把一段地址的流量引走']];
+  const inner = sources.map(([title, sub], i) => svgBox(10, 14 + 58 * i, 210, 44, title, sub) + svgArrow(220, 36 + 58 * i, 262, 124)).join('')
+    + svgBox(262, 92, 190, 64, tr('中间人位置', 'Man-in-the-middle'), tr('读、改、删、插、重放', 'read · alter · drop · replay'), 'dg-warn')
+    + svgArrow(452, 112, 490, 68) + svgBox(490, 40, 220, 56, tr('被握手挡住', 'Stopped by the handshake'), tr('换公钥：验签失败；改记录：被拒', 'signature fails; tampering detected'), 'dg-ok')
+    + `<line x1="452" y1="136" x2="490" y2="188" class="dg-dash" marker-end="url(#dg-arr)"/>` + svgBox(490, 160, 220, 56, tr('绕过：信任的起点', 'Bypassed: the trust anchor'), tr('骗来证书 · 点过警告 · 剥离', 'fake cert · click-through · stripping'), 'dg-warn');
+  return diagramFigure(tr('中间人的位置从哪里来，在哪里被挡住', 'Where the man-in-the-middle position comes from, and where it is stopped'), 720, 248, inner,
+    tr('四条途径分属不同的层，通向同一个位置；协议本来就假定对手在这里。右上由协议骨架挡住；右下是信任起点的问题，见“信任从哪里来”。', 'The four routes belong to different layers but lead to the same position, where protocols assume the adversary already is. The upper right is stopped by the protocol skeleton; the lower right is a question of the trust anchor, see “Where Trust Comes From”.'));
+}
+
+// Where trust comes from: the same signature chain for web certificates, DNSSEC and RPKI.
+function trustChainsFigure() {
+  const columns = isEn()
+    ? [['Web certificates', 'checked by the browser', [['Root certificate', 'built into browser or OS'], ['Intermediate CA', 'signed by the root'], ['Site certificate', 'domain name + public key']]],
+       ['DNSSEC', 'checked by a validating resolver', [['Root zone key', 'the trust anchor'], ['The .com zone', 'root signs its key digest'], ['example.com records', 'signed by the zone key']]],
+       ['RPKI', 'checked by routers', [['RIR trust anchor', 'five regional registries'], ['Resource certificate', 'address block → holder'], ['ROA', 'prefix + allowed origin AS']]]]
+    : [['网站证书', '由浏览器验证', [['根证书', '浏览器或系统内置'], ['中间 CA 证书', '由根证书签发'], ['网站证书', '域名 + 公钥']]],
+       ['DNSSEC', '由做验证的解析器验证', [['根区密钥', '信任锚'], ['.com 区', '根区签它的密钥摘要'], ['example.com 的记录', '由本区密钥签名']]],
+       ['RPKI', '由路由器验证', [['RIR 信任锚', '五个地区注册管理机构'], ['资源证书', '某段地址属于某持有者'], ['ROA', '地址段 + 允许的起源 AS']]]];
+  const inner = columns.map(([head, foot, boxes], c) => {
+    const x = 10 + 240 * c;
+    return svgText(x + 110, 16, head, 'dg-lbl')
+      + boxes.map(([title, sub], i) => svgBox(x, 26 + 70 * i, 220, 46, title, sub, i === 0 ? 'dg-accent' : i === 2 ? 'dg-ok' : '') + (i < 2 ? svgArrow(x + 110, 72 + 70 * i, x + 110, 96 + 70 * i) : '')).join('')
+      + svgText(x + 110, 236, foot);
+  }).join('');
+  return diagramFigure(tr('同一条签名链，用在三处', 'One signature chain, three uses'), 720, 246, inner,
+    tr('每一步都是上一级的签名；验证者从最上面那把预先信任的公钥出发，逐级往下验证。', 'Each step is a signature by the level above; a verifier starts from the trusted key at the top and checks its way down.'));
+}
+
 const figures = {'rsa-records': recordsFigure, 'crypto-map': cryptoMapFigure, 'quantum-security-matrix': quantumSecurityFigure,
-  'crypto-architecture': architectureFigure, 'owf-implications': owfFigure, 'tls13-handshake': handshakeFigure};
+  'crypto-architecture': architectureFigure, 'owf-implications': owfFigure, 'tls13-handshake': handshakeFigure,
+  'mitm-sources': mitmFigure, 'trust-chains': trustChainsFigure};
 const figureBehaviour = {'crypto-map': bindCryptoMap};
 export const FIGURES = Object.keys(figures);
 

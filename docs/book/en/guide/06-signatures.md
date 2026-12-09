@@ -28,6 +28,8 @@ Verifying a signature needs the other party's public key, and the public key its
 
 Three things go with it: certificates have a validity period; a certificate that goes wrong must be revocable; Certificate Transparency logs (built on Merkle trees) let anyone discover misissued certificates.
 
+A certificate authority checks a domain over the network too, so a routing or DNS hijack can lead it to issue a valid certificate to an attacker. Name resolution (DNSSEC) and routing (RPKI) have signature chains of the same shape. See [Where Trust Comes From](#/read/network-trust).
+
 ## Post-quantum signatures
 
 Shor's algorithm breaks both RSA and discrete-logarithm signatures. The standardized replacements are the lattice-based ML-DSA and the hash-based SLH-DSA; FN-DSA, based on NTRU lattices, has not yet been published. The [ML-DSA](#/algorithm/ml-dsa) page shows how a lattice signature uses rejection sampling to keep its key from leaking. Migrating signatures is less urgent than migrating key exchange: forging a signature requires a quantum computer to exist at the time the signature is verified. For progress and deadlines, see [Post-Quantum Cryptography and Migration](#/book/post-quantum).

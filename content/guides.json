@@ -492,7 +492,7 @@
    "verification": "与 RFC 4231 一致；仓库测试另与 Python 标准库 hmac 比较。"
   },
   "inputConditions": "任意长度的密钥与消息；密钥至少 32 字节随机数为宜。",
-  "security": "SHA-256 上 256 位密钥的 HMAC，伪造需要约 2²⁵⁶ 次；量子上 Grover 给出 2¹²⁸。TLS 1.3 的密钥派生 HKDF 由 HMAC 组成。",
+  "security": "SHA-256 上 256 位密钥的 HMAC，伪造需要约 2²⁵⁶ 次；量子上 Grover 给出 2¹²⁸。TLS 1.3 的密钥派生 HKDF 由 HMAC 组成。服务器也用消息认证码把状态交给对方保管：TCP 的 SYN cookies 把连接参数和带密钥的哈希编进初始序号，QUIC 的地址验证令牌和 TLS 的会话票据把状态加密并加标签后交给客户端，回来时核对标签，自己不必存储，见[网络攻击对照](#/read/network-attacks)。",
   "attacks": [
    "标签比较用了逐字节提前退出的比较，会被计时攻击逐字节猜出。",
    "截断标签太短：截到 t 位，伪造概率为 2⁻ᵗ。"

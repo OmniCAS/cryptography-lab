@@ -102,6 +102,16 @@
    ]
   },
   {
+   "id": "network",
+   "title": "Cryptography on the Network",
+   "question": "What cryptographic protocols stop, and fail to stop, once they run on a real network: where the man-in-the-middle position comes from, why the other side's public key can be trusted, and which common network attacks fall to cryptography.",
+   "items": [
+    "network-crypto",
+    "network-trust",
+    "network-attacks"
+   ]
+  },
+  {
    "id": "frontier",
    "title": "Cryptanalysis & 2026 Frontier",
    "question": "Why classical and quantum generic attacks (birthday, BSGS, Grover, Shor hidden subgroups) set parameter floors, plus AI-assisted lattice algorithms, quantum resource estimates, and post-quantum migration.",

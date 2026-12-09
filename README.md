@@ -16,6 +16,10 @@ OmniCAS 的密码学知识库与算法实验室。“体系导读”用十章把
 | 后量子密码 | LWE 与 ML-KEM |
 | 密码分析 | 小步大步法、生日碰撞 |
 
+## 2026-12-09：网络里的密码学
+
+知识地图新增一个领域“网络里的密码学”，三篇双语专题：[它挡住什么，挡不住什么](docs/book/network-crypto.md)（网络对手模型、协议骨架挡住的攻击、每一层由谁保护、四级划分）、[信任从哪里来](docs/book/network-trust.md)（证书、DNSSEC、RPKI 这同一条签名链，域名验证被劫持、证书透明度、SSL 剥离与 HSTS）、[网络攻击对照](docs/book/network-attacks.md)（常见三十种网络攻击按密码学能否挡住分三类）。体系导读的目标、签名与协议三章、安全定义页与 HMAC 页各补了一两句并链过去。这个领域先放在本站，内容多了再考虑独立。
+
 ## 2026-12-05：P、BQP 与 OpenAI 复杂性研究
 
 [P：经典多项式时间](docs/book/complexity-p.md)与[BQP：有界错误量子多项式时间](docs/book/complexity-bqp.md)分别解释计算模型、输入位长、已知包含和未知关系，以及判定到因子构造的区别。[OpenAI 近期研究核查](docs/book/openai-complexity-progress.md)记录原文与公开状态，区分亚指数计数、精确量子分解、代数复杂性与 P=BQP 消息；均有对应英文页。

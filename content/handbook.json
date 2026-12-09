@@ -102,6 +102,16 @@
    ]
   },
   {
+   "id": "network",
+   "title": "网络里的密码学",
+   "question": "密码协议放进真实网络之后挡住哪些攻击、挡不住哪些：中间人的位置从哪里来，对方的公钥凭什么可信，常见的网络攻击里哪些归密码学管。",
+   "items": [
+    "network-crypto",
+    "network-trust",
+    "network-attacks"
+   ]
+  },
+  {
    "id": "frontier",
    "title": "密码分析与 2026 前沿",
    "question": "经典与量子通用攻击（生日、小步大步、Grover、Shor 隐藏子群）为什么决定了参数下限；以及 AI 格算法、量子资源估计与后量子迁移现状。",
