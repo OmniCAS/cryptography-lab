@@ -4,7 +4,7 @@ This is NOT a FIPS 205 implementation: the parameters are toy values that the st
 the code has not been checked against the standard's test vectors. It follows the structure of FIPS 205 and
 its SHA2 instantiation for security category 1:
 
-  WOTS+    len chains of w = 16 hash steps; the n-byte message in base 16 plus a checksum of the digits;
+  WOTS+    len chains of 15 hash steps (w = 16 values); the n-byte message in base 16 plus a checksum of the digits;
   XMSS     a Merkle tree of 2^h' WOTS+ public keys; a signature is a WOTS+ signature and an authentication path;
   hypertree d layers of XMSS trees: layer 0 signs the FORS key, every other layer the root of a tree below;
   FORS     k trees of 2^a secret leaves; a-bit pieces of the message digest choose one leaf in each tree;
@@ -374,6 +374,8 @@ def parse(sig, p):
 
 
 def verify(pk, message, sig, p=TOY, context=b'', trace=None):
+    if len(context) > 255:
+        return False
     if len(sig) != signature_bytes(p) or len(pk) != public_key_bytes(p):
         return False
     pk_seed, pk_root = pk[:p.n], pk[p.n:]

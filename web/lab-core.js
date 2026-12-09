@@ -375,6 +375,8 @@ function forsPk(parts, indices, pkSeed, a, p) {
 }
 const slhMessage = message => concat(Uint8Array.of(0, 0), message instanceof Uint8Array ? message : utf8(String(message)));
 function slhSelect(r, pkSeed, pkRoot, m, p) {
+  // Tree indices are Numbers here: exact only up to 2^53, so only toy parameters (FIPS 205 sets need BigInt).
+  if (Math.ceil((p.h - p.h / p.d) / 8) * 8 > 48) throw Error('SLH-DSA in the lab supports h − h′ ≤ 48 only');
   const hp = p.h / p.d, digest = mgf1(concat(r, pkSeed, sha256(concat(r, pkSeed, pkRoot, m))), slhSizes(p).m), a = Math.ceil(p.k * p.a / 8), b = Math.ceil((p.h - hp) / 8);
   const num = bytes => bytes.reduce((v, x) => v * 256 + x, 0);
   return {indices: base2b(digest.slice(0, a), p.a, p.k), tree: num(digest.slice(a, a + b)) % 2 ** (p.h - hp), leaf: num(digest.slice(a + b, a + b + Math.ceil(hp / 8))) % 2 ** hp};

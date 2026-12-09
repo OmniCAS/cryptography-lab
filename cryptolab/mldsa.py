@@ -112,7 +112,8 @@ def power2round(r, p):
 
 
 def decompose(r, p):
-    """r = r1 (2 gamma2) + r0 with r0 in (-gamma2, gamma2]; the top value q - 1 wraps to r1 = 0 (Algorithm 36)."""
+    """r = r1 (2 gamma2) + r0 with r0 in (-gamma2, gamma2], except that when r - r0 = q - 1 it wraps to r1 = 0 and
+    r0 - 1, which can be -gamma2 (Algorithm 36)."""
     r %= p.q
     r0 = mod_pm(r, 2 * p.gamma2)
     if r - r0 == p.q - 1:
@@ -321,6 +322,8 @@ def sign(sk, message, p=TOY, rnd=None, context=b'', trace=None, max_attempts=100
 
 def verify(pk, message, sig, p=TOY, context=b''):
     """Recompute w1 from z, c and the hint, hash it, and compare with c~ (Algorithm 8)."""
+    if len(context) > 255:
+        return False
     decoded = sig_decode(sig, p)
     if decoded is None or len(pk) != public_key_bytes(p):
         return False

@@ -368,7 +368,7 @@
    {
     "label": "One round of Keccak-f[1600]",
     "formula": "R = ι ∘ χ ∘ π ∘ ρ ∘ θ, 24 rounds",
-    "explanation": "θ XORs into every bit the parities of two neighbouring columns, so each output bit depends on 11 input bits. ρ rotates the 25 lanes by (t+1)(t+2)/2 mod 64 bits. π moves the lane at (x, y) to (y, 2x + 3y). χ acts on each row as a ← a ⊕ (¬b ∧ c) and is the only nonlinear step. ι XORs a round constant into lane 0 so that the rounds differ."
+    "explanation": "θ XORs into every bit the parities of two neighbouring columns, so each output bit depends on 11 input bits. ρ rotates the other 24 lanes (lane 0 stays) by (t+1)(t+2)/2 mod 64 bits. π moves the lane at (x, y) to (y, 2x + 3y). χ acts on each row as a ← a ⊕ (¬b ∧ c) and is the only nonlinear step. ι XORs a round constant into lane 0 so that the rounds differ."
    },
    {
     "label": "Capacity sets the security level",
@@ -385,7 +385,7 @@
   "steps": [
    {
     "title": "Pad",
-    "body": "Append the suffix and 10…01 so the length is a multiple of the rate. When the message is one byte short of a block, the suffix and 0x80 share a byte, which becomes 0x86."
+    "body": "Append the suffix and 10…01 so the length is a multiple of the rate. When the message is one byte short of a block, the suffix and 0x80 share a byte, which becomes 0x86 for SHA-3 and 0x9F for SHAKE."
    },
    {
     "title": "Absorb",
@@ -417,10 +417,10 @@
    "Short outputs: with d output bits, a collision takes about 2^{d/2} tries; a 64-bit SHAKE output used as an identifier collides after about 2³².",
    "Reduced rounds: published practical collisions and preimages cover only a few rounds, far from 24."
   ],
-  "correctness": "Keccak-f is a permutation (each step is invertible), so absorbing loses nothing, and 10…01 padding keeps distinct messages distinct after padding. The suffix makes SHA-3 and SHAKE hash different inputs even when their rates agree (SHA3-256 and SHAKE256 both use 136 bytes).",
+  "correctness": "Keccak-f is a permutation (each step is invertible), so the permutation itself never merges two states, and 10…01 padding keeps distinct messages distinct after padding. The suffix makes SHA-3 and SHAKE hash different inputs even when their rates agree (SHA3-256 and SHAKE256 both use 136 bytes).",
   "complexityNote": "One Keccak-f per r bytes: 24 rounds of XOR, AND, NOT and rotations on 25 lanes, with no additions and no table lookups. That is cheap in hardware and free of cache-timing leaks. On processors with SHA-256 instructions, SHA-256 is usually faster in software.",
   "pitfalls": [
-   "SHA3-256 is not Keccak-256: the latter uses the padding from before standardisation (suffix 0x01), is what Ethereum uses, and gives different digests for the same message.",
+   "SHA3-256 is not Keccak-256: the latter uses the padding from before standardisation (no domain-separation suffix; the first padding byte is 0x01), is what Ethereum uses, and gives different digests for the same message.",
    "SHAKE128 stays at 128-bit security however long its output; use SHAKE256 for 256 bits.",
    "Lanes are little-endian: when 8 bytes are read as a 64-bit word, the first byte is the least significant."
   ],
@@ -1111,13 +1111,13 @@
    "result": "The signature is 1712 bytes = (1 + 6×5 + 6 + 2×35)×16; it verifies, and changing the message to \"abd\" makes it fail.",
    "verification": "The Python and JavaScript tests check the same known answer (public key, R, FORS indices, tree and leaf). A changed message, a changed context, a truncated signature or a one-bit change in any byte of the signature is refused. The same code with the SLH-DSA-SHA2-128f parameters signs and verifies with signatures of exactly 17088 bytes, the length the standard gives; it has not been compared byte for byte with the FIPS 205 test vectors."
   },
-  "inputConditions": "Three seeds of n bytes from a good random source. By default opt_rand is fresh randomness (hedged); setting it to PK.seed gives the deterministic variant. One key pair may sign at most 2⁶⁴ messages.",
+  "inputConditions": "Three seeds of n bytes from a good random source. By default opt_rand is fresh randomness (hedged); setting it to PK.seed gives the deterministic variant. The parameter sets are designed for at most 2⁶⁴ signatures per key pair.",
   "security": "Parameter sets with n = 16, 24 and 32 target NIST security categories 1, 3 and 5. Public keys are 32, 48 and 64 bytes; signatures are 7856, 16224 and 29792 bytes for the s sets and 17088, 35664 and 49856 for the f sets. Security rests only on properties of the hash function (second-preimage resistance, pseudorandomness and the like): Shor's algorithm does not apply, and Grover only takes the square root of a preimage search.",
   "attacks": [
    "Leaf reuse: the more signatures, the more likely two land on the same FORS key and the more of its leaves are public; the parameters allow 2⁶⁴ signatures per key. The teaching version here has only 2⁶ FORS keys, so after about 10 signatures two of them probably share one.",
    "Fault injection: making one WOTS+ leaf sign two different values amounts to using a one-time key twice, which can let an attacker forge a layer of the hypertree."
   ],
-  "correctness": "The verifier redoes the signer's hashes with the same addresses: finishing each WOTS+ chain gives the leaf public key, the path hashes the leaf to the root, and layer after layer this ends at PK.root. Every hash call carries its address (layer, tree, leaf, chain, step), so hashes at different positions never coincide.",
+  "correctness": "The verifier redoes the signer's hashes with the same addresses: finishing each WOTS+ chain gives the leaf public key, the path hashes the leaf to the root, and layer after layer this ends at PK.root. Every hash call carries its address (layer, tree, leaf, chain, step), so each position uses a differently tweaked hash, and a collision or preimage at one position does not help at another.",
   "complexityNote": "Signing computes the root of a whole XMSS tree in every layer, a cost that grows with 2^{h′}: the s sets use trees of height 8 or 9 and sign slowly but compactly, the f sets use height 3 or 4 and sign quickly with longer signatures. Verifying follows a single path and is fast. The teaching version is instantiated with SHA-256, built the same way as the hashes of the standard's SHA2 category 1 sets.",
   "pitfalls": [
    "cryptolab/slhdsa.py is a teaching version: toy parameters (1712-byte signatures, only 2⁶ FORS keys), functions and addresses written after FIPS 205, but not checked against the standard's test vectors, so it must not be taken as byte-for-byte FIPS 205.",
@@ -1302,7 +1302,7 @@
   "attacks": [
    "Skipping rejection: if z = y + c·s₁ were always output, its distribution would lean towards c·s₁, and enough signatures would reveal the key statistically.",
    "Reusing a mask: two different challenges with the same y give z − z′ = (c − c′)·s₁, and the key falls out. Deterministic signing derives y from μ, so the same message gives the same signature; hedged signing adds rnd against faults that force a different challenge.",
-   "Side channels: rejected values of z and intermediate values depend on the key, so implementations must run in constant time and never leak rejected attempts."
+   "Side channels: rejected values of z and intermediate values depend on the key, so each attempt must run in constant time and the contents of rejected attempts must never leak."
   ],
   "correctness": "A·z − c·t = A·y + c·A·s₁ − c·(A·s₁ + s₂) = w − c·s₂. The rejection conditions keep the high bits of w − c·s₂ equal to those of w, and the hint h corrects the extra c·t₀ from replacing t by t₁·2ᵈ. So the verifier recomputes the same w₁ and hence the same c̃.",
   "complexityNote": "The main cost is k×ℓ polynomial multiplications; since 512 divides q − 1 they run as NTTs in O(n log n). Signing repeats 3.85 to 5.1 times on average, verifying runs once. The code on this site uses n = 32 and schoolbook multiplication so that every step can be followed.",
