@@ -248,6 +248,20 @@ const DIAGRAMS = {
     + svgText(370, 160, tr('Merkle–Damgård：每块 512 位，压缩函数做 64 轮；结果就是最后的链值', 'Merkle–Damgård: 512-bit blocks, 64 compression rounds each; final chaining value is the digest')),
     tr('SHA-256 把补位后的消息分块，逐块用压缩函数更新 256 位链值',
        'SHA-256 pads and splits the message into 512-bit blocks, updating a 256-bit chaining value through a 64-round compression function')),
+  'sha-3': () => {
+    const xors = [70, 200, 330], line = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="dg-arrow"/>`;
+    const xor = x => `<circle cx="${x}" cy="70" r="7" fill="none" class="dg-ring"/>${svgText(x, 74, '⊕', 'dg-t')}`;
+    return svgWrap(680, 232,
+      svgText(22, 74, 'r', 'dg-t') + svgText(22, 124, 'c', 'dg-t')
+      + xors.map((x, i) => svgText(x, 18, `P${'₀₁₂'[i]}`, 'dg-t') + svgArrow(x, 24, x, 61) + xor(x) + svgBox(x + 25, 50, 50, 90, 'f') + line(i ? x - 55 : 34, 70, x - 7, 70) + svgArrow(x + 7, 70, x + 25, 70) + line(i ? x - 55 : 34, 120, x + 25, 120)).join('')
+      + line(405, 70, 470, 70) + line(405, 120, 470, 120) + svgBox(470, 50, 50, 90, 'f') + line(520, 70, 600, 70) + line(520, 120, 600, 120)
+      + svgArrow(440, 70, 440, 30) + svgText(440, 20, 'Z₀', 'dg-t') + svgArrow(570, 70, 570, 30) + svgText(570, 20, 'Z₁', 'dg-t') + svgText(625, 74, '…', 'dg-t')
+      + `<line x1="425" y1="36" x2="425" y2="152" class="dg-dash"/>` + svgText(215, 162, tr('吸收', 'absorb'), 'dg-lbl') + svgText(520, 162, tr('挤出', 'squeeze'), 'dg-lbl')
+      + svgText(340, 192, tr('SHA3-256：r = 1088 位，c = 512 位；SHAKE128：r = 1344，c = 256；f 是 Keccak-f[1600]，24 轮', 'SHA3-256: r = 1088 bits, c = 512 bits; SHAKE128: r = 1344, c = 256; f is Keccak-f[1600], 24 rounds'))
+      + svgText(340, 214, tr('摘要只是状态的一部分，c 位从不输出，所以没有 SHA-256 那样的长度扩展', 'The digest is only part of the state and the c bits are never output, so there is no length extension as in SHA-256'), 'dg-lbl'),
+      tr('SHA-3 的海绵结构：每块消息异或进 r 位的速率部分，再做一次置换 f；输出也只从速率部分读出，c 位的容量部分从不与输入、输出直接接触',
+         'The SHA-3 sponge: each block is XORed into the r-bit rate and the permutation f is applied; output is read from the rate only, and the c-bit capacity never meets the input or the output directly'));
+  },
   hmac: () => svgWrap(680, 180,
     svgBox(10, 20, 150, 52, 'K ⊕ ipad', tr('内层密钥', 'inner key'), 'dg-accent') + svgArrow(160, 46, 200, 46)
     + svgBox(200, 20, 160, 52, 'H(K ⊕ ipad ‖ m)', tr('内层哈希', 'inner hash')) + svgArrow(360, 46, 400, 46)
@@ -336,6 +350,40 @@ const DIAGRAMS = {
        <path d="M318 120 A38 38 0 0 1 362 120" class="dg-hi-arc" fill="none"/>${svgText(420, 140, tr('靠近 0 ⇒ μ = 0', 'near 0 ⇒ μ = 0'), 'dg-lbl', 'start')}${svgText(420, 165, tr('靠近 q/2 ⇒ μ = 1', 'near q/2 ⇒ μ = 1'), 'dg-lbl', 'start')}${svgText(260, 155, tr('误差和 < q/4', '|Σ eᵢ| < q/4'), 'dg-s', 'end')}`,
     tr('带误差学习的加密：误差让公钥看起来随机，解密时误差和足够小，看结果靠近 0 还是 q/2',
        'LWE encryption: small errors hide s in the public key; on decryption, as long as |Σ eᵢ| < q/4, rounding recovers μ')),
+  'ml-dsa': () => svgWrap(680, 272,
+    chain([
+      ['y ← ExpandMask', tr('系数在 (−γ₁, γ₁]', 'coefficients in (−γ₁, γ₁]')],
+      ['w = A y', 'w₁ = HighBits(w)'],
+      ['c̃ = H(μ ‖ w₁)', tr('c：τ 个系数为 ±1', 'c: τ coefficients ±1')],
+      ['z = y + c s₁', tr('回答', 'response')],
+    ], {y: 20, h: 56, last: ''})
+    + svgArrow(595, 76, 595, 118)
+    + svgBox(330, 120, 330, 60, tr('‖z‖∞ < γ₁ − β 且 ‖r₀‖∞ < γ₂ − β？', '‖z‖∞ < γ₁ − β and ‖r₀‖∞ < γ₂ − β?'), 'r₀ = LowBits(w − c s₂), β = τη', 'dg-warn')
+    + `<path d="M330 150 C220 150, 82 140, 82 80" fill="none" class="dg-arc" marker-end="url(#dg-arr)"/>` + svgText(190, 168, tr('否：丢掉，换一个 y 重来', 'no: discard, try a new y'), 'dg-lbl')
+    + svgArrow(495, 180, 495, 206) + svgText(505, 197, tr('是', 'yes'), 'dg-lbl', 'start')
+    + svgBox(330, 206, 330, 52, tr('签名 (c̃, z, h)', 'Signature (c̃, z, h)'), tr('h：替验证者补回 t₀ 被丢掉后造成的进位', 'h: hint that restores the carries lost with t₀'), 'dg-ok')
+    + svgBox(10, 206, 296, 52, tr('验证：w₁ = UseHint(h, A z − c t₁·2ᵈ)', 'Verify: w₁ = UseHint(h, A z − c t₁·2ᵈ)'), tr('再查 c̃ = H(μ ‖ w₁) 与 ‖z‖∞ < γ₁ − β', 'then c̃ = H(μ ‖ w₁) and ‖z‖∞ < γ₁ − β'), 'dg-accent')
+    + svgArrow(330, 232, 308, 232),
+    tr('ML-DSA 的签名循环：承诺 w = A y 的高位进哈希得到挑战 c；回答 z = y + c s₁ 只在落进界内、且 w − c s₂ 的低位离进位边界足够远时输出，否则换一个 y 重来，所以输出的 z 不带私钥的信息',
+       'The ML-DSA signing loop: the high bits of the commitment w = A y are hashed into the challenge c; the response z = y + c s₁ is output only if it lies within its bound and the low bits of w − c s₂ are far enough from a carry, otherwise a new y is tried, so the z that is output carries no information about the key')),
+  'slh-dsa': () => {
+    const tri = (x, y, w, h) => `<path d="M${x} ${y} L${x - w / 2} ${y + h} L${x + w / 2} ${y + h} Z" class="dg-hi"/>`;
+    return svgWrap(680, 292,
+      tri(190, 30, 140, 60) + `<circle cx="190" cy="30" r="4.5" class="dg-node"/>` + svgText(190, 20, 'PK.root', 'dg-lbl')
+      + `<line x1="160" y1="90" x2="190" y2="30" class="dg-dash"/>` + svgBox(130, 96, 60, 24, 'WOTS+')
+      + svgText(268, 64, tr('最上层 XMSS 树', 'top XMSS tree'), 'dg-s', 'start') + svgText(268, 128, tr('…共 d 层', '… d layers'), 'dg-s', 'start')
+      + tri(160, 138, 140, 60) + `<circle cx="160" cy="138" r="4.5" class="dg-node"/>` + svgArrow(160, 134, 160, 122)
+      + `<line x1="120" y1="198" x2="160" y2="138" class="dg-dash"/>` + svgBox(90, 204, 60, 24, 'WOTS+')
+      + svgText(238, 172, tr('最下层 XMSS 树', 'bottom XMSS tree'), 'dg-s', 'start')
+      + svgBox(20, 246, 200, 34, tr('FORS（k 棵高 a 的树）', 'FORS (k trees of height a)')) + svgArrow(120, 244, 120, 230)
+      + svgBox(240, 246, 120, 34, 'H_msg(R, M)', '', 'dg-accent') + svgArrow(240, 263, 222, 263)
+      + svgBox(380, 20, 290, 56, tr('WOTS+：len 条长 w 的哈希链', 'WOTS+: len hash chains of length w'), tr('每个 4 位数字 j 公开链上的第 j 步，再加校验和', 'digit j reveals step j of a chain; a checksum follows'), 'dg-accent')
+      + svgBox(380, 90, 290, 56, tr('XMSS：叶子是 WOTS+ 公钥的 Merkle 树', 'XMSS: a Merkle tree of WOTS+ public keys'), tr('签名 = WOTS+ 签名 + 认证路径（h′ 个兄弟节点）', 'signature = WOTS+ signature + path of h′ siblings'))
+      + svgBox(380, 160, 290, 56, tr('FORS：k 棵树各公开一片叶子', 'FORS: each of k trees reveals one leaf'), tr('少次签名：容忍偶尔被重复选中', 'few-time: tolerates being chosen again now and then'))
+      + svgBox(380, 230, 290, 50, tr('无状态：叶子由 H_msg 伪随机选出', 'Stateless: H_msg picks the leaf'), tr('不必记住用过哪一片', 'pseudorandomly, so nothing to remember'), 'dg-ok'),
+      tr('SLH-DSA：消息摘要选出一把 FORS 密钥来签；FORS 公钥由最下层 XMSS 树的一片 WOTS+ 叶子签名，每层的根再由上一层签名，最上层的根就是公钥 PK.root',
+         'SLH-DSA: the message digest picks a FORS key to sign with; the FORS public key is signed by a WOTS+ leaf of the bottom XMSS tree, each root by the layer above, and the top root is the public key PK.root'));
+  },
   bsgs: () => svgWrap(680, 190,
     `${Array.from({length: 8}, (_, j) => svgBox(20 + j * 52, 24, 44, 34, `g${['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷'][j]}`, '', 'dg-accent')).join('')}`
     + svgText(220, 80, tr('小步：gʲ（j < m）存入表', 'Baby steps: store gʲ (j < m)'), 'dg-lbl')
@@ -612,8 +660,8 @@ const mapNamesEn = {pki: 'Certificates (PKI)', disk: 'Disk & File Encryption', c
 const mapPages = {
   tls: ['need:key-exchange', 'need:encrypt'], pki: ['need:sign'], im: ['need:key-exchange', 'need:encrypt'], ssh: ['need:key-exchange', 'need:sign'], vpn: ['need:key-exchange'],
   disk: ['need:encrypt'], code: ['need:sign'], dns: ['need:sign'], card: ['need:sign', 'need:authenticate'], coin: ['need:sign', 'need:hash'],
-  rsa: ['rsa', 'rsa-and-factoring'], ffdh: ['diffie-hellman'], ecdh: ['elliptic-curves'], ecdsa: ['ecdsa'], aes: ['aes', 'aes-gcm'], chacha: ['chacha20', 'aes-gcm'], sha: ['sha-256'], hmac: ['hmac', 'hkdf'],
-  slh: ['lamport'], mlkem: ['lwe'], mldsa: ['lwe'],
+  rsa: ['rsa', 'rsa-and-factoring'], ffdh: ['diffie-hellman'], ecdh: ['elliptic-curves'], ecdsa: ['ecdsa'], aes: ['aes', 'aes-gcm'], chacha: ['chacha20', 'aes-gcm'], sha: ['sha-256', 'sha-3'], hmac: ['hmac', 'hkdf'],
+  slh: ['slh-dsa', 'lamport'], mlkem: ['lwe'], mldsa: ['ml-dsa', 'lwe'],
   fac: ['rsa-and-factoring'], fdl: ['bsgs', 'shor-dlog'], edl: ['elliptic-curves', 'bsgs', 'shor-dlog'], prp: ['grover'], hash: ['birthday', 'grover', 'one-way-functions'],
   lat: ['lwe', 'lattice-paper-1', 'lattice-paper-2', 'lattice-paper-3', 'lattice-paper-4'],
   ant: ['rsa-and-factoring'], ent: ['lattice-paper-1'], qc: ['quantum-cryptanalysis', 'complexity-bqp', 'grover', 'shor-dlog'], ag: ['elliptic-curves'], ff: ['diffie-hellman', 'aes'],

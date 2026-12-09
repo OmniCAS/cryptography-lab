@@ -87,16 +87,16 @@
      "path": "docs/book/en/guide/04-hash.md",
      "pages": [
       "sha-256",
+      "sha-3",
       "hmac",
       "hkdf",
       "birthday",
       "lamport"
      ],
-     "gaps": [
-      "SHA-3 and the sponge construction"
-     ],
+     "gaps": [],
      "code": [
       "cryptolab/sha256.py",
+      "cryptolab/sha3.py",
       "cryptolab/mac.py",
       "cryptolab/kdf.py",
       "cryptolab/birthday.py",
@@ -104,6 +104,7 @@
      ],
      "labs": [
       "sha256",
+      "sha-3",
       "hmac",
       "hkdf",
       "birthday"
@@ -143,21 +144,25 @@
      "pages": [
       "ecdsa",
       "rsa",
-      "lamport"
+      "lamport",
+      "slh-dsa",
+      "ml-dsa"
      ],
      "gaps": [
-      "Certificates and public-key infrastructure",
-      "ML-DSA",
-      "SLH-DSA"
+      "Certificates and public-key infrastructure"
      ],
      "code": [
       "cryptolab/ecc.py",
       "cryptolab/lamport.py",
+      "cryptolab/slhdsa.py",
+      "cryptolab/mldsa.py",
       "cryptolab/demos/nonce_reuse.py"
      ],
      "labs": [
       "ecdsa",
-      "lamport"
+      "lamport",
+      "slh-dsa",
+      "ml-dsa"
      ]
     },
     {
@@ -246,7 +251,9 @@
      "path": "docs/book/en/guide/10-post-quantum.md",
      "pages": [
       "lwe",
+      "ml-dsa",
       "lamport",
+      "slh-dsa",
       "frontier",
       "anthropic-research-methods",
       "lattice-paper-1",
@@ -262,11 +269,15 @@
      ],
      "code": [
       "cryptolab/lwe.py",
-      "cryptolab/lamport.py"
+      "cryptolab/mldsa.py",
+      "cryptolab/lamport.py",
+      "cryptolab/slhdsa.py"
      ],
      "labs": [
       "lwe",
-      "lamport"
+      "ml-dsa",
+      "lamport",
+      "slh-dsa"
      ]
     }
    ]

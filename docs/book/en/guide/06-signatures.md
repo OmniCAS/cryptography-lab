@@ -20,7 +20,7 @@ In the Schnorr family of signatures, each signature takes a secret random value 
 
 ## Hash-based signatures
 
-The [Lamport one-time signature](#/algorithm/lamport) publishes a pair of hash values for each bit of the message digest, and signing reveals one preimage of each pair. One key can sign only one message. Hanging many one-time public keys under a Merkle tree gives a scheme that can sign many messages: XMSS and LMS require the signer to remember how many keys have been used (stateful; rolling the state back breaks security); SLH-DSA avoids state with a larger tree and random selection, at the cost of signatures of several thousand bytes.
+The [Lamport one-time signature](#/algorithm/lamport) publishes a pair of hash values for each bit of the message digest, and signing reveals one preimage of each pair. One key can sign only one message. Hanging many one-time public keys under a Merkle tree gives a scheme that can sign many messages: XMSS and LMS require the signer to remember how many keys have been used (stateful; rolling the state back breaks security); SLH-DSA avoids state with a larger tree and random selection, at the cost of signatures of several thousand bytes. How WOTS+ chains, the hypertree and FORS fit together is shown on the [SLH-DSA](#/algorithm/slh-dsa) page.
 
 ## Certificates and public-key infrastructure
 
@@ -30,7 +30,7 @@ Three things go with it: certificates have a validity period; a certificate that
 
 ## Post-quantum signatures
 
-Shor's algorithm breaks both RSA and discrete-logarithm signatures. The standardized replacements are the lattice-based ML-DSA and the hash-based SLH-DSA; FN-DSA, based on NTRU lattices, has not yet been published. Migrating signatures is less urgent than migrating key exchange: forging a signature requires a quantum computer to exist at the time the signature is verified. For progress and deadlines, see [Post-Quantum Cryptography and Migration](#/book/post-quantum).
+Shor's algorithm breaks both RSA and discrete-logarithm signatures. The standardized replacements are the lattice-based ML-DSA and the hash-based SLH-DSA; FN-DSA, based on NTRU lattices, has not yet been published. The [ML-DSA](#/algorithm/ml-dsa) page shows how a lattice signature uses rejection sampling to keep its key from leaking. Migrating signatures is less urgent than migrating key exchange: forging a signature requires a quantum computer to exist at the time the signature is verified. For progress and deadlines, see [Post-Quantum Cryptography and Migration](#/book/post-quantum).
 
 ## Pseudocode: Schnorr signatures and a repeated random value
 

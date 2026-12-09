@@ -197,6 +197,230 @@ export function pbkdf2(password, salt, iterations, length = 32) {
   return concat(...out).slice(0, length);
 }
 
+/* ---------- SHA-3: the sponge over Keccak-f[1600] (FIPS 202); lanes are 64-bit BigInts, index x + 5y ---------- */
+const M64 = (1n << 64n) - 1n;
+const lfsrBit = t => { if (t % 255 === 0) return 1; let r = [1, 0, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < t % 255; i++) { r = [0, ...r]; for (const j of [0, 4, 5, 6]) r[j] ^= r[8]; r = r.slice(0, 8); } return r[0]; };
+/** ι constants and ρ offsets, computed from their definitions (FIPS 202, Algorithms 5 and 2). */
+export const KECCAK_RC = Array.from({length: 24}, (_, ir) => Array.from({length: 7}, (_, j) => BigInt(lfsrBit(j + 7 * ir)) << BigInt((1 << j) - 1)).reduce((a, b) => a | b, 0n));
+export const KECCAK_ROT = (() => { const o = new Array(25).fill(0); let x = 1, y = 0; for (let t = 0; t < 24; t++) { o[x + 5 * y] = ((t + 1) * (t + 2) / 2) % 64; [x, y] = [y, (2 * x + 3 * y) % 5]; } return o; })();
+const rotl64 = (v, n) => n ? ((v << BigInt(n)) | (v >> BigInt(64 - n))) & M64 : v;
+export function keccakF(a) {
+  for (let ir = 0; ir < 24; ir++) {
+    const c = [0, 1, 2, 3, 4].map(x => a[x] ^ a[x + 5] ^ a[x + 10] ^ a[x + 15] ^ a[x + 20]);
+    const d = [0, 1, 2, 3, 4].map(x => c[(x + 4) % 5] ^ rotl64(c[(x + 1) % 5], 1));
+    const r = a.map((v, i) => rotl64(v ^ d[i % 5], KECCAK_ROT[i]));                                   // θ, then ρ
+    const p = r.map((_, i) => r[(i % 5 + 3 * Math.floor(i / 5)) % 5 + 5 * (i % 5)]);                    // π
+    a = p.map((v, i) => { const x = i % 5, row = i - x; return v ^ ((p[row + (x + 1) % 5] ^ M64) & p[row + (x + 2) % 5]); });  // χ
+    a[0] ^= KECCAK_RC[ir];                                                                              // ι
+  }
+  return a;
+}
+const lanesOf = bytes => Array.from({length: 25}, (_, i) => { let v = 0n; for (let j = 7; j >= 0; j--) v = (v << 8n) | BigInt(bytes[8 * i + j] ?? 0); return v; });
+export const stateBytes = lanes => { const out = new Uint8Array(200); lanes.forEach((v, i) => { for (let j = 0; j < 8; j++) out[8 * i + j] = Number((v >> BigInt(8 * j)) & 0xffn); }); return out; };
+/** Pad (suffix 0x06 for SHA-3, 0x1F for SHAKE, then pad10*1), absorb r-byte blocks, and return a reader that squeezes. */
+export function sponge(message, capacityBits, suffix) {
+  const m = message instanceof Uint8Array ? message : utf8(String(message)), rate = (1600 - capacityBits) / 8;
+  const padded = new Uint8Array(Math.ceil((m.length + 1) / rate) * rate); padded.set(m); padded[m.length] = suffix; padded[padded.length - 1] |= 0x80;
+  let state = new Array(25).fill(0n);
+  for (let off = 0; off < padded.length; off += rate) { const block = lanesOf(padded.slice(off, off + rate)); state = keccakF(state.map((v, i) => v ^ block[i])); }
+  const absorbed = state; let buffer = stateBytes(state), pos = 0;
+  const read = n => { const out = new Uint8Array(n); for (let i = 0; i < n; i++) { if (pos === rate) { state = keccakF(state); buffer = stateBytes(state); pos = 0; } out[i] = buffer[pos++]; } return out; };
+  return {rate, blocks: padded.length / rate, padded, absorbed, read};
+}
+export const sha3 = (message, bits) => sponge(message, 2 * bits, 0x06).read(bits / 8);
+export const shake128 = (message, length) => sponge(message, 256, 0x1f).read(length);
+export const shake256 = (message, length) => sponge(message, 512, 0x1f).read(length);
+
+/* ---------- toy ML-DSA (mirrors cryptolab/mldsa.py: FIPS 204's structure, n = 32, q = 65537, no NTT) ---------- */
+export const MLDSA_TOY = {n: 32, q: 65537, d: 8, tau: 8, lam: 128, gamma1: 1024, gamma2: 2048, k: 2, l: 2, eta: 2, omega: 10};
+const bitlen = x => x.toString(2).length;
+const le16 = x => Uint8Array.of(x & 0xff, x >> 8);
+const modPm = (r, a) => { r = ((r % a) + a) % a; return r > Math.floor(a / 2) ? r - a : r; };
+const polyMul = (a, b, q) => { const n = a.length, out = new Array(n).fill(0); a.forEach((x, i) => { if (x) b.forEach((y, j) => { if (i + j < n) out[i + j] += x * y; else out[i + j - n] -= x * y; }); }); return out.map(c => mod(c, q)); };
+const matVec = (A, v, q) => A.map(row => row.reduce((acc, a, s) => polyMul(a, v[s], q).map((c, i) => (acc[i] + c) % q), new Array(v[0].length).fill(0)));
+const infNorm = (vectors, q) => Math.max(...vectors.flat().map(c => Math.abs(modPm(c, q))));
+export function mldsaDecompose(r, p) { r = mod(r, p.q); const r0 = modPm(r, 2 * p.gamma2); return r - r0 === p.q - 1 ? [0, r0 - 1] : [(r - r0) / (2 * p.gamma2), r0]; }
+const highBits = (r, p) => mldsaDecompose(r, p)[0], lowBits = (r, p) => mldsaDecompose(r, p)[1];
+const makeHint = (z, r, p) => highBits(r, p) !== highBits(r + z, p) ? 1 : 0;
+const useHint = (h, r, p) => { const m = (p.q - 1) / (2 * p.gamma2), [r1, r0] = mldsaDecompose(r, p); return h ? mod(r0 > 0 ? r1 + 1 : r1 - 1, m) : r1; };
+const pack = (coeffs, bits) => { let v = 0n; coeffs.forEach((c, i) => { v |= BigInt(c) << BigInt(bits * i); }); const out = new Uint8Array(coeffs.length * bits / 8); for (let i = 0; i < out.length; i++) out[i] = Number((v >> BigInt(8 * i)) & 0xffn); return out; };
+const unpack = (data, bits, count) => { let v = 0n; for (let i = data.length - 1; i >= 0; i--) v = (v << 8n) | BigInt(data[i]); const m = (1n << BigInt(bits)) - 1n; return Array.from({length: count}, (_, i) => Number((v >> BigInt(bits * i)) & m)); };
+function expandA(rho, p) {
+  const bits = bitlen(p.q), size = Math.ceil(bits / 8), mask = 2 ** bits - 1;
+  return Array.from({length: p.k}, (_, r) => Array.from({length: p.l}, (_, s) => {
+    const read = sponge(concat(rho, Uint8Array.of(s, r)), 256, 0x1f).read, poly = [];
+    while (poly.length < p.n) { const b = read(size); let v = 0; for (let i = size - 1; i >= 0; i--) v = v * 256 + b[i]; v %= mask + 1; if (v < p.q) poly.push(v); }
+    return poly;
+  }));
+}
+function boundedPoly(seed, p) {
+  const read = sponge(seed, 512, 0x1f).read, m = 2 * p.eta + 1, limit = m * Math.floor(16 / m), poly = [];
+  while (poly.length < p.n) { const byte = read(1)[0]; for (const half of [byte & 15, byte >> 4]) if (half < limit && poly.length < p.n) poly.push(p.eta - half % m); }
+  return poly;
+}
+function expandMask(seed, kappa, p) {
+  const c = 1 + bitlen(p.gamma1 - 1);
+  return Array.from({length: p.l}, (_, r) => unpack(shake256(concat(seed, le16(kappa + r)), p.n * c / 8), c, p.n).map(x => p.gamma1 - x));
+}
+function sampleInBall(seed, p) {
+  const read = sponge(seed, 512, 0x1f).read, s = read(8), c = new Array(p.n).fill(0);
+  let signs = 0n; for (let i = 7; i >= 0; i--) signs = (signs << 8n) | BigInt(s[i]);
+  for (let i = p.n - p.tau; i < p.n; i++) { let j = read(1)[0]; while (j > i) j = read(1)[0]; c[i] = c[j]; c[j] = (signs >> BigInt(i + p.tau - p.n)) & 1n ? -1 : 1; }
+  return c;
+}
+const w1Encode = (w1, p) => concat(...w1.map(poly => pack(poly, bitlen((p.q - 1) / (2 * p.gamma2) - 1))));
+export const mldsaSizes = p => ({pk: 32 + p.n * p.k * (bitlen(p.q - 1) - p.d) / 8, sig: p.lam / 4 + p.n * p.l * (1 + bitlen(p.gamma1 - 1)) / 8 + p.omega + p.k});
+/** Key generation from a 32-byte seed ξ: t = A s₁ + s₂, (t₁, t₀) = Power2Round(t), pk = ρ ‖ t₁. */
+export function mldsaKeygen(xi, p = MLDSA_TOY) {
+  const ex = shake256(concat(xi, Uint8Array.of(p.k, p.l)), 128), rho = ex.slice(0, 32), seed = ex.slice(32, 96), key = ex.slice(96);
+  const A = expandA(rho, p), s1 = Array.from({length: p.l}, (_, r) => boundedPoly(concat(seed, le16(r)), p)), s2 = Array.from({length: p.k}, (_, r) => boundedPoly(concat(seed, le16(r + p.l)), p));
+  const t = matVec(A, s1, p.q).map((poly, i) => poly.map((c, j) => mod(c + s2[i][j], p.q)));
+  const t0 = t.map(poly => poly.map(c => modPm(c, 2 ** p.d))), t1 = t.map((poly, i) => poly.map((c, j) => (c - t0[i][j]) / 2 ** p.d));
+  const pk = concat(rho, ...t1.map(poly => pack(poly, bitlen(p.q - 1) - p.d)));
+  return {pk, sk: {rho, key, tr: shake256(pk, 64), s1, s2, t0}, t, t1, A};
+}
+const muOf = (tr, message) => shake256(concat(tr, Uint8Array.of(0, 0), message instanceof Uint8Array ? message : utf8(String(message))), 64);
+/** Sign with rejection: every try is returned with ‖z‖∞, ‖r₀‖∞, ‖c t₀‖∞ and the number of hint bits. */
+export function mldsaSign(sk, message, rnd = new Uint8Array(32), p = MLDSA_TOY, maxAttempts = 1000) {
+  const A = expandA(sk.rho, p), mu = muOf(sk.tr, message), seed = shake256(concat(sk.key, rnd, mu), 64), beta = p.tau * p.eta, attempts = [];
+  for (let n = 0; n < maxAttempts; n++) {
+    const y = expandMask(seed, n * p.l, p), w = matVec(A, y, p.q), w1 = w.map(poly => poly.map(c => highBits(c, p)));
+    const ctilde = shake256(concat(mu, w1Encode(w1, p)), p.lam / 4), c = sampleInBall(ctilde, p);
+    const z = y.map((poly, i) => polyMul(c, sk.s1[i], p.q).map((x, j) => mod(poly[j] + x, p.q)));
+    const wcs2 = w.map((poly, i) => polyMul(c, sk.s2[i], p.q).map((x, j) => mod(poly[j] - x, p.q)));
+    const t = {z: infNorm(z, p.q), r0: Math.max(...wcs2.flat().map(x => Math.abs(lowBits(x, p)))), ct0: null, hints: null, accepted: false};
+    let h = null;
+    if (t.z < p.gamma1 - beta && t.r0 < p.gamma2 - beta) {
+      const ct0 = sk.t0.map(poly => polyMul(c, poly, p.q));
+      h = wcs2.map((poly, i) => poly.map((x, j) => makeHint(-ct0[i][j], x + ct0[i][j], p)));
+      t.ct0 = infNorm(ct0, p.q); t.hints = h.flat().reduce((a, b) => a + b, 0); t.accepted = t.ct0 < p.gamma2 && t.hints <= p.omega;
+    }
+    attempts.push(t);
+    if (t.accepted) {
+      const hint = new Uint8Array(p.omega + p.k); let index = 0;
+      h.forEach((poly, i) => { poly.forEach((bit, j) => { if (bit) hint[index++] = j; }); hint[p.omega + i] = index; });
+      const bits = 1 + bitlen(p.gamma1 - 1), sig = concat(ctilde, ...z.map(poly => pack(poly.map(x => p.gamma1 - modPm(x, p.q)), bits)), hint);
+      return {sig, ctilde, c, z: z.map(poly => poly.map(x => modPm(x, p.q))), hints: t.hints, attempts};
+    }
+  }
+  throw Error('no signature');
+}
+/** Verify: decode, rebuild w₁ from A z − c t₁ 2ᵈ with the hint, and compare H(μ ‖ w₁) with c̃. */
+export function mldsaVerify(pk, message, sig, p = MLDSA_TOY) {
+  const bits = 1 + bitlen(p.gamma1 - 1), size = p.n * bits / 8, head = p.lam / 4, tb = bitlen(p.q - 1) - p.d, ts = p.n * tb / 8;
+  if (sig.length !== mldsaSizes(p).sig || pk.length !== mldsaSizes(p).pk) return {ok: false};
+  const ctilde = sig.slice(0, head), z = Array.from({length: p.l}, (_, i) => unpack(sig.slice(head + i * size, head + (i + 1) * size), bits, p.n).map(x => p.gamma1 - x));
+  const y = sig.slice(head + p.l * size), h = Array.from({length: p.k}, () => new Array(p.n).fill(0));
+  let index = 0;
+  for (let i = 0; i < p.k; i++) {
+    if (y[p.omega + i] < index || y[p.omega + i] > p.omega) return {ok: false};
+    for (const first = index; index < y[p.omega + i]; index++) { if ((index > first && y[index - 1] >= y[index]) || y[index] >= p.n) return {ok: false}; h[i][y[index]] = 1; }
+  }
+  if (y.slice(index, p.omega).some(b => b)) return {ok: false};
+  const rho = pk.slice(0, 32), t1 = Array.from({length: p.k}, (_, i) => unpack(pk.slice(32 + i * ts, 32 + (i + 1) * ts), tb, p.n));
+  const c = sampleInBall(ctilde, p), az = matVec(expandA(rho, p), z.map(poly => poly.map(x => mod(x, p.q))), p.q);
+  const w1 = az.map((poly, i) => { const ct1 = polyMul(c, t1[i].map(x => x * 2 ** p.d), p.q); return poly.map((x, j) => useHint(h[i][j], mod(x - ct1[j], p.q), p)); });
+  const again = shake256(concat(muOf(shake256(pk, 64), message), w1Encode(w1, p)), head), norm = infNorm(z, p.q);
+  return {ok: norm < p.gamma1 - p.tau * p.eta && hex(again) === hex(ctilde), norm, recomputed: again};
+}
+
+/* ---------- toy SLH-DSA (mirrors cryptolab/slhdsa.py: FIPS 205's structure and SHA-256 hashing, toy sizes) ---------- */
+export const SLH_TOY = {n: 16, h: 6, d: 2, a: 4, k: 6, lgw: 4};
+const slhLen = p => { const w = 2 ** p.lgw, len1 = Math.ceil(8 * p.n / p.lgw); let len2 = 1, cap = w; while (cap <= len1 * (w - 1)) { len2++; cap *= w; } return [len1, len2]; };
+export const slhSizes = p => { const [l1, l2] = slhLen(p); return {len: l1 + l2, pk: 2 * p.n, sig: (1 + p.k * (1 + p.a) + p.h + p.d * (l1 + l2)) * p.n, m: Math.ceil(p.k * p.a / 8) + Math.ceil((p.h - p.h / p.d) / 8) + Math.ceil(p.h / p.d / 8)}; };
+const [WOTS_HASH, WOTS_PK, TREE, FORS_TREE, FORS_ROOTS, WOTS_PRF, FORS_PRF] = [0, 1, 2, 3, 4, 5, 6];
+const adrsSet = (a, start, value, size = 4) => { for (let i = size - 1; i >= 0; i--, value = Math.floor(value / 256)) a[start + i] = value % 256; };
+const adrsGet = (a, start) => a.slice(start, start + 4).reduce((v, b) => v * 256 + b, 0);
+const setTypeAndClear = (a, type) => { adrsSet(a, 16, type); a.fill(0, 20); };
+const tweak = (pkSeed, a, m) => sha256(concat(pkSeed, new Uint8Array(64 - pkSeed.length), a.slice(3, 4), a.slice(8, 16), a.slice(19, 20), a.slice(20, 32), m)).slice(0, pkSeed.length);
+const mgf1 = (seed, length) => { const out = []; for (let i = 0; 32 * out.length < length; i++) { const c = new Uint8Array(4); new DataView(c.buffer).setUint32(0, i); out.push(sha256(concat(seed, c))); } return concat(...out).slice(0, length); };
+const base2b = (x, b, count) => { const out = []; let total = 0, bits = 0, pos = 0; for (let i = 0; i < count; i++) { while (bits < b) { total = ((total << 8) | x[pos++]) & 0xffffff; bits += 8; } bits -= b; out.push((total >> bits) & ((1 << b) - 1)); } return out; };
+function wotsDigits(m, p) {
+  const [len1, len2] = slhLen(p), w = 2 ** p.lgw, digits = base2b(m, p.lgw, len1);
+  const csum = digits.reduce((s, x) => s + w - 1 - x, 0) * 2 ** ((8 - (len2 * p.lgw) % 8) % 8), bytes = Math.ceil(len2 * p.lgw / 8), cb = new Uint8Array(bytes);
+  adrsSet(cb, 0, csum, bytes);
+  return digits.concat(base2b(cb, p.lgw, len2));
+}
+const chainF = (x, start, steps, pkSeed, a) => { for (let j = start; j < start + steps; j++) { adrsSet(a, 28, j); x = tweak(pkSeed, a, x); } return x; };
+const wotsSecret = (skSeed, pkSeed, a, i) => { const s = Uint8Array.from(a); setTypeAndClear(s, WOTS_PRF); adrsSet(s, 20, adrsGet(a, 20)); adrsSet(s, 24, i); return tweak(pkSeed, s, skSeed); };
+const wotsCompress = (ends, pkSeed, a) => { const s = Uint8Array.from(a); setTypeAndClear(s, WOTS_PK); adrsSet(s, 20, adrsGet(a, 20)); return tweak(pkSeed, s, concat(...ends)); };
+const wotsEnds = (values, digits, sign, pkSeed, a, p) => values.map((v, i) => { adrsSet(a, 24, i); return sign ? chainF(v, 0, digits[i], pkSeed, a) : chainF(v, digits[i], 2 ** p.lgw - 1 - digits[i], pkSeed, a); });
+function xmssNode(skSeed, i, z, pkSeed, a, p) {
+  if (z === 0) {
+    setTypeAndClear(a, WOTS_HASH); adrsSet(a, 20, i);
+    const len = slhSizes(p).len, secrets = Array.from({length: len}, (_, c) => wotsSecret(skSeed, pkSeed, a, c));
+    return wotsCompress(wotsEnds(secrets, new Array(len).fill(2 ** p.lgw - 1), true, pkSeed, a, p), pkSeed, a);
+  }
+  const left = xmssNode(skSeed, 2 * i, z - 1, pkSeed, a, p), right = xmssNode(skSeed, 2 * i + 1, z - 1, pkSeed, a, p);
+  setTypeAndClear(a, TREE); adrsSet(a, 24, z); adrsSet(a, 28, i);
+  return tweak(pkSeed, a, concat(left, right));
+}
+const climb = (node, idx, auth, pkSeed, a) => { auth.forEach((sib, j) => { adrsSet(a, 24, j + 1); const t = adrsGet(a, 28); if ((idx >> j) & 1) { adrsSet(a, 28, (t - 1) / 2); node = tweak(pkSeed, a, concat(sib, node)); } else { adrsSet(a, 28, Math.floor(t / 2)); node = tweak(pkSeed, a, concat(node, sib)); } }); return node; };
+function xmssRoot(idx, wots, auth, m, pkSeed, a, p) {
+  setTypeAndClear(a, WOTS_HASH); adrsSet(a, 20, idx);
+  const node = wotsCompress(wotsEnds(wots, wotsDigits(m, p), false, pkSeed, a, p), pkSeed, a);
+  setTypeAndClear(a, TREE); adrsSet(a, 28, idx);
+  return climb(node, idx, auth, pkSeed, a);
+}
+const forsSecret = (skSeed, pkSeed, a, idx) => { const s = Uint8Array.from(a); setTypeAndClear(s, FORS_PRF); adrsSet(s, 20, adrsGet(a, 20)); adrsSet(s, 28, idx); return tweak(pkSeed, s, skSeed); };
+function forsNode(skSeed, i, z, pkSeed, a) {
+  if (z === 0) { const sk = forsSecret(skSeed, pkSeed, a, i); adrsSet(a, 24, 0); adrsSet(a, 28, i); return tweak(pkSeed, a, sk); }
+  const left = forsNode(skSeed, 2 * i, z - 1, pkSeed, a), right = forsNode(skSeed, 2 * i + 1, z - 1, pkSeed, a);
+  adrsSet(a, 24, z); adrsSet(a, 28, i); return tweak(pkSeed, a, concat(left, right));
+}
+function forsPk(parts, indices, pkSeed, a, p) {
+  const roots = parts.map(([sk, auth], i) => { adrsSet(a, 24, 0); adrsSet(a, 28, i * 2 ** p.a + indices[i]); return climb(tweak(pkSeed, a, sk), indices[i], auth, pkSeed, a); });
+  const s = Uint8Array.from(a); setTypeAndClear(s, FORS_ROOTS); adrsSet(s, 20, adrsGet(a, 20));
+  return tweak(pkSeed, s, concat(...roots));
+}
+const slhMessage = message => concat(Uint8Array.of(0, 0), message instanceof Uint8Array ? message : utf8(String(message)));
+function slhSelect(r, pkSeed, pkRoot, m, p) {
+  const hp = p.h / p.d, digest = mgf1(concat(r, pkSeed, sha256(concat(r, pkSeed, pkRoot, m))), slhSizes(p).m), a = Math.ceil(p.k * p.a / 8), b = Math.ceil((p.h - hp) / 8);
+  const num = bytes => bytes.reduce((v, x) => v * 256 + x, 0);
+  return {indices: base2b(digest.slice(0, a), p.a, p.k), tree: num(digest.slice(a, a + b)) % 2 ** (p.h - hp), leaf: num(digest.slice(a + b, a + b + Math.ceil(hp / 8))) % 2 ** hp};
+}
+const forsAdrs = (tree, leaf) => { const a = new Uint8Array(32); adrsSet(a, 4, tree, 12); setTypeAndClear(a, FORS_TREE); adrsSet(a, 20, leaf); return a; };
+/** Keys from SK.seed ‖ SK.prf ‖ PK.seed (3n bytes); PK.root is the root of the top XMSS tree. */
+export function slhKeygen(seeds, p = SLH_TOY) {
+  const skSeed = seeds.slice(0, p.n), skPrf = seeds.slice(p.n, 2 * p.n), pkSeed = seeds.slice(2 * p.n, 3 * p.n), a = new Uint8Array(32); adrsSet(a, 0, p.d - 1);
+  const pkRoot = xmssNode(skSeed, 0, p.h / p.d, pkSeed, a, p);
+  return {pk: concat(pkSeed, pkRoot), sk: {skSeed, skPrf, pkSeed, pkRoot}};
+}
+/** Sign: R, FORS on the digest, then the hypertree; opt_rand = PK.seed is the deterministic variant. */
+export function slhSign(sk, message, optRand = sk.pkSeed, p = SLH_TOY) {
+  const m = slhMessage(message), r = hmacSha256(sk.skPrf, concat(optRand, m)).slice(0, p.n), sel = slhSelect(r, sk.pkSeed, sk.pkRoot, m, p), a = forsAdrs(sel.tree, sel.leaf);
+  const fors = sel.indices.map((index, i) => [forsSecret(sk.skSeed, sk.pkSeed, a, i * 2 ** p.a + index), Array.from({length: p.a}, (_, j) => forsNode(sk.skSeed, i * 2 ** (p.a - j) + ((index >> j) ^ 1), j, sk.pkSeed, a))]);
+  let node = forsPk(fors, sel.indices, sk.pkSeed, a, p), tree = sel.tree, leaf = sel.leaf;
+  const hp = p.h / p.d, layers = [];
+  for (let j = 0; j < p.d; j++) {
+    const b = new Uint8Array(32); adrsSet(b, 0, j); adrsSet(b, 4, tree, 12);
+    const auth = Array.from({length: hp}, (_, z) => xmssNode(sk.skSeed, (leaf >> z) ^ 1, z, sk.pkSeed, b, p));
+    setTypeAndClear(b, WOTS_HASH); adrsSet(b, 20, leaf);
+    const digits = wotsDigits(node, p), secrets = digits.map((_, c) => wotsSecret(sk.skSeed, sk.pkSeed, b, c)), wots = wotsEnds(secrets, digits, true, sk.pkSeed, b, p);
+    layers.push([wots, auth]); node = xmssRoot(leaf, wots, auth, node, sk.pkSeed, b, p);
+    [leaf, tree] = [tree % 2 ** hp, Math.floor(tree / 2 ** hp)];
+  }
+  return concat(r, ...fors.flatMap(([s, auth]) => [s, ...auth]), ...layers.flatMap(([w, auth]) => [...w, ...auth]));
+}
+/** Verify, returning what the lab shows: the FORS indices and paths, and per layer the leaf, its path and the root. */
+export function slhVerify(pk, message, sig, p = SLH_TOY) {
+  const n = p.n, {len, sig: total} = slhSizes(p), hp = p.h / p.d;
+  if (sig.length !== total || pk.length !== 2 * n) return {ok: false};
+  const piece = i => sig.slice(i * n, (i + 1) * n), r = piece(0), pkSeed = pk.slice(0, n), pkRoot = pk.slice(n);
+  const fors = Array.from({length: p.k}, (_, i) => [piece(1 + i * (p.a + 1)), Array.from({length: p.a}, (_, j) => piece(2 + i * (p.a + 1) + j))]);
+  const sel = slhSelect(r, pkSeed, pkRoot, slhMessage(message), p), a = forsAdrs(sel.tree, sel.leaf);
+  let node = forsPk(fors, sel.indices, pkSeed, a, p), tree = sel.tree, leaf = sel.leaf, at = 1 + p.k * (p.a + 1);
+  const forsKey = node, layers = [];
+  for (let j = 0; j < p.d; j++) {
+    const wots = Array.from({length: len}, (_, c) => piece(at + c)), auth = Array.from({length: hp}, (_, c) => piece(at + len + c)); at += len + hp;
+    const b = new Uint8Array(32); adrsSet(b, 0, j); adrsSet(b, 4, tree, 12);
+    node = xmssRoot(leaf, wots, auth, node, pkSeed, b, p);
+    layers.push({layer: j, tree, leaf, auth, root: node});
+    [leaf, tree] = [tree % 2 ** hp, Math.floor(tree / 2 ** hp)];
+  }
+  return {ok: hex(node) === hex(pkRoot), r, ...sel, fors, forsKey, layers};
+}
+
 /* ---------- RSA ---------- */
 export function rsaKey(p, q, e) {
   if (!isProbablePrime(p) || !isProbablePrime(q)) throw Error('p 和 q 都必须是素数');

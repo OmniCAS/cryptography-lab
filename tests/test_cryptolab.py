@@ -4,7 +4,7 @@ import hmac as std_hmac
 import random
 import unittest
 
-from cryptolab import aead, aes, birthday, chacha20, dh, dlog, ecc, grover, kdf, lamport, lwe, mac, quantum_dlog, rsa
+from cryptolab import aead, aes, birthday, chacha20, dh, dlog, ecc, grover, kdf, lamport, lwe, mac, mldsa, quantum_dlog, rsa, sha3, slhdsa
 from cryptolab.sha256 import sha256
 
 class Symmetric(unittest.TestCase):
@@ -194,6 +194,155 @@ class Hashes(unittest.TestCase):
         self.assertNotEqual(a, b)
         self.assertEqual(birthday.truncated(a, 20), birthday.truncated(b, 20))
         self.assertLess(tries, 2 ** 14)
+
+class Sha3(unittest.TestCase):
+    """SHA-3 against Python's hashlib (OpenSSL) and the FIPS 202 constants."""
+    def test_sha3_and_shake_against_hashlib(self):
+        rng = random.Random(2)
+        for n in [0, 1, 3, 71, 72, 135, 136, 137, 167, 168, 169, 1000]:      # around the rates 72, 136, 168
+            m = bytes(rng.randrange(256) for _ in range(n))
+            with self.subTest(length=n):
+                for ours, name in ((sha3.sha3_224, 'sha3_224'), (sha3.sha3_256, 'sha3_256'), (sha3.sha3_384, 'sha3_384'), (sha3.sha3_512, 'sha3_512')):
+                    self.assertEqual(ours(m), hashlib.new(name, m).digest())
+                for length in (1, 32, 168, 169, 500):
+                    self.assertEqual(sha3.shake128(m, length), hashlib.shake_128(m).digest(length))
+                    self.assertEqual(sha3.shake256(m, length), hashlib.shake_256(m).digest(length))
+        self.assertEqual(sha3.sha3_256(b'').hex(), 'a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a')
+        self.assertEqual(sha3.sha3_256(b'abc').hex(), '3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532')
+        self.assertEqual(sha3.shake128(b'', 32).hex(), '7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26')
+        self.assertEqual(sha3.shake256(b'', 32).hex(), '46b9dd2b0ba88d13233b3feb743eeb243fcd52ea62b81b82b50c27646ed5762f')
+
+    def test_keccak_constants_and_sponge(self):
+        # FIPS 202 Table 2: rho offsets by (x, y); the lanes rotate by these values mod 64.
+        table = {0: [0, 1, 190, 28, 91], 1: [36, 300, 6, 55, 276], 2: [3, 10, 171, 153, 231], 3: [105, 45, 15, 21, 136], 4: [210, 66, 253, 120, 78]}
+        self.assertEqual(sha3.ROTATIONS, [table[y][x] % 64 for y in range(5) for x in range(5)])
+        # pi followed by its inverse position map, theta and chi on a single lane, iota only touches lane (0, 0).
+        lanes = [random.Random(i).getrandbits(64) for i in range(25)]
+        self.assertEqual(sorted(sha3.pi(lanes)), sorted(lanes))
+        self.assertEqual(sha3.iota(lanes, 5)[1:], lanes[1:])
+        # The digest is the first bytes of the rate part of the absorbed state; the 64 capacity bytes are never output.
+        state = sha3.absorb(b'abc', 136, 0x06)
+        self.assertEqual(sha3.to_bytes(state)[:32], sha3.sha3_256(b'abc'))
+        self.assertEqual(len(sha3.pad(b'x' * 135, 136, 0x06)), 136)                # one byte left: 0x06 | 0x80 = 0x86
+        self.assertEqual(sha3.pad(b'x' * 135, 136, 0x06)[-1], 0x86)
+
+
+class PostQuantumSignatures(unittest.TestCase):
+    """Toy ML-DSA and SLH-DSA: round trips, rejection of altered inputs, and the sizes of the FIPS sets."""
+    def test_mldsa_parameter_sets(self):
+        # FIPS 204, Table 1 (beta, repetitions, q - 1 over 2 gamma2) and Table 2 (private key, public key, signature).
+        expected = {'ML-DSA-44': (78, 4.25, 44, 2560, 1312, 2420), 'ML-DSA-65': (196, 5.1, 16, 4032, 1952, 3309), 'ML-DSA-87': (120, 3.85, 16, 4896, 2592, 4627)}
+        for p in (mldsa.ML_DSA_44, mldsa.ML_DSA_65, mldsa.ML_DSA_87):
+            b, reps, m, sk, pk, sig = expected[p.name]
+            with self.subTest(p.name):
+                self.assertEqual((mldsa.beta(p), (p.q - 1) // (2 * p.gamma2)), (b, m))
+                self.assertAlmostEqual(mldsa.expected_attempts(p), reps, delta=0.01)
+                self.assertEqual((mldsa.private_key_bytes(p), mldsa.public_key_bytes(p), mldsa.signature_bytes(p)), (sk, pk, sig))
+
+    def test_mldsa_rounding_and_hints(self):
+        p = mldsa.TOY
+        for r in range(p.q):                                   # every element of Z_q
+            r1, r0 = mldsa.decompose(r, p)
+            self.assertEqual((r1 * 2 * p.gamma2 + r0) % p.q, r)
+            self.assertTrue(-p.gamma2 <= r0 <= p.gamma2 and 0 <= r1 < (p.q - 1) // (2 * p.gamma2))
+            t1, t0 = mldsa.power2round(r, p)
+            self.assertEqual(((t1 << p.d) + t0) % p.q, r)
+        rng = random.Random(4)
+        for _ in range(5000):                                  # the hint recovers HighBits(r + z) for |z| <= gamma2
+            r, z = rng.randrange(p.q), rng.randint(-p.gamma2, p.gamma2)
+            self.assertEqual(mldsa.use_hint(mldsa.make_hint(z, r, p), r, p), mldsa.high_bits(r + z, p))
+
+    def test_mldsa_sign_verify_and_reject(self):
+        p = mldsa.TOY
+        for seed in range(8):
+            pk, sk = mldsa.keygen(bytes([seed]) * 32)
+            message, trace = ('message %d' % seed).encode(), []
+            sig = mldsa.sign(sk, message, rnd=bytes(32), trace=trace)
+            with self.subTest(seed=seed):
+                self.assertEqual((len(pk), len(sig)), (mldsa.public_key_bytes(p), mldsa.signature_bytes(p)))
+                self.assertTrue(mldsa.verify(pk, message, sig))
+                self.assertFalse(mldsa.verify(pk, message + b'!', sig))
+                self.assertFalse(mldsa.verify(pk, message, sig, context=b'other'))
+                for i in range(len(sig)):                     # every single-bit change of the signature is refused
+                    altered = bytearray(sig)
+                    altered[i] ^= 1
+                    self.assertFalse(mldsa.verify(pk, message, bytes(altered)), i)
+                _, z, h = mldsa.sig_decode(sig, p)
+                self.assertLess(mldsa.inf_norm(z, p.q), p.gamma1 - mldsa.beta(p))     # the response stays in its bound
+                self.assertLessEqual(sum(map(sum, h)), p.omega)
+                self.assertTrue(trace[-1]['accepted'] and not any(t['accepted'] for t in trace[:-1]))
+                for t in trace[:-1]:                          # every rejected try broke one of the bounds
+                    self.assertTrue(t['z'] >= p.gamma1 - mldsa.beta(p) or t['r0'] >= p.gamma2 - mldsa.beta(p) or t['hints'] > p.omega)
+                self.assertEqual(mldsa.sign(sk, message, rnd=bytes(32)), sig)               # deterministic variant
+                hedged = mldsa.sign(sk, message)
+                self.assertTrue(mldsa.verify(pk, message, hedged))
+
+    def test_mldsa_known_answer_shared_with_the_lab(self):
+        pk, sk = mldsa.keygen(bytes(range(32)))
+        trace = []
+        sig = mldsa.sign(sk, b'abc', rnd=bytes(32), trace=trace)
+        self.assertEqual((pk[:8].hex(), sig[:8].hex(), len(trace)), ('b6065bc09ee06411', '626e665f2ea2a835', 14))
+
+    def test_slhdsa_parameter_sets(self):
+        # FIPS 205, Table 2: m, public key and signature bytes for every parameter set; len = 2n + 3 when lg_w = 4.
+        table = {'128s': (30, 32, 7856), '128f': (34, 32, 17088), '192s': (39, 48, 16224), '192f': (42, 48, 35664), '256s': (47, 64, 29792), '256f': (49, 64, 49856)}
+        for p in slhdsa.PARAMETER_SETS:
+            with self.subTest(p.name):
+                self.assertEqual((slhdsa.digest_bytes(p), slhdsa.public_key_bytes(p), slhdsa.signature_bytes(p)), table[p.name[-4:]])
+                self.assertEqual(slhdsa.wots_len(p), (2 * p.n, 3))
+
+    def test_slhdsa_wots_checksum(self):
+        # Raising a message digit (one more hash step, which anyone can compute) always lowers some checksum digit.
+        rng, p = random.Random(6), slhdsa.TOY
+        for _ in range(200):
+            m = bytes(rng.randrange(256) for _ in range(p.n))
+            i = rng.randrange(2 * p.n)
+            digits = slhdsa.wots_digits(m, p)
+            if digits[i] == 15:
+                continue
+            raised = bytearray(m)
+            raised[i // 2] += 16 if i % 2 == 0 else 1
+            other = slhdsa.wots_digits(bytes(raised), p)
+            self.assertEqual(other[i], digits[i] + 1)
+            self.assertTrue(any(x < y for x, y in zip(other[2 * p.n:], digits[2 * p.n:])))
+
+    def test_slhdsa_sign_verify_and_reject(self):
+        p = slhdsa.TOY
+        for seed in range(3):
+            pk, sk = slhdsa.keygen(bytes([seed + 1]) * 48)
+            message = ('release %d' % seed).encode()
+            sig = slhdsa.sign(sk, message, addrnd=sk['pk_seed'])
+            with self.subTest(seed=seed):
+                self.assertEqual(len(sig), slhdsa.signature_bytes(p))
+                self.assertTrue(slhdsa.verify(pk, message, sig))
+                self.assertFalse(slhdsa.verify(pk, message + b'!', sig))
+                self.assertFalse(slhdsa.verify(pk, message, sig, context=b'other'))
+                self.assertFalse(slhdsa.verify(pk, message, sig[:-1]))
+                for i in range(len(sig)):                     # R, FORS leaves and paths, WOTS+ values, XMSS paths
+                    altered = bytearray(sig)
+                    altered[i] ^= 1
+                    self.assertFalse(slhdsa.verify(pk, message, bytes(altered)), i)
+                self.assertEqual(slhdsa.sign(sk, message, addrnd=sk['pk_seed']), sig)       # deterministic variant
+                hedged = slhdsa.sign(sk, message)
+                self.assertNotEqual(hedged[:p.n], sig[:p.n])
+                self.assertTrue(slhdsa.verify(pk, message, hedged))
+        # The same code with the sizes of SLH-DSA-SHA2-128f gives signatures of the length in Table 2.
+        fast = slhdsa.PARAMETER_SETS[2]
+        pk, sk = slhdsa.keygen(bytes(range(48)), p=fast)
+        sig = slhdsa.sign(sk, b'abc', p=fast, addrnd=sk['pk_seed'])
+        self.assertEqual(len(sig), 17088)
+        self.assertTrue(slhdsa.verify(pk, b'abc', sig, p=fast))
+        self.assertFalse(slhdsa.verify(pk, b'abd', sig, p=fast))
+
+    def test_slhdsa_known_answer_shared_with_the_lab(self):
+        pk, sk = slhdsa.keygen(bytes(range(48)))
+        sig = slhdsa.sign(sk, b'abc', addrnd=sk['pk_seed'])
+        trace = {}
+        self.assertTrue(slhdsa.verify(pk, b'abc', sig, trace=trace))
+        self.assertEqual(pk.hex(), '202122232425262728292a2b2c2d2e2f4cb2002ea06acbe0064c058bc8c76dd4')
+        self.assertEqual(sig[:16].hex(), '39692ba3ad14cb15520ce8e396d4a1e0')
+        self.assertEqual((trace['indices'], trace['tree'], trace['leaf']), ([6, 12, 5, 1, 8, 4], 3, 5))
+
 
 class PublicKey(unittest.TestCase):
     def test_rsa_toy_and_real(self):

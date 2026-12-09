@@ -42,6 +42,7 @@
     "chacha20",
     "aes-gcm",
     "sha-256",
+    "sha-3",
     "hmac",
     "hkdf"
    ],
@@ -58,6 +59,7 @@
      "title": "哈希、消息认证与密钥派生",
      "items": [
       "sha-256",
+      "sha-3",
       "hmac",
       "hkdf"
      ]
@@ -74,7 +76,9 @@
     "elliptic-curves",
     "ecdsa",
     "lamport",
-    "lwe"
+    "slh-dsa",
+    "lwe",
+    "ml-dsa"
    ],
    "groups": [
     {
@@ -90,7 +94,9 @@
      "title": "后量子体制",
      "items": [
       "lamport",
-      "lwe"
+      "slh-dsa",
+      "lwe",
+      "ml-dsa"
      ]
     }
    ]

@@ -49,7 +49,7 @@ content/
   manifest.json    # 专题的 id、标题、Markdown 路径、摘要与核对日期
   data/            # 图用的数据（分解纪录）
 docs/book/         # 专题正文（Markdown）；docs/book/guide/ 是体系导读的十章；en/ 下是英文
-cryptolab/         # Python 教学实现：aes、chacha20、aead、sha256、mac、kdf、rsa、dh、ecc、lamport、lwe、dlog、birthday、grover、quantum_dlog
+cryptolab/         # Python 教学实现：aes、chacha20、aead、sha256、sha3、mac、kdf、rsa、dh、ecc、lamport、slhdsa、lwe、mldsa、dlog、birthday、grover、quantum_dlog
 cryptolab/demos/   # 体系导读各章的可运行示例：python3 -m cryptolab.demos.handshake 等（只用标准库）
 tests/             # 用标准测试向量（FIPS 197、RFC 8439、RFC 4231 等）核对的单元测试
 scripts/           # build.mjs、check.mjs、dev.mjs，浏览器端实现的测试与页面测试

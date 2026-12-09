@@ -18,7 +18,7 @@ MD5 and SHA-1 have practical collisions (2004 and 2017) and can no longer be use
 
 ## Structure
 
-SHA-2 uses the Merkle–Damgård construction: the message is split into blocks, which are fed one by one into a compression function, and the final internal state is the digest; see [SHA-256](#/algorithm/sha-256). A side effect is **length extension**: knowing $H(m)$ and the length of $m$, one can compute $H(m ‖ padding ‖ m')$ without knowing $m$. SHA-3 uses the sponge construction, whose output is only part of the internal state, and does not have this problem.
+SHA-2 uses the Merkle–Damgård construction: the message is split into blocks, which are fed one by one into a compression function, and the final internal state is the digest; see [SHA-256](#/algorithm/sha-256). A side effect is **length extension**: knowing $H(m)$ and the length of $m$, one can compute $H(m ‖ padding ‖ m')$ without knowing $m$. SHA-3 uses the sponge construction, whose output is only part of the internal state, and does not have this problem. The [SHA-3](#/algorithm/sha-3) page shows how the sponge absorbs and squeezes and why its capacity sets the security level.
 
 ## Message authentication
 

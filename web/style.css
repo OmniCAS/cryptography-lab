@@ -1415,6 +1415,8 @@ button.button[type="submit"]:hover {
 .lab-facts code, .lab-table code { font-family: var(--mono); font-size: 13px; }
 .lab-table { border-collapse: collapse; font-size: 13.5px; }
 .lab-table th, .lab-table td { padding: 5px 14px 5px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.lab-table td.lab-capacity { background: var(--accent-2-soft); }
+.keccak-state td { padding-left: 6px; }
 .lab-trace { font-family: var(--mono); font-size: 13px; }
 .lab-verdict { font-weight: 600; }
 .lab-verdict.ok { color: var(--accent); }

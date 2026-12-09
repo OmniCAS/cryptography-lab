@@ -16,7 +16,7 @@
 
 ## LWE 的想法
 
-给定随机矩阵 $A$ 与向量 $b = A s + e (mod q)$，其中 $e$ 的每个分量都很小，求 $s$。没有 $e$ 时这是解线性方程组；有了 $e$，已知最好的算法是格约化，时间是指数的。公钥就是 $(A, b)$；加密把明文藏在同一种带噪声的线性组合里，持有 $s$ 的人能消去大部分噪声读出明文。完整的构造与小例见 [LWE 与 ML-KEM](#/algorithm/lwe)，哈希一支见 [Lamport 一次签名](#/algorithm/lamport)。
+给定随机矩阵 $A$ 与向量 $b = A s + e (mod q)$，其中 $e$ 的每个分量都很小，求 $s$。没有 $e$ 时这是解线性方程组；有了 $e$，已知最好的算法是格约化，时间是指数的。公钥就是 $(A, b)$；加密把明文藏在同一种带噪声的线性组合里，持有 $s$ 的人能消去大部分噪声读出明文。完整的构造与小例见 [LWE 与 ML-KEM](#/algorithm/lwe)，哈希一支见 [Lamport 一次签名](#/algorithm/lamport)。两个签名标准的完整流程见 [ML-DSA](#/algorithm/ml-dsa) 与 [SLH-DSA](#/algorithm/slh-dsa)。
 
 ## 代价
 

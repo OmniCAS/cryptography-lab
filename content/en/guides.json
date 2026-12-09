@@ -346,6 +346,97 @@
   "reviewedAt": "2026-12-02"
  },
  {
+  "id": "sha-3",
+  "title": "SHA-3",
+  "chapter": "symmetric",
+  "needs": [
+   "hash"
+  ],
+  "quantum": "grover",
+  "lab": "sha-3",
+  "code": [
+   "cryptolab/sha3.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "SHA-3 is not a chain of compression calls like SHA-256. It keeps a 1600-bit state, 25 lanes of 64 bits, and applies one fixed permutation, Keccak-f; the construction is called a sponge. The state has two parts. The rate, r bits, is where input goes in and output comes out; the capacity, c = 1600 − r bits, is only ever stirred by the permutation. Absorbing XORs each message block into the rate and permutes; squeezing reads output from the rate and permutes again when more is needed. SHA3-256 uses r = 1088 and c = 512; SHAKE128 and SHAKE256 produce output of any length.",
+  "math": [
+   {
+    "label": "The sponge",
+    "formula": "S₀ = 0, Sᵢ = f(Sᵢ₋₁ ⊕ (Pᵢ ‖ 0^c)); output Z = ⌊S_m⌋_r ‖ ⌊f(S_m)⌋_r ‖ …",
+    "explanation": "P₁, …, P_m are the padded r-bit blocks and ⌊S⌋_{r} is the first r bits of the state. Padding appends a suffix (the bits 01 for SHA-3, 1111 for SHAKE), then a 1, zeros and a final 1. In bytes: the first padding byte is 0x06 or 0x1F, and the last byte of the block is ORed with 0x80."
+   },
+   {
+    "label": "One round of Keccak-f[1600]",
+    "formula": "R = ι ∘ χ ∘ π ∘ ρ ∘ θ, 24 rounds",
+    "explanation": "θ XORs into every bit the parities of two neighbouring columns, so each output bit depends on 11 input bits. ρ rotates the 25 lanes by (t+1)(t+2)/2 mod 64 bits. π moves the lane at (x, y) to (y, 2x + 3y). χ acts on each row as a ← a ⊕ (¬b ∧ c) and is the only nonlinear step. ι XORs a round constant into lane 0 so that the rounds differ."
+   },
+   {
+    "label": "Capacity sets the security level",
+    "formula": "generic attacks need about 2^{c/2} permutation calls; SHA3-256: collisions 2¹²⁸, preimages 2²⁵⁶",
+    "explanation": "If f behaves like a random permutation, telling the sponge apart from a random oracle takes about 2^{c/2} calls. For SHA3-256, c/2 = 256 is no lower than the preimage strength the output length allows. SHAKE128 has c = 256: with d output bits it gives min(d/2, 128) bits against collisions and at least min(d, 128) against preimages. SHAKE256 replaces 128 by 256."
+   },
+   {
+    "label": "No length extension",
+    "formula": "SHA-256: H(M) is the final chaining value; SHA3-256: the digest is 256 of the 1600 state bits",
+    "explanation": "A Merkle–Damgård output is the whole internal state, so an attacker can continue from H(M) and compute H(M ‖ padding ‖ X). A sponge outputs only part of its state; the 512 capacity bits never appear, and continuing means guessing the other 1344 bits first. On SHA-3, hashing a key placed in front of the message is therefore safe from length extension; on SHA-256 you need HMAC."
+   }
+  ],
+  "pseudocode": "Algorithm SHA-3 / SHAKE (sponge)\nParameters: rate r bytes (136 for SHA3-256 and SHAKE256, 168 for SHAKE128), suffix s (0x06 for SHA-3, 0x1F for SHAKE)\npad(M): P ← M ‖ s; append 0x00 up to a multiple of r; last byte of P ← last byte OR 0x80\nabsorb(P): S ← 25 zero lanes of 64 bits\n  for each r-byte block B of P:\n    read B as r/8 little-endian lanes and XOR them into the first r/8 lanes of S\n    S ← Keccak-f(S)\nsqueeze(L): Z ← empty\n  repeat: Z ← Z ‖ (first r bytes of S, written little-endian)\n          if |Z| ≥ L: return the first L bytes of Z\n          S ← Keccak-f(S)\nKeccak-f(S): for i = 0..23: S ← ι(χ(π(ρ(θ(S)))), i)\nSHA3-256(M) = squeeze 32 bytes with r = 136; SHAKE128(M, L) = squeeze L bytes with r = 168",
+  "steps": [
+   {
+    "title": "Pad",
+    "body": "Append the suffix and 10…01 so the length is a multiple of the rate. When the message is one byte short of a block, the suffix and 0x80 share a byte, which becomes 0x86."
+   },
+   {
+    "title": "Absorb",
+    "body": "Read each block as little-endian 64-bit lanes, XOR them into the first r/64 lanes and apply Keccak-f. The capacity never touches the message directly."
+   },
+   {
+    "title": "Permute",
+    "body": "24 rounds of θ, ρ, π, χ, ι. Only χ is nonlinear (degree 2); θ diffuses, ρ and π move bits to other lanes and positions."
+   },
+   {
+    "title": "Squeeze",
+    "body": "Read bytes from the rate. SHA3-256 takes the first 32; SHAKE takes as many as asked, applying Keccak-f again after each block."
+   }
+  ],
+  "example": {
+   "input": "Message \"abc\", SHA3-256: r = 1088 bits (136 bytes), c = 512 bits.",
+   "walkthrough": [
+    "Padding: 61 62 63 06 00 … 00 80, 136 bytes, exactly one block.",
+    "As little-endian lanes: lane 0 = 0x0000000006636261, lane 16 = 0x8000000000000000; the other 15 rate lanes and all 8 capacity lanes are 0.",
+    "Apply Keccak-f (24 rounds). The first four lanes are now b225e24fa75d983a, bd90d36b2d175c04, 5b529d3e6e085f85, 3215431145e2bf46.",
+    "Write each lane as 8 little-endian bytes: lane 0 gives 3a 98 5d a7 4f e2 25 b2, and the four lanes together form the 32-byte digest."
+   ],
+   "result": "SHA3-256(\"abc\") = 3a985da7 4fe225b2 045c172d 6bd390bd 855f086e 3e9d525b 46bfe245 11431532.",
+   "verification": "Matches sha3_256 in Python's hashlib, as does the digest of the empty string, a7ffc6f8…f8434a. The repository tests compare SHA3-224/256/384/512 and SHAKE128/256 with hashlib on message lengths around the 72-, 136- and 168-byte block boundaries, and check the ρ offset table."
+  },
+  "inputConditions": "Byte strings of any length. With SHAKE the caller picks the output length: λ bits of collision resistance need at least 2λ output bits.",
+  "security": "SHA3-256 gives 128 bits against collisions and 256 against preimages, like SHA-256; SHA3-224/384/512 scale the same way. Grover takes the square root of a preimage search. The post-quantum standards rely on this family: ML-KEM and ML-DSA use SHAKE to expand matrices and sample, and half of the SLH-DSA parameter sets are built on SHAKE.",
+  "attacks": [
+   "Short outputs: with d output bits, a collision takes about 2^{d/2} tries; a 64-bit SHAKE output used as an identifier collides after about 2³².",
+   "Reduced rounds: published practical collisions and preimages cover only a few rounds, far from 24."
+  ],
+  "correctness": "Keccak-f is a permutation (each step is invertible), so absorbing loses nothing, and 10…01 padding keeps distinct messages distinct after padding. The suffix makes SHA-3 and SHAKE hash different inputs even when their rates agree (SHA3-256 and SHAKE256 both use 136 bytes).",
+  "complexityNote": "One Keccak-f per r bytes: 24 rounds of XOR, AND, NOT and rotations on 25 lanes, with no additions and no table lookups. That is cheap in hardware and free of cache-timing leaks. On processors with SHA-256 instructions, SHA-256 is usually faster in software.",
+  "pitfalls": [
+   "SHA3-256 is not Keccak-256: the latter uses the padding from before standardisation (suffix 0x01), is what Ethereum uses, and gives different digests for the same message.",
+   "SHAKE128 stays at 128-bit security however long its output; use SHAKE256 for 256 bits.",
+   "Lanes are little-endian: when 8 bytes are read as a 64-bit word, the first byte is the least significant."
+  ],
+  "relatedIds": [
+   "sha-256",
+   "hmac",
+   "ml-dsa",
+   "slh-dsa"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/fips/202/final",
+   "https://keccak.team/keccak_specs_summary.html"
+  ],
+  "reviewedAt": "2026-12-09"
+ },
+ {
   "id": "hmac",
   "title": "HMAC",
   "chapter": "symmetric",
@@ -954,6 +1045,99 @@
   "reviewedAt": "2026-12-02"
  },
  {
+  "id": "slh-dsa",
+  "title": "SLH-DSA",
+  "chapter": "public-key",
+  "needs": [
+   "sign"
+  ],
+  "quantum": "pq",
+  "lab": "slh-dsa",
+  "code": [
+   "cryptolab/slhdsa.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "SLH-DSA signs with nothing but a hash function: it turns the Lamport one-time signature into a many-time, stateless scheme. WOTS+ shrinks the one-time signature with hash chains; many WOTS+ public keys become the leaves of a Merkle tree (XMSS); each tree signs the root of the tree below, giving a hypertree of total height h. At the bottom sits FORS, a few-time signature that tolerates occasional reuse and signs the message digest itself. The digest picks the leaf pseudorandomly, so the signer never has to remember which leaves were used: no state. The price is size: signatures of 7856 to 49856 bytes.",
+  "math": [
+   {
+    "label": "WOTS+ hash chains",
+    "formula": "pkᵢ = F^{15}(skᵢ), σᵢ = F^{aᵢ}(skᵢ); verify F^{15 − aᵢ}(σᵢ) = pkᵢ",
+    "explanation": "An n-byte digest is read 4 bits at a time as 2n digits aᵢ ∈ [0, 15], one chain of length 16 per digit. Anyone can walk further along a chain, so 3 checksum digits encode Σ(15 − aᵢ): raising any aᵢ lowers the checksum, and walking back would mean inverting F. That makes len = 2n + 3 chains."
+   },
+   {
+    "label": "XMSS and the hypertree",
+    "formula": "a tree has 2^{h′} leaves (WOTS+ public keys), h = d·h′; signature = WOTS+ signature + h′ sibling nodes",
+    "explanation": "The authentication path hashes the leaf up to the root. Stacking d layers: the bottom tree signs the FORS public key, each root is signed by a leaf of the tree above, and the top root is the public key PK.root."
+   },
+   {
+    "label": "FORS",
+    "formula": "k trees of height a; the digest is cut into k indices iⱼ of a bits, and the signature reveals leaf iⱼ of each tree with its path",
+    "explanation": "The FORS public key is the hash of the k roots. Using one FORS key a few times does not break it at once: a forgery needs all k indices of the new message to have been revealed already, and that chance grows slowly with each use."
+   },
+   {
+    "label": "Signature size",
+    "formula": "|σ| = (1 + k(1 + a) + h + d·len)·n bytes",
+    "explanation": "R takes n bytes; FORS adds one leaf and a path nodes per tree; the hypertree adds h path nodes and d WOTS+ signatures. For SLH-DSA-SHA2-128s, n = 16, h = 63, d = 7, a = 12, k = 14 and len = 35 give 7856 bytes."
+   }
+  ],
+  "pseudocode": "Algorithm SLH-DSA (structure of FIPS 205)\nKeyGen: SK.seed, SK.prf, PK.seed ← n random bytes each\n  PK.root ← root of the top XMSS tree (its leaves are WOTS+ public keys derived from SK.seed)\n  pk ← (PK.seed, PK.root)\nSign(M): R ← PRF_msg(SK.prf, opt_rand, M)\n  digest ← H_msg(R, PK.seed, PK.root, M), split into the FORS digest md, tree index idx_tree and leaf index idx_leaf\n  SIG_FORS ← sign md with the FORS key at (idx_tree, idx_leaf); PK_FORS ← the FORS public key it yields\n  SIG_HT ← hypertree_sign(PK_FORS, idx_tree, idx_leaf)\n  return σ = (R, SIG_FORS, SIG_HT)\nhypertree_sign(X, tree, leaf): for layer j = 0..d−1:\n  sign X with WOTS+ leaf number leaf of tree number tree in layer j, and append its h′ sibling nodes\n  X ← root of that tree; leaf ← low h′ bits of tree; tree ← tree shifted right by h′\nVerify(pk, M, σ): recompute digest and PK_FORS\n  layer by layer: recover the leaf public key from the WOTS+ signature and hash along the path to the root\n  accept iff the final root = PK.root",
+  "steps": [
+   {
+    "title": "Pick the position",
+    "body": "R and the message are hashed into a digest that fixes what FORS signs and which leaf of which tree is used."
+   },
+   {
+    "title": "FORS signature",
+    "body": "Each of the k trees reveals one leaf and a path nodes, which yields the FORS public key."
+   },
+   {
+    "title": "Hypertree signature",
+    "body": "From the bottom up, d layers each add a WOTS+ signature and h′ path nodes, signing the root of the layer below."
+   },
+   {
+    "title": "Verify",
+    "body": "Hash all the way back up from the signature; the last root must equal PK.root."
+   }
+  ],
+  "example": {
+   "input": "Teaching parameters, not a FIPS 205 parameter set: n = 16, h = 6, d = 2 (trees of height h′ = 3), FORS with k = 6 trees of height a = 4, w = 16, so len = 35. The three seeds are 00 01 … 2f, the message is \"abc\" and opt_rand = PK.seed (deterministic signing).",
+   "walkthrough": [
+    "The 32-byte public key: PK.seed = 20 21 … 2f, PK.root = 4cb2002e a06acbe0 064c058b c8c76dd4.",
+    "R = 39692ba3 ad14cb15 520ce8e3 96d4a1e0. The digest selects FORS indices 6, 12, 5, 1, 8, 4, bottom tree 3 and leaf 5.",
+    "FORS: the 6 trees reveal leaves 6, 12, 5, 1, 8, 4 with 4 path nodes each, giving the FORS public key fdf0df91….",
+    "Layer 0: leaf 5 of tree 3 signs the FORS public key, and 3 path nodes lead to that tree's root 4ae7b39a….",
+    "Layer 1: leaf 3 of the top tree signs that root, and its 3 path nodes lead to PK.root itself."
+   ],
+   "result": "The signature is 1712 bytes = (1 + 6×5 + 6 + 2×35)×16; it verifies, and changing the message to \"abd\" makes it fail.",
+   "verification": "The Python and JavaScript tests check the same known answer (public key, R, FORS indices, tree and leaf). A changed message, a changed context, a truncated signature or a one-bit change in any byte of the signature is refused. The same code with the SLH-DSA-SHA2-128f parameters signs and verifies with signatures of exactly 17088 bytes, the length the standard gives; it has not been compared byte for byte with the FIPS 205 test vectors."
+  },
+  "inputConditions": "Three seeds of n bytes from a good random source. By default opt_rand is fresh randomness (hedged); setting it to PK.seed gives the deterministic variant. One key pair may sign at most 2⁶⁴ messages.",
+  "security": "Parameter sets with n = 16, 24 and 32 target NIST security categories 1, 3 and 5. Public keys are 32, 48 and 64 bytes; signatures are 7856, 16224 and 29792 bytes for the s sets and 17088, 35664 and 49856 for the f sets. Security rests only on properties of the hash function (second-preimage resistance, pseudorandomness and the like): Shor's algorithm does not apply, and Grover only takes the square root of a preimage search.",
+  "attacks": [
+   "Leaf reuse: the more signatures, the more likely two land on the same FORS key and the more of its leaves are public; the parameters allow 2⁶⁴ signatures per key. The teaching version here has only 2⁶ FORS keys, so after about 10 signatures two of them probably share one.",
+   "Fault injection: making one WOTS+ leaf sign two different values amounts to using a one-time key twice, which can let an attacker forge a layer of the hypertree."
+  ],
+  "correctness": "The verifier redoes the signer's hashes with the same addresses: finishing each WOTS+ chain gives the leaf public key, the path hashes the leaf to the root, and layer after layer this ends at PK.root. Every hash call carries its address (layer, tree, leaf, chain, step), so hashes at different positions never coincide.",
+  "complexityNote": "Signing computes the root of a whole XMSS tree in every layer, a cost that grows with 2^{h′}: the s sets use trees of height 8 or 9 and sign slowly but compactly, the f sets use height 3 or 4 and sign quickly with longer signatures. Verifying follows a single path and is fast. The teaching version is instantiated with SHA-256, built the same way as the hashes of the standard's SHA2 category 1 sets.",
+  "pitfalls": [
+   "cryptolab/slhdsa.py is a teaching version: toy parameters (1712-byte signatures, only 2⁶ FORS keys), functions and addresses written after FIPS 205, but not checked against the standard's test vectors, so it must not be taken as byte-for-byte FIPS 205.",
+   "The WOTS+ checksum is essential: without it anyone could push a signature further along its chains and sign a message with larger digits.",
+   "Stateful XMSS and LMS have smaller signatures, but rolling back the counter reuses a one-time key; SLH-DSA pays with larger signatures to avoid managing state."
+  ],
+  "relatedIds": [
+   "lamport",
+   "sha-256",
+   "sha-3",
+   "ml-dsa"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/fips/205/final",
+   "https://sphincs.org/"
+  ],
+  "article": "one-way-functions",
+  "reviewedAt": "2026-12-09"
+ },
+ {
   "id": "lwe",
   "title": "LWE & ML-KEM",
   "chapter": "public-key",
@@ -1041,6 +1225,104 @@
   ],
   "article": "public-key-landscape",
   "reviewedAt": "2026-12-03"
+ },
+ {
+  "id": "ml-dsa",
+  "title": "ML-DSA",
+  "chapter": "public-key",
+  "needs": [
+   "sign"
+  ],
+  "quantum": "pq",
+  "lab": "ml-dsa",
+  "code": [
+   "cryptolab/mldsa.py",
+   "web/lab-core.js"
+  ],
+  "intuition": "ML-DSA is a lattice signature built on \"Fiat–Shamir with aborts\". The private key is a pair of polynomial vectors s₁, s₂ with small coefficients; the public key is t = A·s₁ + s₂, where A is expanded from a public seed. The signer picks a random mask y, hashes the high bits of the commitment w = A·y together with the message into a sparse challenge c, and answers with z = y + c·s₁. If z lands too close to its bound it could leak s₁, so the attempt is thrown away and the signer tries again, four to five times on average. Forgery and key recovery come down to Module-SIS and Module-LWE type problems, which Shor's algorithm does not solve.",
+  "math": [
+   {
+    "label": "Keys",
+    "formula": "t = A s₁ + s₂ ∈ R_q^k, R_q = ℤ_q[X]/(X²⁵⁶ + 1), q = 8380417; coefficients of s₁, s₂ in [−η, η]",
+    "explanation": "Only the high part t₁ of t is published (t = t₁·2ᵈ + t₀ with d = 13), cutting each coefficient from 23 bits to 10; the low part t₀ stays in the private key. Recovering s₁, s₂ from (A, t) is Module-LWE."
+   },
+   {
+    "label": "Response and rejection",
+    "formula": "z = y + c s₁, output only if ‖z‖∞ < γ₁ − β and ‖LowBits(w − c s₂)‖∞ < γ₂ − β, where β = τη",
+    "explanation": "The coefficients of y are uniform in (−γ₁, γ₁] and c has exactly τ entries ±1, so c·s₁ has coefficients of size at most β. Whenever z falls within γ₁ − β its distribution does not depend on s₁: for any c·s₁, the mask y = z − c·s₁ is equally likely. The second condition keeps the high bits of w − c·s₂ equal to those of w, so the verifier can recompute w₁."
+   },
+   {
+    "label": "Expected number of attempts",
+    "formula": "E ≈ exp(nβ(ℓ/γ₁ + k/γ₂)): 4.25 for ML-DSA-44, 5.1 for ML-DSA-65, 3.85 for ML-DSA-87",
+    "explanation": "Each coefficient of z stays within the bound with probability about 1 − β/γ₁, so all nℓ of them do with probability about exp(−nβℓ/γ₁); the low-bits condition contributes exp(−nβk/γ₂) in the same way. These three values agree with the expected repetitions listed in the standard."
+   },
+   {
+    "label": "The hint h",
+    "formula": "w₁ = UseHint(h, A z − c t₁·2ᵈ), with at most ω ones in h",
+    "explanation": "Without t₀ the verifier computes A·z − c·t₁·2ᵈ, which differs from w − c·s₂ by c·t₀ and can carry into or borrow from the high bits. The signer knows t₀ and marks those positions in h; ω (80, 55, 75) caps how many it may mark."
+   }
+  ],
+  "pseudocode": "Algorithm ML-DSA (structure of FIPS 204)\nKeyGen(ξ): (ρ, ρ′, K) ← H(ξ ‖ k ‖ ℓ)\n  A ← ExpandA(ρ); (s₁, s₂) ← ExpandS(ρ′)\n  t ← A·s₁ + s₂; (t₁, t₀) ← Power2Round(t)\n  pk ← (ρ, t₁); tr ← H(pk); sk ← (ρ, K, tr, s₁, s₂, t₀)\nSign(sk, M, rnd): M′ ← 0 ‖ |ctx| ‖ ctx ‖ M; μ ← H(tr ‖ M′); ρ″ ← H(K ‖ rnd ‖ μ); κ ← 0\n  loop:\n    y ← ExpandMask(ρ″, κ); κ ← κ + ℓ\n    w ← A·y; w₁ ← HighBits(w)\n    c̃ ← H(μ ‖ w1Encode(w₁)); c ← SampleInBall(c̃)\n    z ← y + c·s₁; r₀ ← LowBits(w − c·s₂)\n    if ‖z‖∞ ≥ γ₁ − β or ‖r₀‖∞ ≥ γ₂ − β: try again\n    h ← MakeHint(−c·t₀, w − c·s₂ + c·t₀)\n    if ‖c·t₀‖∞ ≥ γ₂ or h has more than ω ones: try again\n    return σ = (c̃, z, h)\nVerify(pk, M, σ): μ ← H(H(pk) ‖ M′); c ← SampleInBall(c̃)\n  w₁′ ← UseHint(h, A·z − c·t₁·2ᵈ)\n  accept iff ‖z‖∞ < γ₁ − β and c̃ = H(μ ‖ w1Encode(w₁′)) and h has at most ω ones",
+  "steps": [
+   {
+    "title": "Expand A",
+    "body": "Rejection-sample k×ℓ polynomials from SHAKE128 seeded with the public ρ; the standard samples them directly in the NTT domain."
+   },
+   {
+    "title": "Mask and commit",
+    "body": "Each attempt expands a fresh y from ρ″ and the counter κ, computes w = A·y and keeps only the high bits w₁."
+   },
+   {
+    "title": "Challenge",
+    "body": "c̃ = H(μ ‖ w₁), expanded into a polynomial c with exactly τ coefficients ±1 (τ = 39, 49, 60)."
+   },
+   {
+    "title": "Respond or reject",
+    "body": "z = y + c·s₁; if any of the four bounds fails, move to the next κ and try again."
+   },
+   {
+    "title": "Verify",
+    "body": "Use h to recover w₁ from A·z − c·t₁·2ᵈ, recompute c̃ and compare, then check the norm of z."
+   }
+  ],
+  "example": {
+   "input": "Teaching parameters, not a FIPS 204 parameter set: n = 32, q = 65537, k = ℓ = 2, η = 2, τ = 8, γ₁ = 2¹⁰, γ₂ = 2048, d = 8, ω = 10, so β = τη = 16. Key seed ξ = 00 01 … 1f, message \"abc\", rnd = 32 zero bytes (deterministic signing).",
+   "walkthrough": [
+    "The bound for z is γ₁ − β = 1008 and for r₀ it is γ₂ − β = 2032; the expected number of attempts is exp(nβ(ℓ/γ₁ + k/γ₂)) ≈ 4.48.",
+    "Attempt 1: ‖z‖∞ = 1027 ≥ 1008, rejected. Attempt 2: ‖z‖∞ = 1008, exactly on the bound, also rejected.",
+    "The first 13 attempts all fail: 11 because of z, while attempts 6 and 10 have z inside the bound (1007 and 1001) but ‖r₀‖∞ = 2033 and 2036, above 2032.",
+    "Attempt 14: ‖z‖∞ = 987, ‖r₀‖∞ = 1983, ‖c·t₀‖∞ = 560 < γ₂ and a single 1 in the hint, so the signature is output.",
+    "The signature is 132 bytes: c̃ 32 + z 88 (2×32 coefficients of 11 bits) + hint 12 (ω + k). The public key is 104 bytes: ρ 32 + t₁ 72 (9 bits per coefficient)."
+   ],
+   "result": "The signature verifies; changing the message to \"abd\" makes it fail. This message needed 14 attempts against an average of 4.48: with a pass rate of about 22% per attempt, needing 14 or more happens about 4% of the time.",
+   "verification": "The Python and JavaScript tests check the same known answer (public key starting b6065bc09ee06411, signature starting 626e665f2ea2a835, 14 attempts). For 8 further keys they check that the signature verifies; that a changed message, a changed context or a one-bit change in any byte of the signature is refused; that ‖z‖∞ stays within its bound; and that every rejected attempt really broke a bound. The parameter table (β, key and signature sizes, expected repetitions) is checked against FIPS 204."
+  },
+  "inputConditions": "ξ and the signing randomness rnd must come from a good random source; by default the standard signs with fresh rnd (\"hedged\"), and all-zero rnd gives the deterministic variant. The optional context string ctx has at most 255 bytes and must be the same for signing and verifying.",
+  "security": "ML-DSA-44, -65 and -87 target NIST security categories 2, 3 and 5, with public keys of 1312, 1952 and 2592 bytes and signatures of 2420, 3309 and 4627 bytes: much larger than ECDSA, but signing and verifying are fast. Known quantum algorithms give these lattice problems only a small speed-up.",
+  "attacks": [
+   "Skipping rejection: if z = y + c·s₁ were always output, its distribution would lean towards c·s₁, and enough signatures would reveal the key statistically.",
+   "Reusing a mask: two different challenges with the same y give z − z′ = (c − c′)·s₁, and the key falls out. Deterministic signing derives y from μ, so the same message gives the same signature; hedged signing adds rnd against faults that force a different challenge.",
+   "Side channels: rejected values of z and intermediate values depend on the key, so implementations must run in constant time and never leak rejected attempts."
+  ],
+  "correctness": "A·z − c·t = A·y + c·A·s₁ − c·(A·s₁ + s₂) = w − c·s₂. The rejection conditions keep the high bits of w − c·s₂ equal to those of w, and the hint h corrects the extra c·t₀ from replacing t by t₁·2ᵈ. So the verifier recomputes the same w₁ and hence the same c̃.",
+  "complexityNote": "The main cost is k×ℓ polynomial multiplications; since 512 divides q − 1 they run as NTTs in O(n log n). Signing repeats 3.85 to 5.1 times on average, verifying runs once. The code on this site uses n = 32 and schoolbook multiplication so that every step can be followed.",
+  "pitfalls": [
+   "cryptolab/mldsa.py is a teaching version and is not byte-for-byte FIPS 204: it uses toy parameters (n = 32, q = 65537), no NTT (A is sampled in the ordinary representation), and keeps the private key as a dictionary rather than a byte string. Sampling, rounding, hints and bit packing follow the standard's algorithms. Do not use it to protect anything.",
+   "A rejected attempt must be discarded entirely and the counter κ must advance; y is never reused.",
+   "Verification must check the norm of z and that the hint encoding is well formed, or malformed signatures may be accepted."
+  ],
+  "relatedIds": [
+   "lwe",
+   "slh-dsa",
+   "ecdsa",
+   "lamport"
+  ],
+  "sourceUrls": [
+   "https://csrc.nist.gov/pubs/fips/204/final",
+   "https://pq-crystals.org/dilithium/"
+  ],
+  "article": "public-key-landscape",
+  "reviewedAt": "2026-12-09"
  },
  {
   "id": "bsgs",

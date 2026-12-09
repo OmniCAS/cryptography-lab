@@ -16,7 +16,7 @@ Two of the three published standards rest on module lattices. This is why a code
 
 ## The idea of LWE
 
-Given a random matrix $A$ and a vector $b = A s + e (mod q)$, where every entry of $e$ is small, find $s$. Without $e$ this is solving a linear system; with $e$, the best known algorithm is lattice reduction, in exponential time. The public key is $(A, b)$; encryption hides the plaintext in the same kind of noisy linear combination, and whoever holds $s$ can cancel most of the noise and read the plaintext. For the full construction and a small example, see [LWE and ML-KEM](#/algorithm/lwe); for the hash branch, see the [Lamport one-time signature](#/algorithm/lamport).
+Given a random matrix $A$ and a vector $b = A s + e (mod q)$, where every entry of $e$ is small, find $s$. Without $e$ this is solving a linear system; with $e$, the best known algorithm is lattice reduction, in exponential time. The public key is $(A, b)$; encryption hides the plaintext in the same kind of noisy linear combination, and whoever holds $s$ can cancel most of the noise and read the plaintext. For the full construction and a small example, see [LWE and ML-KEM](#/algorithm/lwe); for the hash branch, see the [Lamport one-time signature](#/algorithm/lamport). The two signature standards are worked through on the [ML-DSA](#/algorithm/ml-dsa) and [SLH-DSA](#/algorithm/slh-dsa) pages.
 
 ## The cost
 

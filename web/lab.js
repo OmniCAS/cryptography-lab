@@ -13,6 +13,9 @@ const kv = rows => `<dl class="lab-facts">${rows.map(([k, v]) => `<div><dt>${e(k
 const table = (head, rows) => `<div class="table-scroll" tabindex="0"><table class="lab-table"><thead><tr>${head.map(h => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(cell => `<td><code>${e(cell)}</code></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const verdict = (ok, yes, no) => `<p class="lab-verdict ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'} ${e(ok ? yes : no)}</p>`;
 const grid = state => `<div class="aes-state">${[0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => `<span>${state.slice(2 * (4 * c + r), 2 * (4 * c + r) + 2)}</span>`).join('')).join('')}</div>`;
+// The 5×5 Keccak state: one 64-bit lane per cell (its 8 bytes in state order); lanes from rateLanes on are the capacity.
+const laneGrid = (bytes, rateLanes) => `<div class="table-scroll" tabindex="0"><table class="lab-table keccak-state"><thead><tr><th></th>${[0, 1, 2, 3, 4].map(x => `<th>x = ${x}</th>`).join('')}</tr></thead><tbody>${[0, 1, 2, 3, 4].map(y => `<tr><th>y = ${y}</th>${[0, 1, 2, 3, 4].map(x => { const i = x + 5 * y; return `<td${i >= rateLanes ? ' class="lab-capacity"' : ''}><code>${C.hex(bytes.slice(8 * i, 8 * i + 8))}</code></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+const short = bytes => C.hex(bytes).slice(0, 8) + '…';
 const TOY = {p: '17', a: '2', b: '2', gx: '5', gy: '1', n: '19'};
 const toyCurve = v => { const E = C.curve(big(v.p, 'p'), big(v.a, 'a'), big(v.b, 'b')), G = [big(v.gx, 'Gx'), big(v.gy, 'Gy')]; if (!E.on(G)) throw Error(tr('G 不在曲线上', 'G is not on the curve')); return {E, G}; };
 
@@ -39,6 +42,18 @@ export const METHODS = [
     note: () => tr('输入按 UTF-8 编码。列出补位和每块前几轮与最后一轮的工作变量。', 'Input is UTF-8 encoded. Shows padding plus working variables for early and final rounds of each block.'),
     fields: () => [['message', tr('消息', 'Message'), 'abc']],
     run(v) { const trace = []; const digest = C.sha256(v.message, trace); return kv([['SHA-256', C.hex(digest)]]) + `<ol class="lab-trace">${trace.map(line => `<li>${e(line)}</li>`).join('')}</ol>`; }},
+  {id: 'sha-3', guide: 'sha-3',
+    title: () => 'SHA-3',
+    note: () => tr('输入按 UTF-8 编码。SHA3-256 的速率是 136 字节、容量 512 位：表里是吸收完最后一块后的 5×5 状态，每格一个 64 位的道（8 个字节按状态中的顺序），带底色的 8 个道是容量。摘要就是第一行前四格。',
+      'Input is UTF-8 encoded. SHA3-256 has a rate of 136 bytes and a capacity of 512 bits. The table is the 5×5 state after the last block is absorbed, one 64-bit lane per cell (its 8 bytes in state order); the 8 shaded lanes are the capacity. The digest is the first four cells of the top row.'),
+    fields: () => [['message', tr('消息', 'Message'), 'abc'], ['length', tr('SHAKE 输出长度（字节）', 'SHAKE output length (bytes)'), '32']],
+    run(v) {
+      const length = int(v.length, tr('输出长度', 'Output length'), 1, 512), s = C.sponge(v.message, 512, 0x06), digest = s.read(32), state = C.stateBytes(s.absorbed);
+      return kv([[tr('补位后', 'Padded'), isEn() ? `${s.padded.length} bytes = ${s.blocks} block${s.blocks === 1 ? '' : 's'} of 136` : `${s.padded.length} 字节 = ${s.blocks} 个 136 字节的块`], ['SHA3-256', C.hex(digest)]])
+        + `<p>${e(tr('吸收完成后的状态（行 y，列 x）：', 'State after absorbing (row y, column x):'))}</p>${laneGrid(state, 17)}`
+        + kv([[`SHAKE128 (${length} B)`, C.hex(C.shake128(v.message, length))], [`SHAKE256 (${length} B)`, C.hex(C.shake256(v.message, length))]])
+        + verdict(C.hex(state.slice(0, 32)) === C.hex(digest), tr('摘要是状态的前 32 字节；容量的 64 字节从不输出，所以不能像 SHA-256 那样从摘要接着算', 'The digest is the first 32 bytes of the state; the 64 capacity bytes are never output, so one cannot continue from a digest as with SHA-256'), tr('摘要与状态不符', 'Digest and state disagree'));
+    }},
   {id: 'hmac', guide: 'hmac',
     title: () => 'HMAC-SHA-256',
     note: () => tr('默认输入是 RFC 4231 的测试用例 2。', 'Default input is RFC 4231 Test Case 2.'),
@@ -150,6 +165,38 @@ export const METHODS = [
         + verdict(out.bit === bit,
           isEn() ? `Decryption succeeded (error sum ${errorSum}, bound q/4 = ${key.q / 4})` : `解密正确（误差和 ${errorSum}，界 q/4 = ${key.q / 4}）`,
           isEn() ? `Decryption failed: error sum ${errorSum} exceeded q/4 = ${key.q / 4}` : `解密错误：误差和 ${errorSum} 超出了 q/4 = ${key.q / 4}`);
+    }},
+  {id: 'ml-dsa', guide: 'ml-dsa',
+    title: () => tr('小参数 ML-DSA', 'Toy ML-DSA'),
+    note: () => tr('与 FIPS 204 结构相同、参数很小：n = 32，q = 65537，2×2 的矩阵，τ = 8，η = 2，β = τη = 16，γ₂ = (q − 1)/32。每次尝试列出 ‖z‖∞ 与 ‖r₀‖∞ 和它们的界，越界就换一个 y 重来；把 log₂ γ₁ 调小，被拒绝的尝试就变多。rnd 留空是确定性签名。',
+      'Same structure as FIPS 204, tiny parameters: n = 32, q = 65537, a 2×2 matrix, τ = 8, η = 2, β = τη = 16, γ₂ = (q − 1)/32. Each try lists ‖z‖∞ and ‖r₀‖∞ against their bounds; a try out of bounds starts again with a new y. Lower log₂ γ₁ to see more rejected tries. An empty rnd gives the deterministic variant.'),
+    fields: () => [['seed', tr('密钥种子', 'Key seed'), '2026'], ['message', tr('消息', 'Message'), tr('转账 10 元', 'Pay $10')], ['rnd', tr('rnd（可空）', 'rnd (may be empty)'), ''], ['g1', 'log₂ γ₁', '10']],
+    run(v) {
+      const g1 = int(v.g1, 'log₂ γ₁', 9, 13), p = {...C.MLDSA_TOY, gamma1: 2 ** g1}, beta = p.tau * p.eta;
+      const {pk, sk, t1} = C.mldsaKeygen(C.shake256(v.seed, 32), p), rnd = v.rnd.trim() ? C.shake256(v.rnd, 32) : new Uint8Array(32);
+      const out = C.mldsaSign(sk, v.message, rnd, p), ok = C.mldsaVerify(pk, v.message, out.sig, p).ok, forged = C.mldsaVerify(pk, v.message + '!', out.sig, p).ok, sizes = C.mldsaSizes(p);
+      const why = t => t.accepted ? tr('接受', 'accepted') : t.z >= p.gamma1 - beta ? tr('拒绝：z 越界', 'rejected: z') : t.r0 >= p.gamma2 - beta ? tr('拒绝：低位离边界太近', 'rejected: low bits') : tr('拒绝：提示太多', 'rejected: hint');
+      const expected = Math.exp(p.n * beta * (p.l / p.gamma1 + p.k / p.gamma2));
+      return kv([[tr('公钥 ρ ‖ t₁', 'Public key ρ ‖ t₁'), isEn() ? `${sizes.pk} bytes; t₁[0] begins ${t1[0].slice(0, 6).join(', ')}, …` : `${sizes.pk} 字节；t₁[0] 开头是 ${t1[0].slice(0, 6).join(', ')}, …`], [tr('界 γ₁ − β 与 γ₂ − β', 'Bounds γ₁ − β and γ₂ − β'), `${p.gamma1 - beta}, ${p.gamma2 - beta}`], [tr('平均尝试次数 exp(nβ(ℓ/γ₁ + k/γ₂))', 'Expected tries exp(nβ(ℓ/γ₁ + k/γ₂))'), expected.toFixed(2)]])
+        + table([tr('尝试', 'Try'), '‖z‖∞', '‖r₀‖∞', '‖c t₀‖∞', tr('提示位', 'Hint bits'), tr('结果', 'Result')], out.attempts.map((t, i) => [i + 1, t.z, t.r0, t.ct0 ?? '—', t.hints ?? '—', why(t)]))
+        + kv([[tr('被拒绝的尝试', 'Rejected tries'), out.attempts.length - 1], ['c̃', C.hex(out.ctilde)], [tr('c 的非零系数', 'Nonzero coefficients of c'), out.c.map((x, i) => x ? `${x > 0 ? '+' : '−'}x^${i}` : '').filter(Boolean).join(' ').replace(/\^(\d+)/g, (_, d) => [...d].map(ch => '⁰¹²³⁴⁵⁶⁷⁸⁹'[ch]).join(''))], [tr('签名的 ‖z‖∞', '‖z‖∞ of the signature'), `${Math.max(...out.z.flat().map(Math.abs))} < ${p.gamma1 - beta}`], [tr('签名大小', 'Signature size'), isEn() ? `${sizes.sig} bytes (c̃ 32, z ${sizes.sig - 32 - p.omega - p.k}, hint ${p.omega + p.k})` : `${sizes.sig} 字节（c̃ 32，z ${sizes.sig - 32 - p.omega - p.k}，提示 ${p.omega + p.k}）`]])
+        + verdict(ok && !forged, tr('签名通过验证；消息末尾加一个字符后验证失败', 'The signature verifies; with one character appended to the message it fails'), tr('验证结果不对', 'Verification misbehaved'));
+    }},
+  {id: 'slh-dsa', guide: 'slh-dsa',
+    title: () => tr('小参数 SLH-DSA', 'Toy SLH-DSA'),
+    note: () => tr('与 FIPS 205 结构相同、参数很小：n = 16 字节，w = 16，两层高 3 的 XMSS 树（h = 6），FORS 有 6 棵高 4 的树；哈希用 SHA-256。验证时由 FORS 的叶子与认证路径算出 FORS 公钥，再逐层由 WOTS+ 签名与认证路径算出树根，最后一层的根要等于公钥里的 PK.root。',
+      'Same structure as FIPS 205, tiny parameters: n = 16 bytes, w = 16, two layers of XMSS trees of height 3 (h = 6), FORS with 6 trees of height 4; hashing with SHA-256. Verification rebuilds the FORS key from the revealed leaves and their authentication paths, then each layer’s root from a WOTS+ signature and an authentication path; the last root must equal PK.root in the public key.'),
+    fields: () => [['seed', tr('密钥种子', 'Key seed'), '2026'], ['message', tr('消息', 'Message'), tr('发布 1.0 版', 'Release 1.0')]],
+    run(v) {
+      const p = C.SLH_TOY, {pk, sk} = C.slhKeygen(C.hkdf(v.seed, new Uint8Array(0), 'toy slh-dsa keys', 3 * p.n).okm, p);
+      const sig = C.slhSign(sk, v.message, sk.pkSeed, p), out = C.slhVerify(pk, v.message, sig, p), forged = C.slhVerify(pk, v.message + '!', sig, p).ok, sizes = C.slhSizes(p);
+      return kv([['PK.seed ‖ PK.root', C.hex(pk)], ['R', C.hex(out.r)], [tr('由 H_msg 选出', 'Chosen by H_msg'), isEn() ? `FORS indices ${out.indices.join(', ')}; tree ${out.tree}, leaf ${out.leaf}` : `FORS 下标 ${out.indices.join('、')}；第 ${out.tree} 棵树的第 ${out.leaf} 片叶子`]])
+        + `<p>${e(tr('FORS：每棵树公开一个秘密叶子与 4 个节点的认证路径（各取前 4 字节）：', 'FORS: each tree reveals one secret leaf and an authentication path of 4 nodes (first 4 bytes of each):'))}</p>`
+        + table([tr('树', 'Tree'), tr('叶子', 'Leaf'), tr('秘密值', 'Secret'), tr('认证路径', 'Authentication path')], out.fors.map(([secret, auth], i) => [i, out.indices[i], short(secret), auth.map(short).join(' ')]))
+        + `<p>${e(tr('超树：每层一个 WOTS+ 签名（35 个值）与 3 个节点的认证路径，算出这一层的根：', 'Hypertree: per layer a WOTS+ signature (35 values) and an authentication path of 3 nodes give the root of that layer:'))}</p>`
+        + table([tr('层', 'Layer'), tr('树', 'Tree'), tr('叶子', 'Leaf'), tr('认证路径', 'Authentication path'), tr('算出的根', 'Computed root')], out.layers.map(l => [l.layer, l.tree, l.leaf, l.auth.map(short).join(' '), C.hex(l.root)]))
+        + kv([[tr('签名大小', 'Signature size'), isEn() ? `${sizes.sig} bytes = (1 + k(1 + a) + h + d·len)·n = (1 + 30 + 6 + 70)·16` : `${sizes.sig} 字节 = (1 + k(1 + a) + h + d·len)·n = (1 + 30 + 6 + 70)·16`], [tr('对照 FIPS 205', 'Compare FIPS 205'), tr('SLH-DSA-128s 7856 字节，128f 17088 字节', 'SLH-DSA-128s 7856 bytes, 128f 17088 bytes')]])
+        + verdict(out.ok && !forged, tr('最后一层算出的根等于 PK.root，签名通过；消息末尾加一个字符后验证失败', 'The top root equals PK.root and the signature verifies; with one character appended to the message it fails'), tr('验证结果不对', 'Verification misbehaved'));
     }},
   {id: 'bsgs', guide: 'bsgs',
     title: () => tr('小步大步法', 'Baby-Step Giant-Step'),

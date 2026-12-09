@@ -59,6 +59,51 @@ test('HKDF 符合 RFC 5869，PBKDF2 符合 RFC 7914，并与 Node 的实现一�
   for (const c of [2, 17, 1000]) assert.equal(lab.hex(lab.pbkdf2('password', 'NaCl', c, 40)), crypto.pbkdf2Sync('password', 'NaCl', c, 40, 'sha256').toString('hex'));
 });
 
+test('SHA-3 与 SHAKE 和 Node 的实现一致，ρ 的偏移量符合 FIPS 202 表 2', () => {
+  for (const n of [0, 1, 3, 71, 72, 135, 136, 137, 167, 168, 169, 1000]) {
+    const m = new Uint8Array(crypto.randomBytes(n));
+    for (const bits of [224, 256, 384, 512]) assert.equal(lab.hex(lab.sha3(m, bits)), crypto.createHash(`sha3-${bits}`).update(m).digest('hex'));
+    for (const length of [1, 32, 168, 169, 500]) {
+      assert.equal(lab.hex(lab.shake128(m, length)), crypto.createHash('shake128', {outputLength: length}).update(m).digest('hex'));
+      assert.equal(lab.hex(lab.shake256(m, length)), crypto.createHash('shake256', {outputLength: length}).update(m).digest('hex'));
+    }
+  }
+  assert.equal(lab.hex(lab.sha3('abc', 256)), '3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532');
+  const table = [[0, 1, 190, 28, 91], [36, 300, 6, 55, 276], [3, 10, 171, 153, 231], [105, 45, 15, 21, 136], [210, 66, 253, 120, 78]];
+  assert.deepEqual(lab.KECCAK_ROT, table.flatMap(row => row.map(v => v % 64)));
+  const s = lab.sponge('abc', 512, 0x06);                  // the digest is the start of the rate part of the absorbed state
+  assert.equal(lab.hex(lab.stateBytes(s.absorbed).slice(0, 32)), lab.hex(lab.sha3('abc', 256)));
+});
+
+test('小参数 ML-DSA 与 Python 给出同一组字节，改动的消息与签名都被拒绝', () => {
+  const {pk, sk} = lab.mldsaKeygen(Uint8Array.from({length: 32}, (_, i) => i));
+  const out = lab.mldsaSign(sk, 'abc');
+  assert.equal(lab.hex(pk.slice(0, 8)), 'b6065bc09ee06411');                     // the same values as tests/test_cryptolab.py
+  assert.equal(lab.hex(out.sig.slice(0, 8)), '626e665f2ea2a835');
+  assert.equal(out.attempts.length, 14);
+  assert.deepEqual([pk.length, out.sig.length], [lab.mldsaSizes(lab.MLDSA_TOY).pk, lab.mldsaSizes(lab.MLDSA_TOY).sig]);
+  assert.ok(lab.mldsaVerify(pk, 'abc', out.sig).ok);
+  assert.ok(!lab.mldsaVerify(pk, 'abd', out.sig).ok);
+  for (let i = 0; i < out.sig.length; i++) { const bad = Uint8Array.from(out.sig); bad[i] ^= 1; assert.ok(!lab.mldsaVerify(pk, 'abc', bad).ok, i); }
+  const p = lab.MLDSA_TOY, bound = p.gamma1 - p.tau * p.eta;
+  assert.ok(out.z.flat().every(c => Math.abs(c) < bound));
+  for (const t of out.attempts.slice(0, -1)) assert.ok(t.z >= bound || t.r0 >= p.gamma2 - p.tau * p.eta || t.hints > p.omega);
+});
+
+test('小参数 SLH-DSA 与 Python 给出同一组字节，改动的消息与签名都被拒绝', () => {
+  const {pk, sk} = lab.slhKeygen(Uint8Array.from({length: 48}, (_, i) => i));
+  const sig = lab.slhSign(sk, 'abc');
+  assert.equal(lab.hex(pk), '202122232425262728292a2b2c2d2e2f4cb2002ea06acbe0064c058bc8c76dd4');   // as in tests/test_cryptolab.py
+  assert.equal(lab.hex(sig.slice(0, 16)), '39692ba3ad14cb15520ce8e396d4a1e0');
+  assert.equal(sig.length, lab.slhSizes(lab.SLH_TOY).sig);
+  const v = lab.slhVerify(pk, 'abc', sig);
+  assert.ok(v.ok); assert.deepEqual([v.indices, v.tree, v.leaf], [[6, 12, 5, 1, 8, 4], 3, 5]);
+  assert.equal(lab.hex(v.layers.at(-1).root), lab.hex(pk.slice(16)));
+  assert.ok(!lab.slhVerify(pk, 'abd', sig).ok);
+  for (let i = 0; i < sig.length; i += 5) { const bad = Uint8Array.from(sig); bad[i] ^= 1; assert.ok(!lab.slhVerify(pk, 'abc', bad).ok, i); }
+  assert.deepEqual(lab.slhSizes({n: 16, h: 63, d: 7, a: 12, k: 14, lgw: 4}), {len: 35, pk: 32, sig: 7856, m: 30});     // SLH-DSA-128s, FIPS 205 Table 2
+});
+
 test('RSA、离散对数、椭圆曲线、ECDSA、LWE 与生日碰撞', () => {
   const key = lab.rsaKey(61n, 53n, 17n);
   assert.equal(key.d, 413n); assert.equal(lab.powmod(65n, 17n, 3233n), 2790n); assert.equal(lab.powmod(2790n, 413n, 3233n), 65n);

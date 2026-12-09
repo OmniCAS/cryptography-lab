@@ -123,7 +123,7 @@ for (const targetLang of ['zh', 'en']) {
     assert.ok(qdoc.querySelector('[data-figure="quantum-security-matrix"] svg'), 'quantum-security-matrix figure renders');
   }));
 
-  test(`[${targetLang}] 在线实验：全部 16 项默认输入无报错`, () => withLocale(targetLang, ({data}) => {
+  test(`[${targetLang}] 在线实验：全部 19 项默认输入无报错`, () => withLocale(targetLang, ({data}) => {
     for (const method of METHODS) {
       const doc = dom(labHTML(data, new URLSearchParams({method: method.id})));
       bindLab(doc, new URLSearchParams(), () => {});
@@ -194,7 +194,7 @@ for (const targetLang of ['zh', 'en']) {
     assert.deepEqual([...doc.querySelectorAll('.guide-chapter-main .book-num')].map(node => node.textContent), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
     const named = new Set([...doc.querySelectorAll('.guide-chapter-pages a')].map(a => a.getAttribute('href')));
     for (const entry of site.entries) assert.ok(named.has(entry.href), `no chapter names ${entry.href}`);
-    assert.ok(doc.querySelectorAll('.guide-gaps i').length >= 8, 'the gaps of the knowledge base are listed');
+    assert.ok(doc.querySelectorAll('.guide-gaps i').length >= 5, 'the gaps of the knowledge base are listed');
     // The left column is the contents of the book, not the knowledge map.
     assert.deepEqual([...doc.querySelectorAll('.book-left li a')].map(a => a.getAttribute('href')), site.book.chapters.map(chapter => chapter.href));
     assert.equal(doc.querySelector('.book-left a.current').getAttribute('href'), '#/book');
