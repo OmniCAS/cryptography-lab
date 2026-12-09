@@ -36,7 +36,7 @@ Inside this model, a protocol like TLS 1.3 (SSH, IPsec and WireGuard share its s
 
 The skeleton has two exceptions:
 
-- **0-RTT data can be replayed.** TLS 1.3 lets a resuming client send data in its very first message, encrypted under keys left from an earlier connection, before the new connection's own randomness has played any part. An adversary can replay that data verbatim onto another connection, and the protocol itself does not stop such cross-connection replay. Servers therefore accept 0-RTT only for idempotent requests (reads, queries) or keep their own record of tickets already used.
+- **0-RTT data can be replayed.** TLS 1.3 lets a resuming client send data in its very first message, encrypted under keys left from an earlier connection, before the server has contributed any fresh randomness to the new connection. An adversary can replay that data verbatim onto another connection, and the protocol itself does not stop such cross-connection replay. Servers therefore accept 0-RTT only for idempotent requests (reads, queries) or keep their own record of tickets already used.
 - **Usually only the server is authenticated.** TLS on the web normally does not authenticate the client. Who the user is gets settled after the connection is up, by passwords, cookies or tokens, which lie outside the protocol skeleton; see [Network Attacks Compared](#/read/network-attacks?section=s-session-hijacking-tokens-after-tls).
 
 ## Who Protects Each Layer

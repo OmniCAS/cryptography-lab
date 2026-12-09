@@ -13,7 +13,7 @@ Introductory network-security lists usually name thirty or so common attacks, or
 | In-protocol downgrade | Forcing both sides onto a weak algorithm, then breaking that | The transcript is signed and enters key derivation |
 | ARP spoofing, rogue hotspots, ICMP redirects | Putting the adversary in the man-in-the-middle position | The position itself is not prevented, but from it the adversary can neither read nor alter TLS traffic; on the link, MACsec and WPA3 also help |
 
-This site has two instances of in-protocol downgrade: Logjam in [the cryptographic landscape](#/read/public-key-landscape?section=s-logjam) and FREAK in [RSA and Factoring](#/read/rsa-and-factoring). Both exploit the weak "export-grade" parameters that older protocol versions still supported: the adversary first steers the negotiation to the weak parameters, then computes the weak key before the handshake ends and forges a handshake ending that passes the check. TLS 1.3 removed those weak options and signs the whole transcript.
+This site has two instances of in-protocol downgrade: Logjam in [the cryptographic landscape](#/read/public-key-landscape?section=s-logjam) and FREAK in [RSA and Factoring](#/read/rsa-and-factoring). Both exploit the weak "export-grade" parameters that older protocol versions still supported: the adversary first steers the negotiation to the weak parameters, then, helped by precomputation or by a weak key the server keeps reusing, recovers the session key before the handshake ends and forges a handshake ending that passes the check (FREAK also relied on a state-machine bug in client implementations). TLS 1.3 removed those weak options and signs the whole transcript.
 
 ## Class Two: Needs Deployment, or Only Limits the Damage
 
