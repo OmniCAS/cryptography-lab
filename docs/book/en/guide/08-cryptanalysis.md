@@ -36,6 +36,24 @@ NIST SP 800-57 converts each class of system, by its best known attack, to a com
 
 The RSA sizes grow quickly because of the subexponential attack: going from 128-bit to 256-bit security makes the modulus five times longer, while an elliptic curve only doubles.
 
+## Structure is risk: which designs get broken
+
+“Structure is dangerous” is a cryptographers' rule of thumb; note 90 of the crypto-notes released in December 2026 counts it. It sorts designs by the instance an attacker faces:
+
+- **Generic**: an ordinary instance of a general problem, such as solving random equations, decoding a random code, or LWE (ring-LWE counts here too).
+- **Special**: the instance disguises an easy problem (as Rainbow disguises an easily solved system as random equations), comes with extra information about the secret, or belongs to a problem invented for the scheme.
+
+A contrasting pair: in NIST's 2017 call, the public keys of both Rainbow and MQDSS are systems of quadratic equations. MQDSS uses random equations; Rainbow's look random but hide an easily solved system. In 2022 Rainbow's disguise was removed in a weekend on a laptop, and random equations were unaffected.
+
+| Sample | Special designs broken | Generic designs broken |
+|---|---|---|
+| First-round entries of three competitions, 125 in all (NIST 2017, NIST 2023 additional signatures, Korea 2022) | 37 of 65, 57% (15 more weakened) | 4 of 60, 7% (8 more weakened) |
+| 478 schemes and assumptions proposed on ePrint, 2005–2025 | 70 of 292, 24% | 12 of 186, 6% |
+
+“Broken” means a polynomial-time attack or one practical for some parameter set; “weakened” means a loss of 30 bits or more, or a quasi-polynomial attack. The count is the note's own, drawn from a public collection of attacks, with the sorting left to two language models. The note lists the limits itself: the models recognized most schemes and knew their fate, so hindsight plays a part, and after human correction the rates become 45% against 10%; more than half of the generic designs use lattices, so their good record is mostly the record of a few lattice problems, which would fall together; and generic does not mean safe, as 20 of the 60 had trouble once weakenings and protocol flaws are counted. The advice: use ordinary instances of well-studied problems, and still leave a margin and prove the protocol.
+
+**Would we see a break coming?** AES has an early warning in its rounds: a new attack usually works on reduced versions first. Public-key schemes have no rounds, and note 91 proposes the number of errors as a stand-in. For decoding random codes it proves that any future attack with two plain properties (its luck lies only in where the errors are, and removing an error never hurts it) that is strong at the real size must also be strong on smaller instances with fewer errors, so one can raise an alarm by running the attack's program on small instances, without analysing how it works. The scope is narrow: it covers only such monotone attacks, not dual, algebraic or quantum ones, and the alarm may come late. This too is the notes' own, unreviewed claim.
+
 ## Attacking the implementation, not the problem
 
 Side channels, fault injection, repeated nonces, weak randomness and distinguishable error messages all attack the implementation and its use. These attacks do not change the table above, but they are the main source of real incidents; for examples see [Protocols: One TLS 1.3 Connection](#/book/protocols) and the "Attacks" section of each algorithm page.
@@ -66,3 +84,4 @@ Time and storage are both $\sqrt{q}$; Pollard ρ uses the same time and almost n
 - J. M. Pollard, Monte Carlo methods for index computation (mod p), Mathematics of Computation 32, 1978.
 - C.-P. Schnorr, M. Euchner, Lattice basis reduction: improved practical algorithms and solving subset sum problems, Mathematical Programming 66, 1994.
 - E. Biham, A. Shamir, Differential cryptanalysis of DES-like cryptosystems, Journal of Cryptology 4, 1991; M. Matsui, Linear cryptanalysis method for DES cipher, EUROCRYPT 1993.
+- Anthropic, crypto-notes, 22 December 2026: [note 90, which public-key designs get broken](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000090-broken-pke-designs) ([outcome and source of every design](https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000090-broken-pke-designs/code/designs.csv)), [note 91, early warning of attacks](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000091-monotone-attacks-early-warning).

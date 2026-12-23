@@ -260,6 +260,10 @@ for (const targetLang of ['zh', 'en']) {
     const owf = chapterHTML(site, data, 'assumptions', new URLSearchParams()), first = draw(owf.chapter, owf.html, {book: true}); renderFigures(first, data);
     assert.equal(first.querySelectorAll('[data-figure="owf-implications"] .dg-box').length, 7);
     assert.ok(first.querySelector('[data-figure="owf-implications"] .dg-dash'), 'the missing black-box construction is drawn dashed');
+    // The assumption map: two worlds, one established route, three claims of crypto-notes drawn dashed.
+    assert.equal(first.querySelectorAll('[data-figure="assumption-map"] .dg-box').length, 6);
+    assert.equal(first.querySelectorAll('[data-figure="assumption-map"] .dg-arrow').length, 1);
+    assert.equal(first.querySelectorAll('[data-figure="assumption-map"] line.dg-dash[marker-end]').length, 3);
     const tls = chapterHTML(site, data, 'protocols', new URLSearchParams()), second = draw(tls.chapter, tls.html, {book: true}); renderFigures(second, data);
     assert.equal(second.querySelectorAll('[data-figure="tls13-handshake"] .dg-arrow').length, 5);
     assert.equal(second.querySelectorAll('[data-figure="tls13-handshake"] .dg-life').length, 2);

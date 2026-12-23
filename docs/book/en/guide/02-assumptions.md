@@ -11,6 +11,30 @@ From any one-way function one can construct pseudorandom generators and pseudora
 
 Key exchange and public-key encryption are not on the list. Impagliazzo and Rudich (1989) proved that there is no key-exchange construction that uses a one-way function only as a black box. Public-key cryptography needs hard problems with extra algebraic structure, which is why it is always tied to specific number-theoretic or lattice problems.
 
+## What public-key encryption needs: a map of assumptions
+
+Put the result above as a question: what is the least we must assume to get public-key encryption? In the “five worlds” of complexity theory, the world with one-way functions but no public keys is called Minicrypt, and the world where public keys exist is Cryptomania. All we know is that a black-box barrier separates them: using a one-way function only as a box to call cannot give key exchange (the Impagliazzo–Rudich theorem).
+
+```figure assumption-map
+```
+
+Every public key in use crosses this barrier through a problem with algebraic structure, and the structure supplies one of two keys:
+
+- **a trapdoor**: whoever knows a secret can solve it, like $p, q$ in RSA or a short vector in LWE;
+- **commuting secrets**: $(g^{a})^{b} = (g^{b})^{a}$, which is all of Diffie–Hellman.
+
+The price is that the structure also gives the attacker a handle. Shor's algorithm attacks periods in abelian groups, and lattice reduction attacks the geometry of lattices. Block-cipher designers aim for the opposite: as little structure as possible.
+
+The crypto-notes released in December 2026 include 76 notes on this question, claiming that public keys need neither a trapdoor nor commuting secrets. Their proofs work with the inside of the function, so the black-box barrier does not apply. The table lists three representative claims. They are the notes' own conclusions and have not been peer reviewed; the grade is ours. Grade C marks a conditional result, “if this problem is hard, then …”: the reasoning is checked in Lean, and whether the premise holds is open.
+
+| Starting problem | The notes' claim | Size | Grade |
+|---|---|---|---|
+| Goldreich's function: each output bit is $s_i+s_j+s_k+s_l s_m \bmod 2$ on five positions of a secret string; no trapdoor | If it is hard for circuits to invert, public-key encryption exists; if subexponentially hard, indistinguishability obfuscation exists too | Keys of $λ^{C}$ bits with $C$ above $2^{2^{2^{2^{42000}}}}$; it answers a question of principle | C |
+| Code equivalence of random linear codes: two codes differ by a permutation and scaling of columns, and permutations do not commute | If it is hard, two parties can agree on a key in public over many rounds; Diffie–Hellman is the special case that finishes in one step | Polynomial time, but nowhere near a usable size | C |
+| Decoding a random binary code, plus an ideal hash | ShannonKEM: no ring, no hidden good code, and a proof tight enough to apply at real parameters | Public key plus ciphertext about 1.3 MB, about 800 times ML-KEM | C |
+
+Two things to keep apart when reading the table. First, these results answer what is needed in principle, not what to use today: the first two cannot be run at their sizes, and the third runs but is nearly three orders of magnitude larger. Second, they move the premise of public keys onto plainer problems, but those problems have been attacked far less, and nobody has yet systematically tested how hard they are at concrete sizes.
+
 ## One-way functions and P ≠ NP
 
 The existence of one-way functions implies P ≠ NP; the converse is unknown. Cryptography needs **average-case** hardness: almost every randomly generated instance is hard. P ≠ NP only says that the worst instances are hard. So even a proof of P ≠ NP would not prove any cryptosystem secure.
@@ -60,3 +84,4 @@ One-wayness itself can be counted. `python3 -m cryptolab.demos.one_way` compares
 - J. Rompel, One-way functions are necessary and sufficient for secure signatures, STOC 1990.
 - O. Regev, On lattices, learning with errors, random linear codes, and cryptography, STOC 2005.
 - R. Impagliazzo, A personal view of average-case complexity, Structure in Complexity Theory 1995.
+- Anthropic, [crypto-notes](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9), 22 December 2026: [What public-key encryption needs (index)](https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000017-index-of-encryption-and-complexity-notes/encryption.md), [note 18, Goldreich's function](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000018-pke-from-three-xors), [note 19, code equivalence](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000019-walking-out-of-minicrypt), [note 21, ShannonKEM](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000021-shannonkem-from-random-codes).

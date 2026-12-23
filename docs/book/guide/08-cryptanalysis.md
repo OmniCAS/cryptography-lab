@@ -36,6 +36,24 @@ NIST SP 800-57 把各类体制按最好的已知攻击折算到同一把尺子�
 
 RSA 的位数增长得快，是因为亚指数攻击；从 128 位到 256 位安全，模数要长五倍，椭圆曲线只要长一倍。
 
+## 结构就是风险：哪些设计被攻破
+
+“结构危险”是密码学家的经验法则，2026 年 12 月公开的 crypto-notes 第 90 篇把它数了出来。它把设计分成两类，看攻击者面对的是什么实例：
+
+- **普通实例**：一个通用难题的普通实例，比如解随机方程组、随机码译码、LWE（带环的 LWE 也算在这一类）。
+- **特殊实例**：实例里藏着一个容易的问题（如 Rainbow 把好解的方程组伪装成随机的），或者附带了关于秘密的额外信息，或者问题是为这个方案新发明的。
+
+一个对照的例子：NIST 2017 年征集里，Rainbow 和 MQDSS 的公钥都是一组二次方程。MQDSS 用随机方程；Rainbow 的方程看着随机，其实藏着一个好解的系统。2022 年 Rainbow 的伪装在一台笔记本上一个周末被拆掉，随机方程不受影响。
+
+| 样本 | 特殊实例被攻破 | 普通实例被攻破 |
+|---|---|---|
+| 三次竞赛的首轮提交，共 125 个（NIST 2017、NIST 2023 附加签名、韩国 2022） | 65 个中 37 个，57%（另有 15 个被削弱） | 60 个中 4 个，7%（另有 8 个被削弱） |
+| ePrint 上 2005–2025 年提出的 478 个方案与假设 | 292 个中 70 个，24% | 186 个中 12 个，6% |
+
+“攻破”指有多项式时间攻击，或对某组参数实际可行；“削弱”指损失 30 位以上安全或出现拟多项式攻击。这是笔记自己的统计，依据一份公开的攻击汇编，分类交给两个语言模型。笔记自己列出了局限：模型认得大多数方案并知道结局，有事后之见，改由人纠正后比例变为 45% 对 10%；普通实例中一半以上用格，它们的好成绩主要是少数几个格问题的成绩，一个问题倒下会一起倒下；普通实例也不等于安全，算上被削弱和协议层的缺陷，60 个里有 20 个出过问题。结论是：用研究充分的问题的普通实例，同时留余量、证明协议。
+
+**攻击会不会突然出现？** AES 有“先破几轮、再破全部”的预警：新攻击通常先在减轮版本上见效。公钥没有轮数，第 91 篇提出用错误数量充当轮数。对随机码译码，它证明：任何满足两条朴素性质（成功的运气只在错误的位置上；去掉一个错误不会让它变差）的未来攻击，若在真实规模上强，在错误更少的小实例上必然也强，于是可以在小实例上运行攻击程序来报警，而不必分析它怎样工作。适用面很窄：只覆盖这类“单调”攻击，不覆盖对偶、代数和量子攻击，报警也可能来得晚。这同样是笔记自己的主张，未经评审。
+
 ## 攻击实现而不是难题
 
 侧信道、故障注入、重复的 nonce、弱随机数、可区分的出错信息，攻击的都是实现与用法。这类攻击不改变上表，却是实际事故的主要来源；例子见[协议](#/book/protocols)一章与各算法页的“攻击”一节。
@@ -66,3 +84,4 @@ RSA 的位数增长得快，是因为亚指数攻击；从 128 位到 256 位安
 - J. M. Pollard, Monte Carlo methods for index computation (mod p), Mathematics of Computation 32, 1978。
 - C.-P. Schnorr, M. Euchner, Lattice basis reduction: improved practical algorithms and solving subset sum problems, Mathematical Programming 66, 1994。
 - E. Biham, A. Shamir, Differential cryptanalysis of DES-like cryptosystems, Journal of Cryptology 4, 1991；M. Matsui, Linear cryptanalysis method for DES cipher, EUROCRYPT 1993。
+- Anthropic, crypto-notes，2026 年 12 月 22 日：[第 90 篇 哪些公钥设计被攻破](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000090-broken-pke-designs)（[逐个设计的结局与来源](https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000090-broken-pke-designs/code/designs.csv)）、[第 91 篇 攻击的预警](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000091-monotone-attacks-early-warning)。

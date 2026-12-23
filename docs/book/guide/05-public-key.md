@@ -27,6 +27,19 @@
 
 参数为什么是这些数，见[密码分析与参数](#/book/cryptanalysis)；格见 [LWE 与 ML-KEM](#/algorithm/lwe) 和[后量子密码与迁移](#/book/post-quantum)。
 
+## 结构的代价：只假设朴素的难题要多大
+
+上表四类难题都带代数结构：交换群，或者带环结构的格。结构让公钥变小，也给攻击者留下抓手；Shor 算法一次打掉前三类，就是因为它们共用交换群的结构。退路是只假设更朴素的问题，代价落在尺寸上。下表分格与码两族，每族里结构越少越往下；KEM 的大小取公钥加密文：
+
+| 方案 | 假设 | 公钥 + 密文 |
+|---|---|---|
+| ML-KEM-512 | 模格上的 LWE（带环结构） | 1568 字节 |
+| FrodoKEM-640 | 不带环结构的普通 LWE | 约 19 KB |
+| HQC-128 | 带环结构的随机码译码 | 约 6.7 KB |
+| ShannonKEM | 普通随机二元码的译码，加理想哈希 | 约 1.3 MB；要求证明在量子攻击下也达到 AES-128 时约 2.9 MB |
+
+最后一行出自 2026 年 12 月公开的 crypto-notes，是笔记自己的主张，未经同行评审（C 档：若译码难则安全）。它说明了一个量级：去掉全部代数结构、让证明真正覆盖实际参数，尺寸约是 ML-KEM 的 800 倍。再往前一步，连“难题”都换成没有陷门的单向函数，就进入[难度假设](#/book/assumptions)里那张假设地图的虚线部分，尺寸大到只能回答原则问题。
+
 ## 公钥只用来建立密钥
 
 公钥运算比对称运算慢几个数量级，能处理的数据也短。所以实际的做法是**混合加密**：用公钥体制（密钥交换，或密钥封装机制 KEM）建立一把对称密钥，再用认证加密处理数据。公钥密码的三种功能是：
@@ -57,3 +70,4 @@
 - N. Koblitz, Elliptic curve cryptosystems, Mathematics of Computation 48, 1987；V. Miller, Use of elliptic curves in cryptography, CRYPTO 1985。
 - K. Moriarty 等, [RFC 8017](https://www.rfc-editor.org/rfc/rfc8017), PKCS #1 v2.2, 2016；A. Langley 等, [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748), Elliptic Curves for Security, 2016。
 - NIST, [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), ML-KEM, 2024。
+- Anthropic, crypto-notes [第 21 篇 ShannonKEM](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000021-shannonkem-from-random-codes)，2026 年 12 月 22 日；[FrodoKEM](https://frodokem.org/)、[HQC](https://pqc-hqc.org/) 规范。

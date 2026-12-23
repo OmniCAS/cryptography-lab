@@ -881,6 +881,27 @@ function owfFigure() {
     tr('实线：由任意单向函数出发的构造（HILL：Håstad、Impagliazzo、Levin、Luby；GGM：Goldreich、Goldwasser、Micali）。公钥密码需要更强的假设，所以总是与具体的数论或格问题绑在一起。', 'Solid arrows: constructions from any one-way function (PRG: Håstad, Impagliazzo, Levin, Luby 1999; PRF: Goldreich, Goldwasser, Micali 1986). Public-key cryptography needs stronger assumptions, which is why it is always tied to a specific number-theoretic or lattice problem.'));
 }
 
+// Hardness chapter: what public-key encryption needs. Solid arrows are established routes; dashed
+// arrows are claims of crypto-notes (December 2026), unreviewed, with our credibility grade.
+function assumptionMapFigure() {
+  const claim = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="dg-dash" marker-end="url(#dg-arr)"/>`;
+  const inner = svgBox(10, 14, 300, 70, tr('Minicrypt：只有单向函数', 'Minicrypt: one-way functions only'), tr('伪随机函数、对称加密、消息认证码、签名', 'PRFs, symmetric encryption, MACs, signatures'), 'dg-ok')
+    + svgBox(410, 14, 300, 70, tr('Cryptomania：公钥存在', 'Cryptomania: public keys exist'), tr('密钥交换、公钥加密、密钥封装', 'key exchange, public-key encryption, KEMs'), 'dg-warn')
+    + `<line x1="310" y1="49" x2="406" y2="49" class="dg-dash"/>` + svgText(360, 42, tr('✗ 黑盒', '✗ black box'), 'dg-no')
+    + svgBox(10, 168, 220, 60, tr('分解、离散对数、LWE', 'Factoring, discrete log, LWE'), tr('陷门或可交换的秘密', 'trapdoor or commuting secrets'), 'dg-accent')
+    + svgArrow(160, 168, 440, 86) + svgText(238, 140, tr('今天的全部公钥', 'every public key in use'), 'dg-lbl', 'end')
+    + svgBox(240, 168, 150, 60, tr('Goldreich 函数', 'Goldreich’s function'), tr('无陷门 · 第 18 篇 · C', 'no trapdoor · note 18 · C'))
+    + claim(330, 168, 520, 86)
+    + svgBox(400, 168, 150, 60, tr('码等价', 'Code equivalence'), tr('不可交换 · 第 19 篇 · C', 'no commuting · note 19 · C'))
+    + claim(480, 168, 580, 86)
+    + svgBox(560, 168, 150, 60, tr('随机码译码', 'Random codes'), tr('加理想哈希 · 第 21 篇 · C', 'plus ideal hash · note 21 · C'))
+    + claim(640, 168, 650, 86)
+    + svgText(710, 248, tr('虚线：笔记自己的主张，未经评审', 'dashed: the notes’ own claims, unreviewed'), 'dg-no', 'end');
+  return diagramFigure(tr('公钥加密需要什么', 'What public-key encryption needs'), 720, 258, inner,
+    tr('实线是已确立的路线：今天在用的公钥都来自带代数结构的难题。虚线是 crypto-notes 的三条主张：从看似只能给出对称密码的问题出发造公钥，结论是“若该问题难则公钥存在”（C 档：推理经 Lean 检查，前提是否成立是开放问题）。',
+       'Solid: the established route; every public key in use comes from a problem with algebraic structure. Dashed: three claims of crypto-notes that build public keys from problems that seem to give only secret-key cryptography; each says “if this problem is hard, public keys exist” (grade C: the reasoning is checked in Lean, whether the premise holds is open).'));
+}
+
 // Chapter 7: the messages of a TLS 1.3 handshake and what each step establishes.
 function handshakeFigure() {
   const client = 190, server = 610, step = (y, text) => svgText(12, y + 4, text, 'dg-lbl', 'start');
@@ -933,7 +954,7 @@ function trustChainsFigure() {
 }
 
 const figures = {'rsa-records': recordsFigure, 'crypto-map': cryptoMapFigure, 'quantum-security-matrix': quantumSecurityFigure,
-  'crypto-architecture': architectureFigure, 'owf-implications': owfFigure, 'tls13-handshake': handshakeFigure,
+  'crypto-architecture': architectureFigure, 'owf-implications': owfFigure, 'assumption-map': assumptionMapFigure, 'tls13-handshake': handshakeFigure,
   'mitm-sources': mitmFigure, 'trust-chains': trustChainsFigure};
 const figureBehaviour = {'crypto-map': bindCryptoMap};
 export const FIGURES = Object.keys(figures);
