@@ -1,6 +1,6 @@
 # How Anthropic Studies Cryptography: From Mathematical Structure to Checkable Algorithms
 
-Reviewed on **2026-12-04**. This page focuses on the original papers’ main theorems, algorithmic chains, parameter conditions and public artifacts. It does not claim an independent proof of every paper, and we have not replayed the complete Lean project. The four lattice papers are pinned to official repository commit `6bb031d7ecd6f25331359cd20e5d4333f389da9b`; the lattice directory was added on November 30.
+Reviewed on **2026-12-04**. This page focuses on the original papers’ main theorems, algorithmic chains, parameter conditions and public artifacts. It does not claim an independent proof of every paper, and we have not replayed the complete Lean project. The four lattice papers are pinned to official repository commit `6bb031d7ecd6f25331359cd20e5d4333f389da9b`; the lattice directory was added on November 30. On December 22 we added the three repositories Anthropic published in December; see [Three December repositories](#/read/anthropic-research-methods?section=s-three-december-repositories-crypto-notes-flashprove-and-rattle).
 
 ## Put Each Result Back in Its Own Problem
 
@@ -12,6 +12,9 @@ Reviewed on **2026-12-04**. This page focuses on the original papers’ main the
 | Lattice paper 4 | A classical reduction giving a stronger worst-case hardness basis for a public-key encryption construction | [Classical reductions from GapSVP](#/read/lattice-paper-4) |
 | July HAWK and reduced-round AES | Extra symmetry in a particular lattice construction; improved fingerprints in a meet-in-the-middle attack, respectively | [Original papers, demonstrations and disclosure](https://www.anthropic.com/research/discovering-cryptographic-weaknesses) |
 | October ECDSA parameter origins | Identification of an old pseudorandom generator and reconstruction of part of the public seed and parameter-generation process | [Official algorithms and reproduction code](https://www.anthropic.com/research/ecdsa-curve-origins) |
+| December crypto-notes | 223 notes: public-key encryption from problems without a trapdoor, such as Goldreich's function and code equivalence, plus post-quantum implementations and complexity results; each with a Lean proof | [What public-key encryption needs](#/read/anthropic-research-methods?section=s-crypto-notes-what-public-key-encryption-needs) |
+| December FlashProve 2 | A zero-knowledge proof that a reply is close to model weights committed in advance, with the weights kept secret | [Proving a reply came from a committed model](#/read/anthropic-research-methods?section=s-flashprove-proving-a-reply-came-from-a-committed-model) |
+| December rattle | A Rust-like language with proofs, carried down to x86 machine code | [Proofs down to machine code](#/read/anthropic-research-methods?section=s-rattle-proofs-down-to-machine-code) |
 
 A reduction is an algorithm too. Papers 2–4 construct procedures of the form “given this solver or adversary, call it to solve that problem.” They should not be described as having no algorithms. Nor should the reduction arrow be reversed into a claim that a standalone cryptanalytic program, independent of the hard oracle, has been found.
 
@@ -81,6 +84,42 @@ The security implication runs in this direction: an adversary breaking the encry
 
 We read and pinned source artifacts and checked selected mathematical relations and original conditions. We did not run the full Lean build or a quantum attack. The foundational-axiom claims reported by the authors remain separate from checks actually performed here.
 
+## Three December Repositories: crypto-notes, FlashProve and rattle
+
+Between December 17 and 22, Anthropic published three more repositories. All three come with Lean proofs, and all three are marked as research releases that take no outside contributions. This section is based on the versions pulled on December 22. We read the repositories' documentation and the front pages of the notes; we did not build any of the Lean projects.
+
+| Repository | Date and version | What it does |
+|---|---|---|
+| crypto-notes | December 22, commit `a9d52cd` | 223 notes on cryptography and complexity, each signed by Claude, each with a paper and a Lean proof |
+| FlashProve 2 | December 18, version 0.20.0 | Attaches a zero-knowledge proof to each reply of a large model, showing it is close to weights committed in advance |
+| rattle | December 17, commit `3237c14` | A Rust-like language with proofs that reach x86 machine code |
+
+The July repository cryptography-research-demo holds the demonstration code for the HAWK, reduced-round AES and LEA attacks; see [How the algorithms were found](#/read/ai-cryptanalysis-discovery).
+
+### crypto-notes: What Public-Key Encryption Needs
+
+**Contents.** The first 16 notes are applied cryptography: threshold ML-DSA; fast implementations of ML-KEM, ML-DSA, FrodoKEM, P-384 and P-521; designs for a post-quantum OPRF, VRF and Zcash. Their proofs reach C, assembly and machine code. Note 17 indexes the other 204 in three groups: what public-key encryption needs (76 notes), proofs about the standard tools of cryptography (45), and what is hard to compute and what is not (83). The repository's front page calls them rough notes and working ideas.
+
+**The main line.** RSA rests on a trapdoor and Diffie–Hellman on secrets that commute; both need a hard problem with algebraic structure. Impagliazzo and Rudich proved that a one-way function used only as a black box cannot give key exchange (see [One-way functions](#/read/one-way-functions)). The proofs in these notes use the inside of the function. The lead note starts from Goldreich's function: take an $n$-bit secret $s$, pick five random positions, publish $s_i+s_j+s_k+s_l s_m \bmod 2$, and repeat about $n^{1.1}$ times. The note claims that if this function is hard for circuits to invert, public-key encryption exists, and if it is subexponentially hard, indistinguishability obfuscation exists too. The paper runs to about two hundred pages, and the note says the Lean proof covers all of it. Other notes start from code equivalence, LPN or LWE. One assumes nothing at all and builds fine-grained public-key encryption that takes slightly more gates to break than to use.
+
+**Size.** These constructions answer what is needed in principle. In the Goldreich-function note a key has $λ^C$ bits, with a constant $C$ greater than $2^{2^{2^{2^{42000}}}}$, a tower of four 2s topped by 42000. In the note without assumptions, the gap grows so slowly that it protects no data. The schemes that actually run are of the ShannonKEM kind, which assumes only an ideal hash and the hardness of decoding a random binary code; a public key plus a ciphertext is 1.3 MB, about 800 times the figure for ML-KEM.
+
+**Other results.** The third group contains claimed proofs of several well-known open problems, for example that some problem in P needs more than $n(\log n)^c$ gates (with $c$ below $10^{-14}$), the Aaronson–Ambainis conjecture, and the undecidability of recognizing the four-sphere. Note 182 factors polynomials over finite fields deterministically in time $n^{O(\log\log n)}(\log q)^{O(1)}$ under the generalized Riemann hypothesis. It factors polynomials. No note in the repository gives a new algorithm for integer factorization or discrete logarithms.
+
+**How to read them.** The README in each note's `lean` folder states the coverage. To judge a result, read that note's `Definitions`, `Statements` and the modules listed in `project.json`, usually tens to hundreds of lines; `Sanity` files test those definitions. The theory notes say they use only Lean's three standard axioms, with hardness assumptions written as hypotheses of the theorems. We ran a text scan over all of the roughly 139,000 Lean files: the theory notes contain no `sorry`, no axiom of their own and no `native_decide`. The scan shows only that the source has no obvious gap. Whether a statement says what the paper means still needs a human reader. The repository makes no statement about peer review.
+
+### FlashProve: Proving a Reply Came from a Committed Model
+
+The provider first publishes two commitments that fix the model weights and the safeguards. Each reply then carries a proof of its score: how far the reply's tokens lie from the model's own choices. The proof uses the sumcheck protocol and the Fiat–Shamir transform and reveals nothing about the weights. Checking it needs no GPU and takes seconds at a command line. The repository says Lean proves the verifier sound in the random oracle model.
+
+The documentation is explicit about the scope. What is proved is the score, for a rounded form of the model. What a score means is only measured: good scores on 30 or more replies count as evidence that they come from a nearby model. The proof does not name the model; someone trusted who has seen the commitment has to vouch for the weights. The example model is Llama 4 Maverick, running on eight H100s.
+
+### rattle: Proofs Down to Machine Code
+
+Functions in rattle carry `requires` and `ensures` contracts. The compiler turns the contracts into proof obligations on its intermediate representation, and verified backends then produce an x86 Linux executable; the step from source to the intermediate representation is still trusted. Contracts and proofs are written in AnTT, the type theory that ships with it. A formal model of x86 and Linux that comes with it can boot Linux. The demonstrations include a verified zlib and a ray tracer. AnTT also holds a translation of nearly all of Mathlib and of a Lean proof of the generalized Riemann hypothesis, which the documentation notes has not yet been peer-reviewed.
+
+The repository has no cryptographic examples of its own. It belongs to the same line as the crypto-notes work that carries the security proof of ML-DSA down to machine code: proofs that reach the bytes that run. The proofs stop at the model of x86 and Linux, whose match with real machines is tested, not proved.
+
 ## Research Methods Worth Adapting
 
 These works suggest a useful workflow: read prior work, define a computable object, test small instances, reject counterexamples, construct the full algorithm, and check both proofs and costs. This is a recommendation drawn from public material, not a reconstruction of undisclosed internal search traces. Automation differs between projects; the results should not all be attributed to one publicly released system.
@@ -95,3 +134,8 @@ For the mathematical chain behind quantum factoring, see the integer-factorizati
 - [Paper 2](https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices/papers/02-search-svp-to-sis-and-lwe.pdf): Overview, §§1.3, 6, 18–22; second moments, smoothing filtrations, stretching and quantum reductions.
 - [Paper 3](https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices/papers/03-converse-of-the-dual-attack.pdf): Overview, Theorem A, §§7–11 and 14–20; distinguishing circuits, gradients and converse reductions.
 - [Paper 4](https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices/papers/04-pke-from-gapsvp-classical.pdf): Theorems 1.2–1.3, Corollary 1.4, §1.2 and §§6–8; the trade-offs in dimension, noise and running time.
+- Anthropic, [crypto-notes](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9), December 22, 2026; [index note 17](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000017-index-of-encryption-and-complexity-notes), [the Goldreich-function note](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000018-pke-from-three-xors).
+- Anthropic, [FlashProve 2](https://github.com/anthropics/FlashProve/tree/c0b901329435f3060a9b98720529ef1d5575ae69), version 0.20.0, December 18, 2026.
+- Anthropic, [rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56), December 17, 2026.
+- R. Impagliazzo, S. Rudich, Limits on the Provable Consequences of One-Way Permutations, STOC 1989.
+- O. Goldreich, Candidate One-Way Functions Based on Expander Graphs, ECCC TR00-090, 2000.

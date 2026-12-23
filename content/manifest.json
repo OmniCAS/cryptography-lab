@@ -79,7 +79,7 @@
       "id": "anthropic-research-methods",
       "title": "Anthropic怎样做密码学研究：从数学结构到可检查算法",
       "short": "Anthropic：数学与研究方法",
-      "summary": "四篇格论文的数学链路、归约方向、高斯几何、公开程序与工程攻击的区别，以及对整数分解研究的启发。",
+      "summary": "四篇格论文的数学链路、归约方向、高斯几何、公开程序与工程攻击的区别，对整数分解研究的启发，以及 12 月公开的 crypto-notes、FlashProve 与 rattle。",
       "path": "docs/book/anthropic-research-methods.md",
       "reviewedAt": "2026-12-04"
     },

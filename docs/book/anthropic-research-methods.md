@@ -1,6 +1,6 @@
 # Anthropic 怎样做密码学研究：从数学结构到可检查算法
 
-本页核查于 **2026-12-04**。重点读原论文的主定理、算法链、适用参数及公开材料；不声称独立证明了全部论文，也未重放完整 Lean 工程。四篇格论文固定在官方仓库提交 `6bb031d7ecd6f25331359cd20e5d4333f389da9b`，其中格目录于 11 月 30 日加入。
+本页核查于 **2026-12-04**。重点读原论文的主定理、算法链、适用参数及公开材料；不声称独立证明了全部论文，也未重放完整 Lean 工程。四篇格论文固定在官方仓库提交 `6bb031d7ecd6f25331359cd20e5d4333f389da9b`，其中格目录于 11 月 30 日加入。12 月 22 日补入 Anthropic 12 月公开的三个仓库，见[12 月的三个仓库](#/read/anthropic-research-methods?section=s-12-月的三个仓库-crypto-notes-flashprove-与-rattle)。
 
 ## 先把几类成果放回各自的问题
 
@@ -12,6 +12,9 @@
 | 格论文四 | 用经典归约为一种公钥加密给出更强的最坏情形困难性依据 | [经典 GapSVP 归约](#/read/lattice-paper-4) |
 | 7 月 HAWK 与减轮 AES | 前者利用特定格的额外对称性；后者改进中间相遇攻击中的指纹 | [原论文、演示与披露](https://www.anthropic.com/research/discovering-cryptographic-weaknesses) |
 | 10 月 ECDSA 参数来源 | 识别旧伪随机生成器，复原部分公开种子和参数的生成过程 | [官方算法与复现代码](https://www.anthropic.com/research/ecdsa-curve-origins) |
+| 12 月 crypto-notes | 223 篇笔记：从 Goldreich 函数、码等价等没有陷门的问题构造公钥加密，另有后量子实现与复杂性结果；各附 Lean 证明 | [公钥加密需要什么](#/read/anthropic-research-methods?section=s-crypto-notes-公钥加密需要什么) |
+| 12 月 FlashProve 2 | 用零知识证明表明一条回复接近事先承诺的模型权重，权重保密 | [证明回复出自承诺的模型](#/read/anthropic-research-methods?section=s-flashprove-证明回复出自承诺的模型) |
+| 12 月 rattle | 可写证明的类 Rust 语言，把程序的证明推到 x86 机器码 | [证明落到机器码](#/read/anthropic-research-methods?section=s-rattle-证明落到机器码) |
 
 归约也是算法。论文二到四构造的是“若有某个求解器或攻击者，怎样调用它解决另一个问题”的算法，不能说它们没有算法；也不能把安全性归约的箭头读反，误称已经找到了一个不依赖困难预言的破密程序。
 
@@ -81,6 +84,42 @@ $$α≈(√n/γ)^k， γ≈√n·α^{-1/k}.$$
 
 本轮读取并固定源码，核对若干数学关系和原文条件，但未运行完整 Lean 构建或量子攻击。官方报告证明依赖的基础公理与本轮实际检查结果分开记。
 
+## 12 月的三个仓库：crypto-notes、FlashProve 与 rattle
+
+12 月 17 日到 22 日，Anthropic 又公开了三个仓库。三者都附 Lean 证明，都注明是研究性质，不接受外部贡献。本节依据 12 月 22 日拉取的版本，读了各仓库的说明和笔记首页，没有编译其中的 Lean 工程。
+
+| 仓库 | 公开日期与版本 | 做什么 |
+|---|---|---|
+| crypto-notes | 12 月 22 日，提交 `a9d52cd` | 223 篇署名 Claude 的密码学与复杂性笔记，每篇附论文和 Lean 证明 |
+| FlashProve 2 | 12 月 18 日，0.20.0 版 | 给大模型的每条回复附一个零知识证明，表明它接近事先承诺的权重 |
+| rattle | 12 月 17 日，提交 `3237c14` | 可写证明的类 Rust 语言，证明一直落到 x86 机器码 |
+
+7 月的 cryptography-research-demo 是 HAWK、减轮 AES 与 LEA 攻击的演示代码，见[算法怎样被发现](#/read/ai-cryptanalysis-discovery)。
+
+### crypto-notes：公钥加密需要什么
+
+**组成。** 前 16 篇是应用密码学：门限 ML-DSA；ML-KEM、ML-DSA、FrodoKEM、P-384/P-521 的快速实现；后量子 OPRF、VRF 与 Zcash 的设计。这些笔记的证明一直落到 C、汇编和机器码。第 17 篇是其余 204 篇的索引，分三组：公钥加密需要什么（76 篇），密码学标准工具的证明（45 篇），什么难算、什么不难（83 篇）。仓库首页把这些称为粗糙的笔记和工作想法。
+
+**主线。** RSA 靠陷门，Diffie–Hellman 靠可交换的秘密，两者都要求难题带代数结构。Impagliazzo 与 Rudich 证明，只把单向函数当黑盒，造不出密钥交换（见[单向函数](#/read/one-way-functions)）。这组笔记的证明直接用到函数的内部结构。领头的一篇用的是 Goldreich 函数：取 $n$ 位秘密串 $s$，每次随机选五个位置，公开 $s_i+s_j+s_k+s_l s_m \bmod 2$，共约 $n^{1.1}$ 次。笔记称，只要这个函数对电路难求逆，公钥加密就存在；若它次指数难，不可区分混淆也存在。论文约两百页，笔记称 Lean 证明覆盖全文。其他各篇从码等价、LPN、LWE 等问题出发。还有一篇不用任何假设，构造出破解比使用多花一点门数的细粒度公钥加密。
+
+**尺寸。** 这些构造回答原则上需要什么。Goldreich 函数一篇的密钥长 $λ^C$ 位，常数 $C$ 大于 $2^{2^{2^{2^{42000}}}}$，即四个 2 叠成的指数塔，塔顶是 42000。无假设的一篇，差距随规模增长得极慢，保护不了数据。能实际运行的是 ShannonKEM 一类，它只假设理想哈希和随机二元码难以译码，公钥与密文合计 1.3 MB，约为 ML-KEM 的 800 倍。
+
+**其他结论。** 第三组有几个著名公开问题的证明稿，例如 P 中有问题需要多于 $n(\log n)^c$ 个门（指数 $c$ 小于 $10^{-14}$）、Aaronson–Ambainis 猜想、四维球面的识别不可判定。第 182 篇在广义黎曼猜想下，把有限域上多项式的确定性分解做到 $n^{O(\log\log n)}(\log q)^{O(1)}$ 时间。它分解的是多项式。整个仓库没有给出整数分解或离散对数的新算法。
+
+**怎样读。** 每篇 `lean` 目录里的说明写明覆盖范围。要判断一条结论，读该篇的 `Definitions`、`Statements` 和 `project.json` 列出的模块，通常几十到几百行；`Sanity` 文件另外检验这些定义。理论笔记称只用 Lean 的三条标准公理，困难性假设写在定理的前提里。我们对全部约 13.9 万个 Lean 文件做了文本扫描，理论笔记中没有 `sorry`、自定义公理或 `native_decide`。扫描只说明源码里没有明显的漏洞。陈述是否就是论文的意思，仍要人去读。仓库没有同行评审的说明。
+
+### FlashProve：证明回复出自承诺的模型
+
+服务方先公开两份承诺，固定模型权重和安全措施。之后每条回复附一个证明，证明它的分数，也就是回复的词与模型自己会选的词相差多远。证明基于 sumcheck 协议和 Fiat–Shamir 变换，不暴露权重。验证不需要 GPU，在命令行上只要几秒。仓库称，Lean 证明了验证器在随机预言模型下可靠。
+
+说明写明了证明的范围。被证明的是分数，针对的是取整后的模型。分数意味着什么只经过测量：30 条以上回复都得到好分数，才算它们来自相近模型的证据。证明本身不点名模型，权重是哪一份，要由见过承诺的可信方担保。示例模型是 Llama 4 Maverick，在八张 H100 上运行。
+
+### rattle：证明落到机器码
+
+rattle 的函数带 `requires` 与 `ensures` 合约。编译器把合约变成中间表示上的证明义务，再由验证过的后端生成 x86 Linux 可执行文件；源码到中间表示这一步仍需信任。合约和证明用它自带的类型论 AnTT 书写。配套的 x86 与 Linux 形式模型能启动 Linux。演示有验证过的 zlib 和光线追踪器。AnTT 里还翻译了几乎整个 Mathlib 和一份广义黎曼猜想的 Lean 证明，说明里注明这份证明尚未同行评审。
+
+仓库本身没有密码学示例。它和 crypto-notes 中“ML-DSA 的安全证明落到机器码”属于同一条路线：把证明推到实际运行的字节。证明止于 x86 与 Linux 的模型，模型与真机一致只经过测试。
+
 ## 可以借鉴怎样的研究方法
 
 从这些工作可以借鉴“阅读文献—提出可计算对象—小例检验—反例筛除—构造完整算法—证明与成本核验”的方式。这是据公开材料提出的研究建议，不是对未公开内部搜索轨迹的复述。不同项目的自动化程度不同，不能把所有成果都归为同一个已公开系统。
@@ -95,3 +134,8 @@ $$α≈(√n/γ)^k， γ≈√n·α^{-1/k}.$$
 - [Paper 2](https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices/papers/02-search-svp-to-sis-and-lwe.pdf)：Overview、§§1.3、6、18–22；二阶矩、光滑滤链、拉伸与量子归约。
 - [Paper 3](https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices/papers/03-converse-of-the-dual-attack.pdf)：Overview、Theorem A、§§7–11、14–20；区分电路、梯度和反向归约。
 - [Paper 4](https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices/papers/04-pke-from-gapsvp-classical.pdf)：Theorems 1.2–1.3、Corollary 1.4、§1.2和§§6–8；维数、噪声与运行时间的交换。
+- Anthropic, [crypto-notes](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9)，2026 年 12 月 22 日；[第 17 篇索引](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000017-index-of-encryption-and-complexity-notes)、[Goldreich 函数一篇](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000018-pke-from-three-xors)。
+- Anthropic, [FlashProve 2](https://github.com/anthropics/FlashProve/tree/c0b901329435f3060a9b98720529ef1d5575ae69)，0.20.0 版，2026 年 12 月 18 日。
+- Anthropic, [rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56)，2026 年 12 月 17 日。
+- R. Impagliazzo, S. Rudich, Limits on the Provable Consequences of One-Way Permutations, STOC 1989。
+- O. Goldreich, Candidate One-Way Functions Based on Expander Graphs, ECCC TR00-090, 2000。
