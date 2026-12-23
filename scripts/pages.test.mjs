@@ -83,7 +83,7 @@ for (const targetLang of ['zh', 'en']) {
     for (const guide of data.guides) {
       const view = guideHTML(site, data, guide.id), doc = draw(view.entry, view.html, {aside: view.aside});
       const sections = [...doc.querySelectorAll('.ch-section')].map(node => node.id);
-      assert.deepEqual(sections, ['diagram', 'math', 'pseudocode', 'steps', 'example', 'security', 'attacks', 'why', 'pitfalls', 'run', 'sources'], guide.id);
+      assert.deepEqual(sections, ['diagram', 'math', 'pseudocode', 'steps', 'example', 'basis', 'security', 'attacks', 'why', 'pitfalls', 'run', 'sources'], guide.id);
       assert.ok(doc.querySelector('#diagram svg'), `${guide.id}: diagram`);
       if (guide.id === 'elliptic-curves') {
         assert.equal(doc.querySelectorAll('#diagram svg .dg-ring').length, 2, 'elliptic curve should draw symmetric upper & lower branches');

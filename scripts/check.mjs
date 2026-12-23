@@ -67,6 +67,9 @@ function checkLocale(locale, tag) {
     assert.ok(guide.title, `[${tag}] ${guide.id}: title`);
     for (const key of ['intuition', 'pseudocode', 'inputConditions', 'security', 'correctness', 'complexityNote', 'reviewedAt'])
       assert.ok(typeof guide[key] === 'string' && guide[key].length > 8, `[${tag}] ${guide.id}: ${key}`);
+    // The uniform block: what is assumed, in which model, what is proved, the best attack, and the gap.
+    for (const key of ['assumption', 'model', 'proved', 'attack', 'gap'])
+      assert.ok(typeof guide.basis?.[key] === 'string' && guide.basis[key].length > 8, `[${tag}] ${guide.id}: basis.${key}`);
     assert.ok(guide.math.length >= 2 && guide.steps.length >= 3 && guide.attacks.length >= 1 && guide.pitfalls.length >= 1 && guide.sourceUrls.length >= 1, `[${tag}] ${guide.id}: sections`);
     assert.ok(guide.example.walkthrough.length >= 3 && guide.example.result && guide.example.verification, `[${tag}] ${guide.id}: example`);
     assert.ok(guide.needs.length && guide.needs.every(need => need in needLabels), `[${tag}] ${guide.id}: needs`);

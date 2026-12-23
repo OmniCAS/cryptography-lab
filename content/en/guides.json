@@ -64,6 +64,13 @@
   },
   "inputConditions": "128-, 192-, or 256-bit key (10, 12, or 14 rounds) and 128-bit block. A bare block cipher is only a fixed-width permutation; encrypting arbitrary data requires a mode of operation, in practice authenticated encryption such as GCM.",
   "security": "AES-128 provides ~128-bit classical security. Grover's algorithm reduces exhaustive search to ~2⁶⁴ sequential quantum evaluations, which parallelize poorly; use AES-256 where long-term post-quantum margin is required.",
+  "basis": {
+   "assumption": "AES under a random key is a pseudorandom permutation: without the key it cannot be told from a random permutation. The assumption reduces to no mathematical problem; the evidence is over twenty years of public analysis.",
+   "model": "For AES itself there is only this standard-model assumption. Every theorem lives in a simplified model: the wide-trail strategy looks at one differential or linear trail at a time, and bounds for the key-alternating structure replace each round with a public random permutation (the ideal-permutation model).",
+   "proved": "Wide-trail strategy: every differential trail over 4 consecutive rounds passes through at least 25 active S-boxes, so a single trail has probability at most 2^{−150}; the same holds for linear trails. In the ideal-permutation model an r-round key-alternating cipher is secure up to about 2^{rn/(r+1)} queries; crypto-notes note 106 claims the bound survives when every round uses the same key, giving 2^{91} for three rounds on 128-bit blocks.",
+   "attack": "The best key recovery on full 10-round AES-128 is the biclique attack, about 2^{126.1}, roughly 4 times faster than exhaustive search. Single-key attacks reach about 7 rounds.",
+   "gap": "No proof gives a security bound for real AES, with its fixed S-box, key schedule and 10 to 14 rounds. The proofs cover single trails or an idealized structure; crypto-notes note 113 finds that proving statistical independence for three inputs in the model with independent round keys takes 1,401 rounds. Confidence comes from the margin: 10 rounds against the roughly 7 that known attacks reach."
+  },
   "attacks": [
    "The best known key-recovery attack is biclique cryptanalysis at ~2^{126.1} for AES-128 — only ~4× faster than brute force.",
    "Real-world breaks target implementations: cache-timing attacks on lookup tables (Bernstein 2005; Osvik–Shamir–Tromer 2006). Modern CPUs execute AES in constant time via AES-NI instructions.",
@@ -82,7 +89,11 @@
   ],
   "sourceUrls": [
    "https://csrc.nist.gov/pubs/fips/197/final",
-   "https://eprint.iacr.org/2011/449"
+   "https://eprint.iacr.org/2011/449",
+   "https://link.springer.com/book/10.1007/978-3-662-60769-5",
+   "https://eprint.iacr.org/2013/222",
+   "https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000106-single-key-alternating-cipher",
+   "https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000113-aes-like-t-wise-independence"
   ],
   "reviewedAt": "2026-12-02"
  },
@@ -144,6 +155,13 @@
   },
   "inputConditions": "256-bit key, 96-bit nonce, and 32-bit block counter (up to 256 GB per nonce). Use XChaCha20's 192-bit nonce when generating random nonces.",
   "security": "256-bit key; quantum attacks gain at most Grover's square-root speedup (~2¹²⁸). Preferred in TLS 1.3 and WireGuard on devices without hardware AES instructions.",
+  "basis": {
+   "assumption": "The ChaCha20 block function (a 20-round ARX permutation with a feed-forward) is a pseudorandom function under a random key. Like AES, it reduces to no mathematical problem.",
+   "model": "A standard-model PRF assumption. No proof reduces it to anything simpler; generic results for “permutation plus feed-forward” do not apply directly, since most of the permutation's input is public constants, counter and nonce.",
+   "proved": "No proven security bound for ChaCha20 itself. What is proved sits one level up: if the keystream is a PRF, the stream cipher is IND-CPA secure.",
+   "attack": "The best known attacks target reduced versions of about 7 rounds, still far from practical; on the full 20 rounds nothing beats exhaustive search over 2^{256} keys.",
+   "gap": "The proof side is empty; all confidence comes from the margin of 20 rounds against 7. That is why the designer set the round count far above the known attacks."
+  },
   "attacks": [
    "Best known cryptanalysis reaches roughly 7 reduced rounds, leaving a large safety margin at 20 rounds.",
    "Reusing a key and nonce cancels out the keystream when two ciphertexts are XORed."
@@ -230,6 +248,13 @@
   },
   "inputConditions": "AES-GCM: 128-, 192- or 256-bit key (the code on this site implements AES-128 only), 96-bit IV recommended, never repeated under one key; at most 2^{39} − 256 bits (about 64 GB) per message; with random IVs, at most 2^{32} messages per key. ChaCha20-Poly1305: 256-bit key, 96-bit nonce, at most about 256 GB per message. Associated data is authenticated, not encrypted.",
   "security": "No known attack on the key is faster in practice than exhaustive search: about 2^{128} for AES-128 and 2^{256} for AES-256 and ChaCha20; Grover halves the exponent, so data that must stay secret for long uses 256-bit keys. Provided nonces never repeat, both meet IND-CCA and ciphertext integrity (INT-CTXT). Per forgery attempt the success probability is about (ℓ + 1)/2^{128} for GHASH and about 2^{−106} times the number of blocks for Poly1305.",
+  "basis": {
+   "assumption": "AES is a pseudorandom permutation, and no nonce repeats under one key. For ChaCha20-Poly1305 the premise is that ChaCha20 is a pseudorandom function.",
+   "model": "Standard model: the security of the mode reduces to the pseudorandomness of the block cipher, with no random oracle.",
+   "proved": "With 96-bit nonces, the privacy advantage is at most the PRP advantage of AES plus about σ²/2^{129}, where σ is the total number of blocks encrypted under one key; each forgery attempt succeeds with probability about (ℓ + 1)/2^{128}, with ℓ the message length in blocks. The first published proof had an error, repaired in 2012; the repaired bound is somewhat worse for nonces of other lengths.",
+   "attack": "Without nonce reuse the best generic attack is a birthday distinguisher: after about 2^{64} blocks, the absence of repeated ciphertext blocks gives away that AES is a permutation, not a function. With a repeated nonce, the authentication key H can be solved for and anything forged.",
+   "gap": "At the level of the mode the proof is tight: the birthday term matches the birthday attack and the forgery bound matches generic forgery. All remaining trust sits on AES and on nonce management, which is why NIST limits how often random nonces may be drawn under one key."
+  },
   "attacks": [
    "Nonce reuse: if two messages under one key share an IV, the XOR of the ciphertexts is the XOR of the plaintexts; the difference of the two tags is a polynomial with H as a root, and once H is solved, a tag can be forged for any ciphertext. A 2016 scan found HTTPS servers on the Internet that repeated nonces.",
    "Truncated tags: with GCM tags cut to 32 or 64 bits, forgery chances grow with the message length, and successful forgeries leak information about H; short tags are therefore used only under the conditions of SP 800-38D Appendix C.",
@@ -324,6 +349,13 @@
   },
   "inputConditions": "Message length under 2⁶⁴ bits. For message authentication use HMAC — raw H(key ‖ m) is vulnerable to length extension.",
   "security": "128-bit collision resistance and 256-bit preimage resistance. Post-quantum standards SLH-DSA and ML-KEM rely internally on SHA-2 or SHA-3.",
+  "basis": {
+   "assumption": "The SHA-256 compression function is collision resistant (stronger uses also need it to behave like a random function).",
+   "model": "The Merkle–Damgård theorem holds in the standard model; claims of the form “behaves like a random oracle” need an ideal model and hold only for prefix-free or truncated variants.",
+   "proved": "Merkle–Damgård theorem: if the compression function is collision resistant, so is the hash, with a tight reduction. The compression function is a Davies–Meyer construction, collision resistant up to about 2^{128} queries in the ideal-cipher model.",
+   "attack": "No collision attack on the full 64 steps beats the birthday bound of 2^{128}; the most steps on which actual collisions have been published is 31.",
+   "gap": "The compression function itself is unproven; the margin is 64 steps against 31. A second gap is in the definitions: collision resistance is not random-oracle behaviour, length extension being the counterexample, so proofs that treat SHA-256 as a random oracle (say, H(k ‖ m) as a MAC) do not apply."
+  },
   "attacks": [
    "Best known collision attacks reach 31 of the 64 steps.",
    "Length extension: knowing H(M) and len(M) lets an attacker compute H(M ‖ pad ‖ X) without knowing M; SHA-3's sponge construction avoids this."
@@ -413,6 +445,13 @@
   },
   "inputConditions": "Byte strings of any length. With SHAKE the caller picks the output length: λ bits of collision resistance need at least 2λ output bits.",
   "security": "SHA3-256 gives 128 bits against collisions and 256 against preimages, like SHA-256; SHA3-224/384/512 scale the same way. Grover takes the square root of a preimage search. The post-quantum standards rely on this family: ML-KEM and ML-DSA use SHAKE to expand matrices and sample, and half of the SLH-DSA parameter sets are built on SHAKE.",
+  "basis": {
+   "assumption": "The Keccak-f[1600] permutation has no exploitable structure and behaves like a random permutation.",
+   "model": "Ideal-permutation model: every proof about the sponge replaces the permutation with a random one, which a quantum attacker may query in superposition.",
+   "proved": "Classically, a sponge of capacity c is indifferentiable from a random oracle up to about 2^{c/2} permutation calls. Quantumly, crypto-notes note 94 claims indifferentiability with advantage about 15√(q³/2^{c}): up to 2^{167} calls for SHA3-256 and SHAKE256 (c = 512) and 2^{82} for SHAKE128 (c = 256).",
+   "attack": "Generic attacks find an inner collision in about 2^{c/2} calls classically and about 2^{c/3} quantumly: 2^{171} for SHA3-256 and 2^{85} for SHAKE128. Against Keccak-f itself, actual collisions or preimages exist only for a few rounds, far from 24.",
+   "gap": "In the ideal-permutation model, the quantum proof at 2^{167} and the attack at 2^{171} are a factor of 16 apart, against 2^{57} for the earlier bound. The whole argument still assumes an ideal permutation; nothing is proved about Keccak-f itself, and reduced-round analysis is the only evidence. The note adds that if a proof also needs a computational assumption, the simulator's quadratic running time halves the exponent: an assumption good against 2^{128} gates yields well under 2^{64} calls."
+  },
   "attacks": [
    "Short outputs: with d output bits, a collision takes about 2^{d/2} tries; a 64-bit SHAKE output used as an identifier collides after about 2³².",
    "Reduced rounds: published practical collisions and preimages cover only a few rounds, far from 24."
@@ -432,7 +471,9 @@
   ],
   "sourceUrls": [
    "https://csrc.nist.gov/pubs/fips/202/final",
-   "https://keccak.team/keccak_specs_summary.html"
+   "https://keccak.team/keccak_specs_summary.html",
+   "https://keccak.team/files/SpongeIndifferentiability.pdf",
+   "https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000094-sponge-quantum-indifferentiable"
   ],
   "reviewedAt": "2026-12-09"
  },
@@ -493,6 +534,13 @@
   },
   "inputConditions": "Arbitrary key and message lengths; use at least 32 random bytes for the key.",
   "security": "With SHA-256 and a 256-bit key, forgery costs ~2²⁵⁶ classically (~2¹²⁸ under Grover). TLS 1.3's key derivation function HKDF is built directly on HMAC. Servers also use a MAC to hand their state to the other side for safekeeping: TCP SYN cookies encode the connection parameters and a keyed hash into the initial sequence number, and QUIC address-validation tokens and TLS session tickets encrypt and tag the state for the client to hold; the server checks the tag when it comes back and stores nothing, see [Network Attacks Compared](#/read/network-attacks).",
+  "basis": {
+   "assumption": "Keyed through its chaining value, the SHA-256 compression function is a pseudorandom function. Collision resistance is not needed.",
+   "model": "Standard model: no random oracle and no idealized hash.",
+   "proved": "If the compression function is a PRF, HMAC is a PRF and hence a secure MAC. The bound has a birthday term: after about 2^{128} queries the internal chaining values may collide.",
+   "attack": "Generic forgery collects about 2^{128} tags to find an internal collision; guessing the key takes 2^{256}. Neither is practical for HMAC-SHA-256.",
+   "gap": "For forgery the proof and the generic attack meet at 2^{128}, up to constant and polynomial factors. What remains is the pseudorandomness of the compression function, which is unproven. Supporting evidence: collisions in MD5 and SHA-1 were found long ago, yet HMAC-MD5 and HMAC-SHA-1 have no practical forgeries, just as a proof that does not rely on collision resistance predicts."
+  },
   "attacks": [
    "Comparing tags with an early-exit equality check leaks the valid tag byte by byte via timing.",
    "Over-truncating tags: a t-bit tag can be forged with probability 2⁻ᵗ per attempt."
@@ -578,6 +626,13 @@
   },
   "inputConditions": "HKDF needs input with enough entropy, such as a Diffie–Hellman result or a random master key; the salt may be public, and info names the purpose, the protocol and the two parties; output is at most 8160 bytes. Password hashing needs a salt of at least 128 random bits (SP 800-132), one per password.",
   "security": "HKDF output is no stronger than the smaller of the input secret's entropy and 256 bits; when HMAC is a pseudorandom function, keys for different info are independent. A password is as strong as the password itself, and an attack costs the price of one guess times the number of guesses. PBKDF2 makes each guess cost c HMACs, but GPUs and special chips compute many guesses at once; scrypt and Argon2 make each guess occupy a large block of memory, which shrinks that hardware advantage considerably. Grover's algorithm gives quantum computers only a square-root speedup on password guessing.",
+  "basis": {
+   "assumption": "Extract: the input secret has enough min-entropy for HMAC to compress it into a nearly uniform key. Expand: HMAC is a pseudorandom function.",
+   "model": "Expand is proved in the standard model. Extract, for general inputs, either assumes specific properties of the compression function or is proved in the random-oracle model; structured inputs such as Diffie–Hellman results usually take the second route.",
+   "proved": "With enough input min-entropy and a salt independent of the input, the extracted PRK is indistinguishable from a uniform key; keys expanded under different info are independent and each looks random.",
+   "attack": "There is no attack on the construction itself; the attacker guesses the input, which costs as many tries as the input has bits of min-entropy.",
+   "gap": "For high-entropy inputs, proof and attack meet at the entropy of the input. The gap is low-entropy input: a password carries far less than 128 bits, the HKDF proof gives it no protection, and passwords need PBKDF2, scrypt or Argon2, which slow down every guess."
+  },
   "attacks": [
    "Using a Diffie–Hellman result directly as a key: it is not a uniform bit string (an element mod p leaks its quadratic residuosity, and the coordinates of an elliptic-curve point satisfy the curve equation), and it is a single value that several keys would have to share.",
    "Offline dictionary attacks: with a database of password hashes, try common passwords one by one; without salts, one precomputed table serves for all users at once.",
@@ -678,6 +733,13 @@
   },
   "inputConditions": "Modulus n must be at least 2048 bits (112-bit security; 3072 bits for 128-bit security). Always apply randomized padding: textbook RSA is deterministic and multiplicatively homomorphic.",
   "security": "The best classical attack is the General Number Field Sieve; RSA-2048 provides ~112-bit security. Shor's algorithm factors in quantum polynomial time, and NIST plans to deprecate RSA after 2030 and disallow it after 2035.",
+  "basis": {
+   "assumption": "The RSA problem is hard: given N, e and c, find the e-th root of c modulo N. It is no harder than factoring; that breaking RSA yields a factorization is unproven.",
+   "model": "IND-CCA security of RSA-OAEP and signature security of RSA-PSS are proved in the random-oracle model; textbook RSA meets no modern definition.",
+   "proved": "If the RSA problem is hard, RSA-OAEP is IND-CCA secure in the random-oracle model, but the reduction loses a square; the reduction for RSA-PSS is tight.",
+   "attack": "Factoring N with the number field sieve, subexponential L_N[1/3]; RSA-2048 has about 112-bit security, and the public record is 896 bits.",
+   "gap": "Two gaps. The assumption: the reduction is to the RSA problem, not to factoring. The loss: with 2048-bit parameters plugged into the OAEP proof, the guarantee is well below the 112 bits the number field sieve gives; confidence comes from the cost of the attack, not from the proof."
+  },
   "attacks": [
    "Factoring n via GNFS: public record stands at 896 bits (2026).",
    "Shared primes across keys fall instantly to batch gcd; structured Infineon primes (ROCA) fell to Coppersmith's method.",
@@ -698,7 +760,8 @@
   ],
   "sourceUrls": [
    "https://www.rfc-editor.org/rfc/rfc8017",
-   "https://people.csail.mit.edu/rivest/Rsapaper.pdf"
+   "https://people.csail.mit.edu/rivest/Rsapaper.pdf",
+   "https://eprint.iacr.org/2000/061"
   ],
   "article": "rsa-and-factoring",
   "reviewedAt": "2026-12-02"
@@ -765,6 +828,13 @@
   },
   "inputConditions": "At least a 2048-bit prime p (TLS 1.3 permits only RFC 7919 ffdhe groups ≥ 2048 bits). Peer public values must be authenticated to prevent man-in-the-middle attacks.",
   "security": "3072-bit p gives ~128-bit classical security. Shor's algorithm solves discrete logarithms in quantum polynomial time, driving migration to hybrid ML-KEM.",
+  "basis": {
+   "assumption": "Computational Diffie–Hellman (CDH) is hard: from g^{a} and g^{b}, find g^{ab}; the stronger decisional version (DDH) asks that g^{ab} look like a random element.",
+   "model": "Protocol security is proved in the standard model (DDH) or in the random-oracle model (CDH plus a hash); lower bounds are proved in the generic-group model.",
+   "proved": "In the generic-group model, discrete log, CDH and DDH in a group of order q all need about √q group operations. Under DDH the shared value looks random; under CDH alone, the hashed shared value looks like a random key in the random-oracle model.",
+   "attack": "A finite-field group is not generic: the number field sieve computes discrete logs in subexponential L_p[1/3], so a 3072-bit prime gives about 128-bit security, far below what √q would suggest.",
+   "gap": "The generic-group bound says nothing about finite fields, where attacks use the representation of elements (index calculus); that is why the parameters run to thousands of bits. There is also a seam between the DH problem and discrete log: every known attack goes through discrete log, but equivalence is proved only in special cases. Without authentication the protocol does not, by definition, stop a man in the middle."
+  },
   "attacks": [
    "Logjam (2015): downgrading connections to 512-bit export groups after one-time precomputation on shared primes.",
    "Small-subgroup confinement: skipping order checks leaks residues of the secret exponent.",
@@ -784,7 +854,8 @@
   "sourceUrls": [
    "https://ee.stanford.edu/~hellman/publications/24.pdf",
    "https://www.rfc-editor.org/rfc/rfc7919",
-   "https://weakdh.org/imperfect-forward-secrecy-ccs15.pdf"
+   "https://weakdh.org/imperfect-forward-secrecy-ccs15.pdf",
+   "https://www.shoup.net/papers/dlbounds1.pdf"
   ],
   "reviewedAt": "2026-12-02"
  },
@@ -852,6 +923,13 @@
   },
   "inputConditions": "Standard curves over ≥ 256-bit prime fields; always validate incoming public points (invalid-curve attacks).",
   "security": "A 256-bit curve yields ~128-bit classical security (comparable to 3072-bit RSA). Shor's algorithm solves ECDLP using fewer logical qubits than factoring RSA of equal classical strength.",
+  "basis": {
+   "assumption": "Discrete log (and CDH) on the elliptic curve is hard.",
+   "model": "The lower bound is proved in the generic-group model: an algorithm may only perform group operations and compare elements, never look at coordinates.",
+   "proved": "In the generic-group model, discrete log in a group of order n needs about √n group operations, so a 256-bit curve gives about 128-bit security.",
+   "attack": "Pollard ρ: about √(πn/4) group operations, about 2^{127.8} for P-256, and it parallelizes. A few special curves (small embedding degree, trace one) transfer to easier problems.",
+   "gap": "For general curves the best attack matches the generic-group bound up to a constant, one of the closest meetings of proof and attack in cryptography. But a real curve is not a generic group: the proof rules out only algorithms that use group operations alone, and the transfer attacks on special curves are counterexamples that use the representation. Shor's algorithm on a quantum computer sidesteps the bound entirely."
+  },
   "attacks": [
    "Pollard ρ takes ~√(πn/4) group operations and parallelizes cleanly.",
    "Invalid-curve attacks: skipping curve validation lets an attacker submit points from weak curves.",
@@ -871,7 +949,8 @@
   "sourceUrls": [
    "https://www.secg.org/sec2-v2.pdf",
    "https://www.rfc-editor.org/rfc/rfc7748",
-   "https://csrc.nist.gov/pubs/sp/800/186/final"
+   "https://csrc.nist.gov/pubs/sp/800/186/final",
+   "https://www.shoup.net/papers/dlbounds1.pdf"
   ],
   "reviewedAt": "2026-12-02"
  },
@@ -938,6 +1017,13 @@
   },
   "inputConditions": "Standard curves such as P-256 or secp256k1; k must be uniformly random and never reused, or derived deterministically via RFC 6979.",
   "security": "Relies on ECDLP (~128-bit classical security for 256-bit curves), broken by Shor's algorithm. Post-quantum replacements are ML-DSA and SLH-DSA.",
+  "basis": {
+   "assumption": "Elliptic-curve discrete log is hard and the message hash is collision resistant; proofs also need an extra assumption about the step “take the x-coordinate of a point modulo n”.",
+   "model": "There is no proof in the standard model or in the plain random-oracle model. Existing proofs idealize the group (the generic-group model) or the conversion function that takes the coordinate.",
+   "proved": "In the generic-group model, if the hash is collision resistant and hard to invert, ECDSA is unforgeable under chosen-message attack; there is also a proof with an idealized conversion function.",
+   "attack": "Done right, the best attack recovers the private key with Pollard ρ, about 2^{128}. Every real break is in the nonce k: repeated, biased or leaking a few bits, then lattice methods recover the key.",
+   "gap": "The proof side is weaker than for Schnorr and EdDSA, which have random-oracle proofs; ECDSA has proofs only under stronger idealization. The attack numbers match ECDH, but real incidents almost all come from k, outside what any proof covers."
+  },
   "attacks": [
    "Repeated k: two signatures immediately reveal d.",
    "Biased k: leaking even a few bits of k across many signatures creates a Hidden Number Problem solved by lattice reduction (Minerva, TPM-Fail).",
@@ -957,7 +1043,8 @@
   "sourceUrls": [
    "https://csrc.nist.gov/pubs/fips/186-5/final",
    "https://www.rfc-editor.org/rfc/rfc6979",
-   "https://fahrplan.events.ccc.de/congress/2010/Fahrplan/attachments/1780_27c3_console_hacking_2010.pdf"
+   "https://fahrplan.events.ccc.de/congress/2010/Fahrplan/attachments/1780_27c3_console_hacking_2010.pdf",
+   "https://eprint.iacr.org/2002/026"
   ],
   "reviewedAt": "2026-12-02"
  },
@@ -1022,6 +1109,13 @@
   },
   "inputConditions": "Strictly one message per keypair.",
   "security": "Post-quantum secure assuming only preimage resistance of H, at the cost of large keys and signatures. SLH-DSA (FIPS 205) uses WOTS+ and a hypertree to achieve 8–50 KB signatures and 32–64 byte public keys.",
+  "basis": {
+   "assumption": "The hash function is one-way (preimage resistant); when long messages are hashed first, the message hash must also be collision resistant.",
+   "model": "Standard model: the proof uses only one-wayness of the hash and does not idealize it.",
+   "proved": "If the hash is one-way, Lamport signatures are unforgeable when each key signs once; the reduction guesses a position and loses a factor of about twice the number of signed bits.",
+   "attack": "Inverting the hash: 2^{n} classically, about 2^{n/2} quantumly with Grover.",
+   "gap": "Proof and attack differ only by the few bits the reduction loses, the smallest gap on this site. The real risk is in use: signing twice with one key destroys security, which the one-time definition never promised."
+  },
   "attacks": [
    "Key reuse: immediately enables forgery (see worked example).",
    "State rollback in stateful schemes (XMSS/LMS) causes accidental one-time key reuse; SLH-DSA is stateless at the cost of larger signatures."
@@ -1113,6 +1207,13 @@
   },
   "inputConditions": "Three seeds of n bytes from a good random source. By default opt_rand is fresh randomness (hedged); setting it to PK.seed gives the deterministic variant. The parameter sets are designed for at most 2⁶⁴ signatures per key pair.",
   "security": "Parameter sets with n = 16, 24 and 32 target NIST security categories 1, 3 and 5. Public keys are 32, 48 and 64 bytes; signatures are 7856, 16224 and 29792 bytes for the s sets and 17088, 35664 and 49856 for the f sets. Security rests only on properties of the hash function (second-preimage resistance, pseudorandomness and the like): Shor's algorithm does not apply, and Grover only takes the square root of a preimage search.",
+  "basis": {
+   "assumption": "Only properties of hash functions: second-preimage resistance of a tweakable hash, pseudorandom functions, and “interleaved target subset resilience” of the message hash. No number-theoretic or lattice assumption.",
+   "model": "For an abstract tweakable hash the proof is in the standard model; instantiated with SHA-2 or SHAKE it is proved in the random-oracle model, quantum included.",
+   "proved": "With at most 2^{64} signatures per key, if these hash properties hold then SLH-DSA is unforgeable, and the parameters reach NIST categories 1, 3 and 5.",
+   "attack": "Only generic hash attacks: preimages in 2^{8n} classically and about 2^{4n} with Grover (n in bytes). In 2022 a forgery attack on the category-5 SHA-256 instance used the Merkle–Damgård structure to cut security by about 40 bits; FIPS 205 uses SHA-512 in the SHA-2 instances of categories 3 and 5.",
+   "gap": "Proof and generic attacks largely agree. The gaps are the concrete instantiation (the SHA-256 case shows that Merkle–Damgård details can violate a property the proof needs) and the number of signatures: past 2^{64}, FORS leaves repeat and security degrades step by step."
+  },
   "attacks": [
    "Leaf reuse: the more signatures, the more likely two land on the same FORS key and the more of its leaves are public; the parameters allow 2⁶⁴ signatures per key. The teaching version here has only 2⁶ FORS keys, so after about 10 signatures two of them probably share one.",
    "Fault injection: making one WOTS+ leaf sign two different values amounts to using a one-time key twice, which can let an attacker forge a layer of the hypertree."
@@ -1132,7 +1233,8 @@
   ],
   "sourceUrls": [
    "https://csrc.nist.gov/pubs/fips/205/final",
-   "https://sphincs.org/"
+   "https://sphincs.org/",
+   "https://eprint.iacr.org/2022/1061"
   ],
   "article": "one-way-functions",
   "reviewedAt": "2026-12-09"
@@ -1201,6 +1303,13 @@
   },
   "inputConditions": "Noise distribution and parameters must follow the standard: too little noise permits Arora–Ge linearization, too much causes decryption failures.",
   "security": "ML-KEM-768 is estimated at ~2¹⁸² classical / ~2¹⁶⁴ quantum operations via BKZ core-SVP (NIST Category 3). It does not rely on abelian hidden subgroups, so Shor's algorithm does not apply.",
+  "basis": {
+   "assumption": "Decisional module-LWE is hard: A·s + e cannot be told from a uniform vector (ML-KEM uses module lattices of rank 2 to 4 over a degree-256 polynomial ring).",
+   "model": "The inner encryption without CCA protection is proved in the standard model; ML-KEM's CCA security comes from the Fujisaki–Okamoto transform, proved in the random-oracle and quantum random-oracle models.",
+   "proved": "If module-LWE is hard, the inner encryption is IND-CPA secure with a tight reduction; after the FO transform it is IND-CCA secure, with a loss in the quantum random-oracle reduction that depends on the number of queries. There is also a worst-case to average-case reduction: LWE is no easier than worst-case approximate lattice problems, but it is an asymptotic quantum reduction and gives no meaningful number at ML-KEM's parameters.",
+   "attack": "Lattice reduction: the primal attack runs BKZ with block size β at a core-SVP cost of about 2^{0.292β}; ML-KEM-768 is estimated at about 2^{182} classical and 2^{164} quantum operations.",
+   "gap": "The security level of concrete parameters comes entirely from attack estimates; no proven number exists to compare it with. The cost model is itself uncertain (memory cost, sieving constants), and estimates differ by a dozen bits or more. Quantum algorithms for structured lattices so far gain only as the ring degree grows and do not threaten n = 256."
+  },
   "attacks": [
    "Primal attack: embed LWE into unique-SVP and run BKZ reduction, costing ~2^{0.292β} for block size β.",
    "Dual and hybrid attacks, slightly better in some parameter regimes.",
@@ -1299,6 +1408,13 @@
   },
   "inputConditions": "ξ and the signing randomness rnd must come from a good random source; by default the standard signs with fresh rnd (\"hedged\"), and all-zero rnd gives the deterministic variant. The optional context string ctx has at most 255 bytes and must be the same for signing and verifying.",
   "security": "ML-DSA-44, -65 and -87 target NIST security categories 2, 3 and 5, with public keys of 1312, 1952 and 2592 bytes and signatures of 2420, 3309 and 4627 bytes: much larger than ECDSA, but signing and verifying are fast. Known quantum algorithms give these lattice problems only a small speed-up.",
+  "basis": {
+   "assumption": "Module-LWE (the public key looks random) plus SelfTargetMSIS, a variant of module-SIS (find a short vector whose hash “points to itself”), an assumption defined specifically for Fiat–Shamir signatures.",
+   "model": "Fiat–Shamir with aborts, proved in the random-oracle and quantum random-oracle models.",
+   "proved": "If module-LWE and SelfTargetMSIS are hard, ML-DSA is unforgeable under chosen-message attack in the quantum random-oracle model, with a non-tight reduction. Rejection sampling makes the signature distribution independent of the key, and that step is proved exactly.",
+   "attack": "Lattice reduction, with the same kind of estimates as ML-KEM; ML-DSA-44, -65 and -87 match NIST categories 2, 3 and 5. Real attacks all hit implementations: no rejection, reused masks, side channels.",
+   "gap": "The assumption side carries a problem defined for this scheme, whose hardness can only be estimated from attacks; the parameters are again set by attacks, not by the proof. On the implementation side, crypto-notes note 7 claims a security proof for ML-DSA carried down to x86-64 and AArch64 machine code, an unreviewed claim of the notes."
+  },
   "attacks": [
    "Skipping rejection: if z = y + c·s₁ were always output, its distribution would lean towards c·s₁, and enough signatures would reveal the key statistically.",
    "Reusing a mask: two different challenges with the same y give z − z′ = (c − c′)·s₁, and the key falls out. Deterministic signing derives y from μ, so the same message gives the same signature; hedged signing adds rnd against faults that force a different challenge.",
@@ -1319,7 +1435,9 @@
   ],
   "sourceUrls": [
    "https://csrc.nist.gov/pubs/fips/204/final",
-   "https://pq-crystals.org/dilithium/"
+   "https://pq-crystals.org/dilithium/",
+   "https://eprint.iacr.org/2017/916",
+   "https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000007-verified-ml-dsa"
   ],
   "article": "public-key-landscape",
   "reviewedAt": "2026-12-09"
@@ -1387,6 +1505,13 @@
   },
   "inputConditions": "Requires an upper bound n on the group order and O(√n) memory; switch to Pollard ρ or λ when memory is constrained.",
   "security": "Sets the parameter floor: 128-bit security requires a prime subgroup order of at least ~2²⁵⁶.",
+  "basis": {
+   "assumption": "The target is a cyclic group of order q, and the algorithm uses only group operations and comparisons.",
+   "model": "Generic-group model: the algorithm may only perform group operations and compare elements, never look at their representation.",
+   "proved": "In the generic-group model every discrete-log algorithm needs about √q group operations. Baby-step giant-step meets the bound with √q time and √q memory.",
+   "attack": "Baby-step giant-step itself: √q time and memory; Pollard ρ takes the same time with almost no memory and parallelizes. With Pohlig–Hellman, a smooth group order costs only as much as its largest prime factor.",
+   "gap": "In the generic-group model the gap is zero, so this bound sets parameters directly: 128-bit security needs a group order of about 2^{256}. In groups whose representation helps (finite fields), index calculus beats √q and the bound no longer applies."
+  },
   "attacks": [
    "BSGS is itself a generic attack applicable to any cyclic group, including elliptic curves.",
    "Combined with Pohlig–Hellman, groups with smooth order are broken almost immediately."
@@ -1460,6 +1585,13 @@
   },
   "inputConditions": "Applies to any function mapping a large domain into N outputs.",
   "security": "Collision resistance of a b-bit hash is at most b/2 bits; 64-bit block ciphers (3DES, Blowfish) in CBC leak plaintext XORs after ~2³² blocks (Sweet32, 2016).",
+  "basis": {
+   "assumption": "A b-bit hash output is distributed like a random function.",
+   "model": "Random-oracle model (quantum random-oracle model for quantum attackers).",
+   "proved": "With q queries a collision appears with probability at most about q²/2^{b+1}, and the classical birthday attack meets the bound. Quantumly a collision needs about 2^{b/3} queries, and that query count is also proved optimal.",
+   "attack": "About 2^{b/2} classically, with little memory by parallel collision search; about 2^{b/3} queries quantumly, but with quantum memory of the same size.",
+   "gap": "In the random-oracle model the proof is tight. A gap appears only when a real hash is not random-like: MD5 and SHA-1 collisions came much faster than the birthday bound, through cryptanalysis rather than the birthday attack. On the quantum side, the memory the algorithm needs makes it no cheaper in practice than classical parallel search."
+  },
   "attacks": [
    "MD5 collisions (2004) and SHA-1 collisions (SHAttered 2017; chosen-prefix 2020) are structural cryptanalytic breaks far faster than the birthday bound.",
    "Signature forgery: craft a colliding benign/malicious document pair and get the benign one signed."
@@ -1543,6 +1675,13 @@
   },
   "inputConditions": "Requires compiling the predicate f (e.g. trial encryption against a known plaintext–ciphertext pair) into a clean reversible circuit with uncomputed ancillas; unknown solution counts M require exponential schedule search or quantum counting.",
   "security": "Reduces brute-force key search and hash preimage queries from O(N) to O(√N), but depth and parallel penalties are steep: under MAXDEPTH bounds AES-128 costs well above 2⁶⁴ classical work, while AES-256 and SHA-256 retain ≥ 128-bit post-quantum margins.",
+  "basis": {
+   "assumption": "The search space has no structure; candidates can only be checked by querying an oracle.",
+   "model": "Quantum query model: only oracle calls are counted, not circuit depth or error-correction cost.",
+   "proved": "Finding one solution among N candidates takes any quantum algorithm at least about √N queries, and Grover's algorithm meets the bound. For real block ciphers, which share public rounds, crypto-notes note 111 claims that no attack on 11-round iterated Even–Mansour saves more than a factor of order n^{3/2} in queries over Grover (an unreviewed claim of the note).",
+   "attack": "AES-128 key search takes about 2^{64} Grover iterations, each a full reversible AES circuit, needing thousands of logical qubits and a very deep circuit.",
+   "gap": "In query count, proof and algorithm match exactly. The gap is in the cost model: Grover iterations do not parallelize well, p machines give only a √p speed-up, and under a depth limit the real cost of AES-128 is far above 2^{64}."
+  },
   "attacks": [
    "AES key search: reversible 10/14-round AES Grover oracles (Jaques et al. 2020) require thousands of logical qubits and extreme serial T-depth.",
    "Hash preimages & lattice sieving subroutines: gives a 2^{128} preimage bound on SHA-256 and trims BKZ core-SVP exponents from 0.292β to ~0.265β.",
@@ -1564,7 +1703,8 @@
   "sourceUrls": [
    "https://arxiv.org/abs/quant-ph/9605043",
    "https://arxiv.org/abs/quant-ph/9701001",
-   "https://eprint.iacr.org/2019/1497"
+   "https://eprint.iacr.org/2019/1497",
+   "https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000111-even-mansour-grover-optimal"
   ],
   "article": "quantum-cryptanalysis",
   "reviewedAt": "2026-12-06"
@@ -1632,6 +1772,13 @@
   },
   "inputConditions": "Works in any finite cyclic Abelian group with efficient reversible group arithmetic (finite-field multiplicative groups, prime and binary elliptic curves); practical circuits use power-of-two QFT approximation plus continued fractions or Ekerå–Håstad short-exponent variants.",
   "security": "Breaks Diffie–Hellman, DSA, ECDH (X25519), ECDSA, and Ed25519 in polynomial time O((log r)³) gates — driving NIST IR 8547 to deprecate classical public-key algorithms after 2030 and disallow them after 2035.",
+  "basis": {
+   "assumption": "The target group is abelian, its operation can be built as a reversible quantum circuit, and a fault-tolerant quantum computer exists.",
+   "model": "Quantum circuit model: logical gates and logical qubits are counted, assuming error correction is solved.",
+   "proved": "Shor's algorithm computes discrete logs in a group of order r with about O((log r)³) gates and constant success probability; its correctness is fully proved.",
+   "attack": "Resource estimates: elliptic-curve discrete log on P-256 needs about 2,330 logical qubits; 2048- to 3072-bit finite fields need more.",
+   "gap": "Mathematically there is no gap: the algorithm runs in polynomial time and is proved. The gap is engineering: today's quantum computers are orders of magnitude short of the fault-tolerant scale required. Lattices and hashes lack the abelian structure, and the algorithm does not apply."
+  },
   "attacks": [
    "Elliptic-curve ECDLP (P-256, secp256k1, X25519): Roetteler et al. (2017) estimate ~2,330 logical qubits; Häner et al. (2020) further optimize Toffoli depth and space.",
    "Finite-field FFDLP (2048–3072-bit DH): Ekerå–Håstad (2017) trims control-register qubits when exponents are short.",
