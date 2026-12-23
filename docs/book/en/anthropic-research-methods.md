@@ -108,6 +108,44 @@ The July repository cryptography-research-demo holds the demonstration code for 
 
 **How to read them.** The README in each note's `lean` folder states the coverage. To judge a result, read that note's `Definitions`, `Statements` and the modules listed in `project.json`, usually tens to hundreds of lines; `Sanity` files test those definitions. The theory notes say they use only Lean's three standard axioms, with hardness assumptions written as hypotheses of the theorems. We ran a text scan over all of the roughly 139,000 Lean files: the theory notes contain no `sorry`, no axiom of their own and no `native_decide`. The scan shows only that the source has no obvious gap. Whether a statement says what the paper means still needs a human reader. The repository makes no statement about peer review.
 
+### Construction and Proof Only: Our Reading
+
+crypto-notes contains construction and proof, and no new attacks. Its four groups match the four kinds of work that Anthropic's Usage Policy, as updated on December 8, leaves open to Claude:
+
+| Work the policy leaves open | Matching part of crypto-notes | Notes |
+|---|---|---|
+| Using and implementing cryptography | Notes 1–16: fast post-quantum implementations with machine-code proofs, threshold signatures, migration designs for Bitcoin and Zcash | 16 |
+| Designing new cryptographic schemes | Group one: what public-key encryption needs | 76 |
+| Learning about and explaining published work, and proofs | Group two: proofs for standard tools such as SHA-3, Feistel networks, AES and secret sharing | 45 |
+| Unrelated mathematical research | Group three: circuit lower bounds, proof complexity, undecidability, group theory, combinatorics | 83 |
+| Developing new ways to break widely used cryptography (prohibited) | None | 0 |
+
+Even the notes closest to attacks sit on the defensive side: note 90 counts published attacks, note 91 asks whether an attack could be seen coming, and the “fault attack” in note 38 is one step of a reduction inside a security proof. The repository has no new algorithm for factoring, discrete logarithms or lattice reduction.
+
+The timeline around the release:
+
+| Date | Event | Kind |
+|---|---|---|
+| July 28 | Anthropic post on model-assisted key recovery for HAWK and a faster attack on 7-round AES-128 | Attack, published through responsible disclosure |
+| November 30 | Four lattice papers in the formal-math repository, including a theoretical quantum algorithm against lattice encryption | Attack, theoretical, no effect on practical parameters |
+| December 5 | Joint statement by Anthropic and OpenAI: while testing unreleased models each found weaknesses in some cryptography in use; NIST's post-quantum standards are unaffected and there is no imminent threat; both moved their own migration up to the first half of 2027 | Attack, details withheld; the statement names no algorithm |
+| December 8 | Usage Policy update: Claude may not be used to develop new ways to break widely used cryptography, or to solve the mathematical problems its security relies on | Policy |
+| December 22 | crypto-notes released in one commit with 222 notes, no blog post, no issues or pull requests | Construction and proof |
+
+**Our reading.** From the same model capabilities, the attacks went through disclosure or stayed private, while construction and proof were released in bulk, two weeks after the policy took effect and wholly on its permitted side. This is our inference from the content and timing; Anthropic has not stated a purpose for the release. On this reading the release does several things at once: it shows the defensive side of the capability; it sets a direction, namely that structure is risk and public keys need a fallback built on unstructured problems; it shores up confidence in symmetric primitives; and it supplies implementations for the post-quantum migration. There are contrary views: a cryptographer said publicly that it is unclear how much of it is correct, and the repository calls itself rough working notes. So it should not be read as a carefully staged strategic release.
+
+**Credibility grades.** The 222 notes vary widely in weight, and we read them in five grades. The grades are our judgment, not labels from the repository:
+
+| Grade | Meaning | Examples (note numbers) | How to read |
+|---|---|---|---|
+| A | Independently corroborated: others reached the same result at the same time, by the same or a different route (mostly also new 2026 manuscripts) | 140, 142 (topological case), 178, 189, 191, 192 | Two independent derivations; markedly more credible |
+| B | A new proof of a known result | 184 (a short proof of the PCP theorem), 108, 63 | Reliable conclusion, short proof; the most to learn from |
+| C | Conditional: “if a problem is hard, a primitive exists”; the reasoning is checked in Lean, the premise is open | Nearly all of group one: 18, 19, 21, 22, 38 | A map between assumptions, not “public keys no longer need structure” |
+| D | A major claim from one source only: a famous open problem declared solved, checked in Lean but not corroborated | 139, 152, 169, 193–195, 219 | Most in need of someone reading the statements; one slip in a definition can make a theorem trivial |
+| E | Explicitly open, as the notes themselves say | 95, 96, 113, 20, 88 | A ready-made list of problems |
+
+The 16 applied notes are a separate case: their conclusions are engineering facts such as speed, constant time and agreement with the specification, which can be checked by running and reproducing them; the main risk is whether the processor model is accurate. How this site uses the notes: the Assumptions & Guarantees section of the algorithm pages cites the bounds of notes 94, 106, 111 and 113; the assumption map in [Hardness Assumptions](#/book/assumptions) cites notes 18, 19 and 21; [Cryptanalysis and Parameters](#/book/cryptanalysis) cites notes 90 and 91. Each is marked as the notes' own claim.
+
 ### FlashProve: Proving a Reply Came from a Committed Model
 
 The provider first publishes two commitments that fix the model weights and the safeguards. Each reply then carries a proof of its score: how far the reply's tokens lie from the model's own choices. The proof uses the sumcheck protocol and the Fiat–Shamir transform and reveals nothing about the weights. Checking it needs no GPU and takes seconds at a command line. The repository says Lean proves the verifier sound in the random oracle model.
@@ -137,5 +175,8 @@ For the mathematical chain behind quantum factoring, see the integer-factorizati
 - Anthropic, [crypto-notes](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9), December 22, 2026; [index note 17](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000017-index-of-encryption-and-complexity-notes), [the Goldreich-function note](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000018-pke-from-three-xors).
 - Anthropic, [FlashProve 2](https://github.com/anthropics/FlashProve/tree/c0b901329435f3060a9b98720529ef1d5575ae69), version 0.20.0, December 18, 2026.
 - Anthropic, [rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56), December 17, 2026.
+- Anthropic, [Updates to our Usage Policy and cyber safeguards for cryptanalysis](https://claude.com/changelog/cyber-safeguards-cryptanalysis), December 8, 2026; the policy's carve-out text is quoted from Cloud Security Alliance, [AI cryptanalysis usage policy governance](https://labs.cloudsecurityalliance.org/research/csa-research-note-ai-cryptanalysis-usage-policy-governance-2/).
+- Anthropic, [Discovering cryptographic weaknesses with Claude](https://www.anthropic.com/news/discovering-cryptographic-weaknesses), July 28, 2026.
+- CyberScoop, [OpenAI, Anthropic say their nonpublic cryptography research presents no ‘immediate threat to the public’](https://cyberscoop.com/anthropic-openai-cryptography-weaknesses-post-quantum-migration/), report on the joint statement of December 5, 2026.
 - R. Impagliazzo, S. Rudich, Limits on the Provable Consequences of One-Way Permutations, STOC 1989.
 - O. Goldreich, Candidate One-Way Functions Based on Expander Graphs, ECCC TR00-090, 2000.

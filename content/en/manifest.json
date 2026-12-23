@@ -79,9 +79,9 @@
    "id": "anthropic-research-methods",
    "title": "How Anthropic Turns Mathematical Structure into Checkable Algorithms",
    "short": "Anthropic: mathematics and methods",
-   "summary": "A close reading of the four lattice papers, reduction directions, Gaussian geometry, public programs versus engineering attacks, lessons for factoring, and the December repositories crypto-notes, FlashProve and rattle.",
+   "summary": "A close reading of the four lattice papers, reduction directions, Gaussian geometry, public programs versus engineering attacks, lessons for factoring, and the December repositories crypto-notes, FlashProve and rattle: crypto-notes as construction and proof only, the timeline around its release, and credibility grades.",
    "path": "docs/book/en/anthropic-research-methods.md",
-   "reviewedAt": "2026-12-04"
+   "reviewedAt": "2026-12-23"
   },
   {
    "id": "ai-cryptanalysis-discovery",

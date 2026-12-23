@@ -108,6 +108,44 @@ $$α≈(√n/γ)^k， γ≈√n·α^{-1/k}.$$
 
 **怎样读。** 每篇 `lean` 目录里的说明写明覆盖范围。要判断一条结论，读该篇的 `Definitions`、`Statements` 和 `project.json` 列出的模块，通常几十到几百行；`Sanity` 文件另外检验这些定义。理论笔记称只用 Lean 的三条标准公理，困难性假设写在定理的前提里。我们对全部约 13.9 万个 Lean 文件做了文本扫描，理论笔记中没有 `sorry`、自定义公理或 `native_decide`。扫描只说明源码里没有明显的漏洞。陈述是否就是论文的意思，仍要人去读。仓库没有同行评审的说明。
 
+### 只有构造与证明：我们的读法
+
+crypto-notes 只有构造与证明，没有新攻击。它的四组内容，正好对应 12 月 8 日 Anthropic 用法政策更新后留给 Claude 的四类工作：
+
+| 政策放行的工作 | crypto-notes 的对应部分 | 篇数 |
+|---|---|---|
+| 使用和实现密码 | 第 1–16 篇：后量子方案的快速实现与机器码证明、门限签名、比特币与 Zcash 的迁移设计 | 16 |
+| 设计新的密码方案 | 第一组：公钥加密需要什么 | 76 |
+| 学习、讲解已发表的工作与证明 | 第二组：给 SHA-3、Feistel、AES、秘密分享等标准工具补证明 | 45 |
+| 无关的数学研究 | 第三组：电路下界、证明复杂性、不可判定性、群论、组合 | 83 |
+| 开发破解广泛部署密码的新方法（禁止） | 没有 | 0 |
+
+离攻击最近的几篇也都在防守一侧：第 90 篇用已发表的攻击做统计，第 91 篇讨论攻击能否被提前发现，第 38 篇里的“故障攻击”只是安全证明中归约的一步。全库没有整数分解、离散对数或格归约的新算法。
+
+发布前后的时间线：
+
+| 日期 | 事件 | 性质 |
+|---|---|---|
+| 7 月 28 日 | Anthropic 发文，介绍借助模型对 HAWK 的密钥恢复和对 7 轮 AES-128 更快的攻击 | 攻击，按负责任披露公开 |
+| 11 月 30 日 | formal-math 仓库公开四篇格论文，包括对格加密的理论量子算法 | 攻击，理论，不影响实用参数 |
+| 12 月 5 日 | Anthropic 与 OpenAI 联合声明：测试未发布模型时各自发现部分在用密码有弱点，不影响 NIST 后量子标准，不构成迫在眉睫的威胁；两家把自身迁移提前到 2027 年上半年 | 攻击，细节未公开；声明没有点名任何算法 |
+| 12 月 8 日 | 用法政策更新：禁止用 Claude 开发破解广泛部署密码的新方法，或求解其安全所依赖的数学问题 | 政策 |
+| 12 月 22 日 | crypto-notes 一次提交公开 222 篇，没有博客，不收 issue 与 PR | 构造与证明 |
+
+**我们的读法。** 同一批模型能力，攻击的部分走披露流程或不公开，构造与证明的部分整批开源，而且发布落在政策生效两周之后、整体处在政策放行的一侧。这是我们根据发布内容和时间做的推断，Anthropic 没有说明发布目的。按这个读法，它同时在做几件事：展示能力的防守面；给方向定调，即结构是风险、公钥要有建立在无结构问题上的备选；加固对称原语的信心；给后量子迁移提供实现。反面的看法也有：有密码学家公开表示不清楚这些笔记有多少是对的，仓库首页也自称是粗糙的工作笔记。所以不宜把它读成精心策划的战略发布。
+
+**可信度分档。** 222 篇的分量参差，我们按下表分五档阅读。分档是我们的判断，不是仓库的标注：
+
+| 档 | 含义 | 例子（笔记编号） | 读法 |
+|---|---|---|---|
+| A | 有独立印证：别人同期用相同或不同路线得到同一结论（多数也是 2026 年的新手稿） | 140、142（拓扑情形）、178、189、191、192 | 两条独立推导，可信度明显更高 |
+| B | 已知结论的新证明 | 184（PCP 定理的短证明）、108、63 | 结论可靠、证明短，学习价值最高 |
+| C | 条件结论：“若某问题难，则某原语存在”，推理经 Lean 检查，前提开放 | 第一组几乎全部：18、19、21、22、38 | 读的是假设之间的地图，不是“公钥已经可以不要结构” |
+| D | 只此一家的重大主张：宣称解决著名开放问题，Lean 查过但无独立印证 | 139、152、169、193–195、219 | 最需要有人审读陈述，定义的一处偏差就能让定理变得平凡 |
+| E | 笔记自己写明还开放 | 95、96、113、20、88 | 现成的问题清单 |
+
+前 16 篇应用笔记另算：它们的结论是速度、常数时间、实现与规范一致这类工程事实，可以靠运行和复现检验，主要风险在处理器模型是否准确。站内怎样用这些笔记：算法页的“前提与保证”一节引用第 94、106、111、113 篇的界；[难度假设](#/book/assumptions)一章的假设地图引用第 18、19、21 篇；[密码分析与参数](#/book/cryptanalysis)一章引用第 90、91 篇。每处都注明是笔记自己的主张。
+
 ### FlashProve：证明回复出自承诺的模型
 
 服务方先公开两份承诺，固定模型权重和安全措施。之后每条回复附一个证明，证明它的分数，也就是回复的词与模型自己会选的词相差多远。证明基于 sumcheck 协议和 Fiat–Shamir 变换，不暴露权重。验证不需要 GPU，在命令行上只要几秒。仓库称，Lean 证明了验证器在随机预言模型下可靠。
@@ -137,5 +175,8 @@ rattle 的函数带 `requires` 与 `ensures` 合约。编译器把合约变成�
 - Anthropic, [crypto-notes](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9)，2026 年 12 月 22 日；[第 17 篇索引](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000017-index-of-encryption-and-complexity-notes)、[Goldreich 函数一篇](https://github.com/anthropics/crypto-notes/tree/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000018-pke-from-three-xors)。
 - Anthropic, [FlashProve 2](https://github.com/anthropics/FlashProve/tree/c0b901329435f3060a9b98720529ef1d5575ae69)，0.20.0 版，2026 年 12 月 18 日。
 - Anthropic, [rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56)，2026 年 12 月 17 日。
+- Anthropic, [Updates to our Usage Policy and cyber safeguards for cryptanalysis](https://claude.com/changelog/cyber-safeguards-cryptanalysis)，2026 年 12 月 8 日；用法政策放行条款的原文转引自 Cloud Security Alliance, [AI cryptanalysis usage policy governance](https://labs.cloudsecurityalliance.org/research/csa-research-note-ai-cryptanalysis-usage-policy-governance-2/)。
+- Anthropic, [Discovering cryptographic weaknesses with Claude](https://www.anthropic.com/news/discovering-cryptographic-weaknesses)，2026 年 7 月 28 日。
+- CyberScoop, [OpenAI, Anthropic say their nonpublic cryptography research presents no ‘immediate threat to the public’](https://cyberscoop.com/anthropic-openai-cryptography-weaknesses-post-quantum-migration/)，2026 年 12 月 5 日联合声明的报道。
 - R. Impagliazzo, S. Rudich, Limits on the Provable Consequences of One-Way Permutations, STOC 1989。
 - O. Goldreich, Candidate One-Way Functions Based on Expander Graphs, ECCC TR00-090, 2000。
