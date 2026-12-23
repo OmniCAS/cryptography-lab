@@ -766,6 +766,9 @@ button.button[type="submit"] { background: var(--accent); border-color: var(--ac
     border-bottom: 1px solid var(--line);
   }
   .nav.is-open { display: flex; }
+  /* components.css shows #primary-nav down to 740px; an id selector is needed to fold it here */
+  #primary-nav.nav { display: none; }
+  #primary-nav.nav.is-open { display: flex; }
   .menu-toggle { display: inline-block; }
   #site-search { width: 120px; }
   .page.book-layout,
