@@ -12,7 +12,7 @@
 | 格论文四 | 用经典归约为一种公钥加密给出更强的最坏情形困难性依据 | [经典 GapSVP 归约](#/read/lattice-paper-4) |
 | 7 月 HAWK 与减轮 AES | 前者利用特定格的额外对称性；后者改进中间相遇攻击中的指纹 | [原论文、演示与披露](https://www.anthropic.com/research/discovering-cryptographic-weaknesses) |
 | 10 月 ECDSA 参数来源 | 识别旧伪随机生成器，复原部分公开种子和参数的生成过程 | [官方算法与复现代码](https://www.anthropic.com/research/ecdsa-curve-origins) |
-| 12 月 crypto-notes | 223 篇笔记：从 Goldreich 函数、码等价等没有陷门的问题构造公钥加密，另有后量子实现与复杂性结果；各附 Lean 证明 | [公钥加密需要什么](#/read/anthropic-research-methods?section=s-crypto-notes-公钥加密需要什么) |
+| 12 月 crypto-notes | 222 篇笔记：从 Goldreich 函数、码等价等没有陷门的问题构造公钥加密，另有后量子实现与复杂性结果；各附 Lean 证明 | [公钥加密需要什么](#/read/anthropic-research-methods?section=s-crypto-notes-公钥加密需要什么) |
 | 12 月 FlashProve 2 | 用零知识证明表明一条回复接近事先承诺的模型权重，权重保密 | [证明回复出自承诺的模型](#/read/anthropic-research-methods?section=s-flashprove-证明回复出自承诺的模型) |
 | 12 月 rattle | 可写证明的类 Rust 语言，把程序的证明推到 x86 机器码 | [证明落到机器码](#/read/anthropic-research-methods?section=s-rattle-证明落到机器码) |
 
@@ -90,7 +90,7 @@ $$α≈(√n/γ)^k， γ≈√n·α^{-1/k}.$$
 
 | 仓库 | 公开日期与版本 | 做什么 |
 |---|---|---|
-| crypto-notes | 12 月 22 日，提交 `a9d52cd` | 223 篇署名 Claude 的密码学与复杂性笔记，每篇附论文和 Lean 证明 |
+| crypto-notes | 12 月 22 日，提交 `a9d52cd` | 222 篇署名 Claude 的密码学与复杂性笔记，每篇附论文和 Lean 证明 |
 | FlashProve 2 | 12 月 18 日，0.20.0 版 | 给大模型的每条回复附一个零知识证明，表明它接近事先承诺的权重 |
 | rattle | 12 月 17 日，提交 `3237c14` | 可写证明的类 Rust 语言，证明一直落到 x86 机器码 |
 

@@ -12,7 +12,7 @@ Reviewed on **2026-12-04**. This page focuses on the original papers’ main the
 | Lattice paper 4 | A classical reduction giving a stronger worst-case hardness basis for a public-key encryption construction | [Classical reductions from GapSVP](#/read/lattice-paper-4) |
 | July HAWK and reduced-round AES | Extra symmetry in a particular lattice construction; improved fingerprints in a meet-in-the-middle attack, respectively | [Original papers, demonstrations and disclosure](https://www.anthropic.com/research/discovering-cryptographic-weaknesses) |
 | October ECDSA parameter origins | Identification of an old pseudorandom generator and reconstruction of part of the public seed and parameter-generation process | [Official algorithms and reproduction code](https://www.anthropic.com/research/ecdsa-curve-origins) |
-| December crypto-notes | 223 notes: public-key encryption from problems without a trapdoor, such as Goldreich's function and code equivalence, plus post-quantum implementations and complexity results; each with a Lean proof | [What public-key encryption needs](#/read/anthropic-research-methods?section=s-crypto-notes-what-public-key-encryption-needs) |
+| December crypto-notes | 222 notes: public-key encryption from problems without a trapdoor, such as Goldreich's function and code equivalence, plus post-quantum implementations and complexity results; each with a Lean proof | [What public-key encryption needs](#/read/anthropic-research-methods?section=s-crypto-notes-what-public-key-encryption-needs) |
 | December FlashProve 2 | A zero-knowledge proof that a reply is close to model weights committed in advance, with the weights kept secret | [Proving a reply came from a committed model](#/read/anthropic-research-methods?section=s-flashprove-proving-a-reply-came-from-a-committed-model) |
 | December rattle | A Rust-like language with proofs, carried down to x86 machine code | [Proofs down to machine code](#/read/anthropic-research-methods?section=s-rattle-proofs-down-to-machine-code) |
 
@@ -90,7 +90,7 @@ Between December 17 and 22, Anthropic published three more repositories. All thr
 
 | Repository | Date and version | What it does |
 |---|---|---|
-| crypto-notes | December 22, commit `a9d52cd` | 223 notes on cryptography and complexity, each signed by Claude, each with a paper and a Lean proof |
+| crypto-notes | December 22, commit `a9d52cd` | 222 notes on cryptography and complexity, each signed by Claude, each with a paper and a Lean proof |
 | FlashProve 2 | December 18, version 0.20.0 | Attaches a zero-knowledge proof to each reply of a large model, showing it is close to weights committed in advance |
 | rattle | December 17, commit `3237c14` | A Rust-like language with proofs that reach x86 machine code |
 
