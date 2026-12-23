@@ -37,6 +37,7 @@ npm run check   # 内容检查、Python 测试、浏览器端实现的测试、�
 npm run build   # 生成 dist/
 npm run dev     # 本地预览 http://127.0.0.1:4174
 python3 -m unittest discover -s tests
+python3 scripts/mutate.py   # 变异测试：每次改一个运算符或常数，看测试能否发现
 ```
 
 `dist/` 是纯静态文件，可放在静态主机的根目录或子路径。
@@ -47,7 +48,7 @@ python3 -m unittest discover -s tests
 content/
   book.json        # 体系导读：各部分与章节，每章对应的页面、尚无专页的缺口、代码与实验
   handbook.json    # 知识地图：领域的标题、要回答的问题、页面次序
-  guides.json      # 算法页：直觉、数学、伪代码、步骤、小例、条件与安全、攻击、源码、实验、出处
+  guides.json      # 算法页：直觉、数学、伪代码、步骤、小例、前提与保证、条件与安全、攻击、源码、实验、出处
   needs.json       # 算法选型：默认、后量子、要避开的用法
   home.json        # 首页
   manifest.json    # 专题的 id、标题、Markdown 路径、摘要与核对日期
@@ -55,8 +56,10 @@ content/
 docs/book/         # 专题正文（Markdown）；docs/book/guide/ 是体系导读的十章；en/ 下是英文
 cryptolab/         # Python 教学实现：aes、chacha20、aead、sha256、sha3、mac、kdf、rsa、dh、ecc、lamport、slhdsa、lwe、mldsa、dlog、birthday、grover、quantum_dlog
 cryptolab/demos/   # 体系导读各章的可运行示例：python3 -m cryptolab.demos.handshake 等（只用标准库）
-tests/             # 用标准测试向量（FIPS 197、RFC 8439、RFC 4231 等）核对的单元测试
-scripts/           # build.mjs、check.mjs、dev.mjs，浏览器端实现的测试与页面测试
+tests/             # 单元测试；test_kat.py 是标准里抄来的已知答案向量（FIPS 180-4、FIPS 197、FIPS 202、SP 800-38A、
+                   # RFC 4231、RFC 6979、RFC 7914、RFC 8439、RFC 3526），test_cryptolab.py 另与标准库对照
+scripts/           # build.mjs、check.mjs、dev.mjs，浏览器端实现的测试与页面测试；mutate.py 变异测试，
+                   # mutate-allow.json 写明允许存活的变异及理由
 web/               # index.html、app.js（路由、算法选型、搜索）、book.js（体系导读、知识地图、算法页、专题、图）、
                    # lab.js（在线实验）、lab-core.js（浏览器端实现）、lib.js、components.css 与 style.css（沿用整数分解站）
 ```
