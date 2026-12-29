@@ -132,6 +132,14 @@
       "short": "挡住什么，挡不住什么"
     },
     {
+      "id": "network-keys",
+      "title": "公钥在哪里：从证书、SSH 到数学题",
+      "path": "docs/book/network-keys.md",
+      "summary": "网站证书、SSH、登录令牌与邮件签名的公钥放在哪里、用什么命令取出来；现实需要、协议格式、密码原语、数学题四层；RSA 公钥归到分解，椭圆曲线公钥归到离散对数。",
+      "reviewedAt": "2026-12-29",
+      "short": "公钥在哪里"
+    },
+    {
       "id": "network-trust",
       "title": "信任从哪里来：证书、域名与路由",
       "path": "docs/book/network-trust.md",

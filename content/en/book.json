@@ -148,6 +148,7 @@
       "lamport",
       "slh-dsa",
       "ml-dsa",
+      "network-keys",
       "network-trust"
      ],
      "gaps": [
@@ -183,6 +184,7 @@
       "chacha20",
       "aes-gcm",
       "network-crypto",
+      "network-keys",
       "network-trust",
       "network-attacks"
      ],

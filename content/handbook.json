@@ -107,6 +107,7 @@
    "question": "密码协议放进真实网络之后挡住哪些攻击、挡不住哪些：中间人的位置从哪里来，对方的公钥凭什么可信，常见的网络攻击里哪些归密码学管。",
    "items": [
     "network-crypto",
+    "network-keys",
     "network-trust",
     "network-attacks"
    ]

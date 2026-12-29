@@ -132,6 +132,14 @@
    "short": "What It Stops"
   },
   {
+    "id": "network-keys",
+    "title": "Where the public key is: from certificates and SSH to a maths problem",
+    "path": "docs/book/en/network-keys.md",
+    "summary": "Where the public keys of certificates, SSH, sign-in tokens and mail signatures live and which command fetches them; four layers from a real need to a maths problem; RSA keys lead to factoring, elliptic-curve keys to discrete logarithms.",
+    "reviewedAt": "2026-12-29",
+    "short": "Where keys are"
+  },
+  {
    "id": "network-trust",
    "title": "Where Trust Comes From: Certificates, Names and Routes",
    "path": "docs/book/en/network-trust.md",

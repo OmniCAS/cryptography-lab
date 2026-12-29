@@ -107,6 +107,7 @@
    "question": "What cryptographic protocols stop, and fail to stop, once they run on a real network: where the man-in-the-middle position comes from, why the other side's public key can be trusted, and which common network attacks fall to cryptography.",
    "items": [
     "network-crypto",
+    "network-keys",
     "network-trust",
     "network-attacks"
    ]
