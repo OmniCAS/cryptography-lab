@@ -26,6 +26,9 @@
 | 加密 DNS（DoH、DoT） | TLS 证书 | 同 TLS |
 | DNSSEC（给域名记录签名） | RSA、ECDSA、Ed25519 | 只签名，不加密 |
 | RPKI（给路由起源签名） | RSA | 只签名 |
+| 支付与开放接口的请求、回调签名 | RSA、SM2 | 只签名，传输靠 TLS |
+| 证书透明度、证书状态查询、时间戳 | RSA、ECDSA | 只签名 |
+| 微信的传输协议（MMTLS） | 公钥内置在应用里 | 改造自 TLS 1.3 的 ECDH |
 
 ## 远程登录与 VPN
 
@@ -43,10 +46,13 @@
 | 邮件传输（SMTP STARTTLS、IMAPS） | 服务器的 TLS 证书 | 同 TLS；只保护一跳 |
 | DKIM（发信域名签名） | RSA、Ed25519 | 只签名 |
 | S/MIME、OpenPGP（端到端邮件） | RSA、ECDSA、Ed25519 | RSA 加密或 ECDH |
-| Signal、WhatsApp | 长期身份钥匙（椭圆曲线） | X25519 的双棘轮；Signal 另加了 ML-KEM |
-| iMessage（PQ3） | ECDSA | ECDH 与 ML-KEM 混合 |
+| Signal、WhatsApp | 长期身份钥匙（椭圆曲线） | X25519 的双棘轮；Signal 已叠加 ML-KEM，WhatsApp 2026 年 12 月起分批叠加 |
+| iMessage（PQ3） | ECDSA | ECDH 与 Kyber（ML-KEM 的前身）混合 |
 | Telegram | 服务器用 RSA | 有限域 DH；默认的云聊天不是端到端 |
 | 音视频通话（WebRTC 的 DTLS-SRTP） | 证书指纹经信令传递 | ECDHE |
+| RCS 加密短信（MLS） | 椭圆曲线签名 | ECDH |
+| 视频会议端到端模式（FaceTime、Zoom） | 设备身份钥匙或核对码 | ECDH；Zoom 提供后量子选项 |
+| 端到端加密的云备份、密码管理器 | 口令与设备密钥 | 对称加密为主 |
 
 ## 无线与移动
 
@@ -55,14 +61,14 @@
 | Wi-Fi WPA2 个人版 | 共享口令 | 只用对称运算；抓到握手后可离线猜口令 |
 | Wi-Fi WPA3 个人版（SAE） | 共享口令 | 椭圆曲线上的口令认证密钥交换，不能离线猜 |
 | Wi-Fi 企业版（EAP-TLS 等） | 证书 | 同 TLS |
-| 蓝牙（LE Secure Connections） | 配对时比对数字或带外确认 | ECDH（P-256） |
-| 手机网络（4G、5G） | SIM 卡里的共享密钥 | 对称推导；5G 用 ECIES 隐藏用户身份 |
+| 蓝牙（LE Secure Connections） | 比对数字、配对码或带外确认；Just Works 方式不认对方身份 | ECDH（P-256） |
+| 手机网络（4G、5G） | SIM 卡里的共享密钥 | 对称推导；5G 可用 ECIES 隐藏用户身份（看运营商是否启用） |
 
 ## 登录与身份
 
 | 协议或场景 | 认明身份 | 说明 |
 |---|---|---|
-| 通行密钥（FIDO2、WebAuthn） | 多为 ECDSA（P-256），也有 RSA | 每个网站一对钥匙，私钥不离开设备 |
+| 通行密钥（FIDO2、WebAuthn） | 多为 ECDSA（P-256），也有 RSA | 每个网站一对钥匙，网站只拿到公钥；私钥可留在单个设备或安全密钥里，也可端到端加密地在自己的设备间同步 |
 | OpenID Connect、JWT 令牌 | `RS256`（RSA）、`ES256`（ECDSA） | `HS256` 是共享密钥，没有公钥 |
 | SAML（企业单点登录） | XML 上的 RSA 签名 | OAuth、SAML 的传输都靠 TLS |
 | Kerberos（Windows 域） | 共享密钥和口令 | 用智能卡登录时才引入证书 |
@@ -79,6 +85,9 @@
 | PDF 与电子签章 | RSA、ECDSA |
 | 电子护照、芯片证件 | RSA、ECDSA |
 | 芯片银行卡（EMV） | 脱机验证用 RSA，新规范引入椭圆曲线 |
+| 设备证明（TPM、安全芯片） | ECDSA、RSA |
+| 智能家居（Matter） | P-256 设备证书 |
+| 手机数字车钥匙 | 椭圆曲线（P-256） |
 | 国密体系（TLCP、电子政务） | SM2（椭圆曲线）配 SM3、SM4 |
 | 比特币 | secp256k1 上的 ECDSA 与 Schnorr 签名 |
 | 以太坊 | 交易用 secp256k1；共识层用 BLS12-381 上的 BLS 签名 |

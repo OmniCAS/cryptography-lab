@@ -26,6 +26,9 @@ Short names used below: RSA rests on factoring; DH is key exchange in a finite f
 | Encrypted DNS (DoH, DoT) | TLS certificate | As TLS |
 | DNSSEC (signs DNS records) | RSA, ECDSA, Ed25519 | Signs only, no encryption |
 | RPKI (signs route origins) | RSA | Signs only |
+| Request and callback signatures in payment and open APIs | RSA, SM2 | Signs only; TLS for transport |
+| Certificate transparency, status responses, timestamps | RSA, ECDSA | Signs only |
+| WeChat's transport protocol (MMTLS) | Public keys built into the app | ECDH, adapted from TLS 1.3 |
 
 ## Remote Login and VPN
 
@@ -43,10 +46,13 @@ Short names used below: RSA rests on factoring; DH is key exchange in a finite f
 | Mail transport (SMTP STARTTLS, IMAPS) | The server's TLS certificate | As TLS; protects one hop only |
 | DKIM (sending domain's signature) | RSA, Ed25519 | Signs only |
 | S/MIME, OpenPGP (end-to-end mail) | RSA, ECDSA, Ed25519 | RSA encryption or ECDH |
-| Signal, WhatsApp | Long-term identity keys (elliptic curve) | Double ratchet over X25519; Signal adds ML-KEM |
-| iMessage (PQ3) | ECDSA | Hybrid of ECDH and ML-KEM |
+| Signal, WhatsApp | Long-term identity keys (elliptic curve) | Double ratchet over X25519; Signal adds ML-KEM, WhatsApp began rolling it out in December 2026 |
+| iMessage (PQ3) | ECDSA | Hybrid of ECDH and Kyber (the predecessor of ML-KEM) |
 | Telegram | RSA on the server side | Finite-field DH; default cloud chats are not end-to-end |
 | Voice and video calls (DTLS-SRTP in WebRTC) | Certificate fingerprints sent through signaling | ECDHE |
+| RCS encrypted messaging (MLS) | Elliptic-curve signatures | ECDH |
+| End-to-end video meetings (FaceTime, Zoom) | Device identity keys or spoken codes | ECDH; Zoom offers a post-quantum option |
+| End-to-end encrypted cloud backup, password managers | Passwords and device keys | Mostly symmetric |
 
 ## Wireless and Mobile
 
@@ -55,14 +61,14 @@ Short names used below: RSA rests on factoring; DH is key exchange in a finite f
 | Wi-Fi WPA2 Personal | Shared password | Symmetric only; a captured handshake allows offline guessing |
 | Wi-Fi WPA3 Personal (SAE) | Shared password | Password-authenticated key exchange on an elliptic curve; no offline guessing |
 | Wi-Fi Enterprise (EAP-TLS and others) | Certificates | As TLS |
-| Bluetooth (LE Secure Connections) | Number comparison or out-of-band confirmation at pairing | ECDH (P-256) |
-| Mobile networks (4G, 5G) | A shared key inside the SIM | Symmetric derivation; 5G hides the subscriber identity with ECIES |
+| Bluetooth (LE Secure Connections) | Number comparison, passkey or out-of-band confirmation; Just Works does not authenticate the peer | ECDH (P-256) |
+| Mobile networks (4G, 5G) | A shared key inside the SIM | Symmetric derivation; 5G can hide the subscriber identity with ECIES (if the operator enables it) |
 
 ## Login and Identity
 
 | Protocol or setting | Identity | Notes |
 |---|---|---|
-| Passkeys (FIDO2, WebAuthn) | Mostly ECDSA (P-256), sometimes RSA | One key pair per site; the private key stays on the device |
+| Passkeys (FIDO2, WebAuthn) | Mostly ECDSA (P-256), sometimes RSA | One key pair per site; the site gets only the public key. The private key may stay on one device or security key, or sync end-to-end encrypted across your devices |
 | OpenID Connect, JWT tokens | `RS256` (RSA), `ES256` (ECDSA) | `HS256` is a shared key with no public key |
 | SAML (enterprise single sign-on) | RSA signatures on XML | OAuth and SAML rely on TLS in transit |
 | Kerberos (Windows domains) | Shared keys and passwords | Certificates appear only with smart-card login |
@@ -79,6 +85,9 @@ Short names used below: RSA rests on factoring; DH is key exchange in a finite f
 | PDF and electronic signatures | RSA, ECDSA |
 | Electronic passports and ID chips | RSA, ECDSA |
 | Chip bank cards (EMV) | RSA for offline verification; newer specifications add elliptic curves |
+| Device attestation (TPM, secure chips) | ECDSA, RSA |
+| Smart home (Matter) | P-256 device certificates |
+| Phone-as-car-key | Elliptic curves (P-256) |
 | China's national suite (TLCP, e-government) | SM2 (elliptic curve) with SM3 and SM4 |
 | Bitcoin | ECDSA and Schnorr signatures on secp256k1 |
 | Ethereum | secp256k1 for transactions; BLS signatures on BLS12-381 in consensus |
