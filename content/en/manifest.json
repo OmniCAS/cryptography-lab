@@ -133,11 +133,11 @@
   },
   {
     "id": "network-keys",
-    "title": "Where the public key is: from certificates and SSH to a maths problem",
+    "title": "Common Protocols and the Math Problem Behind Each",
     "path": "docs/book/en/network-keys.md",
-    "summary": "Where the public keys of certificates, SSH, sign-in tokens and mail signatures live and which command fetches them; four layers from a real need to a maths problem; RSA keys lead to factoring, elliptic-curve keys to discrete logarithms.",
+    "summary": "Web, remote login and VPN, mail and messaging, wireless and mobile, identity, software, documents, payments and blockchains: how each protocol proves identity and sets up keys, sorted again by factoring, discrete logarithms, lattices and hashes; post-quantum progress and commands to fetch public keys.",
     "reviewedAt": "2026-12-29",
-    "short": "Where keys are"
+    "short": "Protocol Map"
   },
   {
    "id": "network-trust",
