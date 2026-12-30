@@ -93,6 +93,8 @@ Disk encryption (BitLocker, FileVault, LUKS) protects data with symmetric cipher
 | Finite-field discrete logarithm | DH | IKEv2, older TLS, Telegram | Broken by Shor's algorithm |
 | [Elliptic-curve discrete logarithm](#/algorithm/elliptic-curves) | ECDH, X25519, ECDSA, Ed25519, SM2, BLS | TLS, SSH, WireGuard, Signal, passkeys, blockchains | Broken by Shor's algorithm |
 | Lattice problems | ML-KEM, ML-DSA | Hybrid key exchange in TLS, SSH, messaging | No efficient algorithm known |
+| Decoding random codes | HQC, Classic McEliece | Being standardized | No efficient algorithm known |
+| Multivariate equations, isogenies | UOV, MAYO, SQIsign | Signature candidates under evaluation | No efficient algorithm known |
 | Properties of hash functions | SLH-DSA, LMS, XMSS | Firmware signing and similar | Grover gives only a limited speed-up |
 
 A large enough quantum computer would break the first three rows, which are the ones in widest use. Migration runs at two speeds. **Key exchange** is moving quickly: as of December 2026, major browsers, OpenSSH and Signal use hybrid post-quantum key exchange by default, because traffic recorded today could be decrypted later. **Signatures and certificates** are still mostly RSA and elliptic curves.

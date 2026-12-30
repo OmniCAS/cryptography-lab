@@ -93,6 +93,8 @@
 | 有限域离散对数 | DH | IKEv2、旧版 TLS、Telegram | Shor 算法可解 |
 | [椭圆曲线离散对数](#/algorithm/elliptic-curves) | ECDH、X25519、ECDSA、Ed25519、SM2、BLS | TLS、SSH、WireGuard、Signal、通行密钥、区块链 | Shor 算法可解 |
 | 格问题 | ML-KEM、ML-DSA | TLS、SSH、即时通信的混合密钥交换 | 目前没有已知的高效算法 |
+| 译码问题 | HQC、Classic McEliece | 标准化中 | 目前没有已知的高效算法 |
+| 多变量方程组、同源 | UOV、MAYO、SQIsign | 签名候选，评选中 | 目前没有已知的高效算法 |
 | 哈希函数的性质 | SLH-DSA、LMS、XMSS | 固件签名等 | Grover 只带来有限加速 |
 
 现在用得最广的前三行，足够大的量子计算机都能解开。迁移的进度两边不一样：**密钥交换**走得快，截至 2026 年 12 月，主流浏览器、OpenSSH、Signal 已经默认使用混合后量子密钥交换，因为今天录下的流量将来可能被解开；**签名与证书**还基本停在 RSA 和椭圆曲线上。
