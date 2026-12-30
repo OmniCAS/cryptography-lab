@@ -110,4 +110,4 @@ Breaking different keys also has different consequences. A site's signing key le
 | Token verification keys | The login service's published JWKS address |
 | DKIM | `dig +short TXT SELECTOR._domainkey.DOMAIN` |
 
-Paste what you get into the interactive topic [From a web address to a math problem](https://tutorials.lookeng.cn/#/c/keys/read/preface) (in Chinese) to read out the integers or curve point, and to verify a certificate signature by hand. Why a public key belongs to whoever claims it is covered in [where trust comes from](#/read/network-trust).
+Paste what you get into the interactive topic [Connecting the real world to mathematics](https://tutorials.lookeng.cn/#/c/keys/read/preface) (in Chinese) to read out the integers or curve point, and to verify a certificate signature by hand. Why a public key belongs to whoever claims it is covered in [where trust comes from](#/read/network-trust).

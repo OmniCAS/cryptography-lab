@@ -110,4 +110,4 @@
 | 登录令牌的验签公钥 | 登录服务公布的 JWKS 地址 |
 | DKIM | `dig +short TXT 选择器._domainkey.域名` |
 
-取到的内容可以贴进交互专题[从网址到数学题](https://tutorials.lookeng.cn/#/c/keys/read/preface)里解析出整数或曲线点，那里还能亲手验一次证书签名。公钥凭什么属于它声称的主人，见[信任从哪里来](#/read/network-trust)。
+取到的内容可以贴进交互专题[现实与数学的连接](https://tutorials.lookeng.cn/#/c/keys/read/preface)里解析出整数或曲线点，那里还能亲手验一次证书签名。公钥凭什么属于它声称的主人，见[信任从哪里来](#/read/network-trust)。
